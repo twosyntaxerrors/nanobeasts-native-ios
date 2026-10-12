@@ -11,6 +11,7 @@ struct StatsBadge: Identifiable, Hashable {
     let tint: Color
     let unlocked: Bool
     let completedAt: Date?
+    var progress: BadgeProgress? = nil
 
     static func recentUnlocked(in sections: [StatsBadgeSection]) -> [StatsBadge] {
         sections.flatMap(\.badges).filter(\.unlocked).sorted {
@@ -18,6 +19,60 @@ struct StatsBadge: Identifiable, Hashable {
             let rhs = $1.completedAt ?? .distantPast
             return lhs == rhs ? $0.id < $1.id : lhs > rhs
         }
+    }
+}
+
+/// How far a locked badge is from unlocking, pre-formatted for display.
+struct BadgeProgress: Hashable {
+    /// What is being measured, e.g. "TOTAL DISTANCE" or "BEST SINGLE DAY".
+    let caption: String
+    let fraction: Double
+    let currentText: String
+    let targetText: String
+    let unit: String
+    /// What's still needed, e.g. "2.6 mi to go".
+    let remainingText: String
+    var note: String? = nil
+
+    init(
+        caption: String,
+        current: Double,
+        target: Double,
+        currentText: String,
+        targetText: String,
+        unit: String,
+        remainingText: String,
+        note: String? = nil
+    ) {
+        self.caption = caption
+        self.fraction = target > 0 ? min(max(current / target, 0), 1) : 0
+        self.currentText = currentText
+        self.targetText = targetText
+        self.unit = unit
+        self.remainingText = remainingText
+        self.note = note
+    }
+
+    static func count(
+        caption: String,
+        current: Int,
+        target: Int,
+        noun: (singular: String, plural: String),
+        remainingVerb: String,
+        note: String? = nil
+    ) -> BadgeProgress {
+        let current = max(current, 0)
+        let remaining = max(target - current, 0)
+        return BadgeProgress(
+            caption: caption,
+            current: Double(current),
+            target: Double(target),
+            currentText: current.formatted(),
+            targetText: target.formatted(),
+            unit: target == 1 ? noun.singular : noun.plural,
+            remainingText: "\(remaining.formatted()) more \(remaining == 1 ? noun.singular : noun.plural) \(remainingVerb)",
+            note: note
+        )
     }
 }
 
@@ -136,6 +191,11 @@ enum StatsBadgeCatalog {
             $0.steps >= goalTimeline.goal(on: $0.day)
         }
         let maximumSteps = ordered.map(\.steps).max() ?? 0
+        let calendar = Calendar.autoupdatingCurrent
+        let todaySteps = ordered.last(where: { calendar.isDateInToday($0.day) })?.steps
+        let streaks = goalStreaks(records: ordered, goalTimeline: goalTimeline)
+        let distanceUnitLabel = distanceUnit.abbreviation.lowercased()
+        let totalDistance = distanceUnit.value(fromKilometers: distanceKilometers)
         let discoveredCreatures = discoveredStages.filter { !$0.isEgg }
         let speciesCount = Set(discoveredCreatures.map(\.familyID)).count
         let evolvedSpeciesCount = Set(
@@ -175,6 +235,14 @@ enum StatsBadgeCatalog {
                 completedAt: cumulativeCompletionDate(
                     records: ordered,
                     targetSteps: Int((target.kilometers / 0.000762).rounded(.up))
+                ),
+                progress: distanceProgress(
+                    caption: "TOTAL DISTANCE",
+                    current: totalDistance,
+                    target: distanceUnit.value(fromKilometers: target.kilometers),
+                    targetText: displayDistance,
+                    unit: distanceUnitLabel,
+                    remainingSuffix: "to go"
                 )
             )
         }
@@ -188,33 +256,51 @@ enum StatsBadgeCatalog {
                     "Walk \(sprintDistance) \(distanceUnit.pluralName) in a single day",
                 tint: NanoTheme.purple,
                 unlocked: maximumSteps >= 13_124,
-                completedAt: ordered.first(where: { $0.steps >= 13_124 })?.day
+                completedAt: ordered.first(where: { $0.steps >= 13_124 })?.day,
+                progress: distanceProgress(
+                    caption: "BEST SINGLE DAY",
+                    current: distanceUnit.value(forSteps: maximumSteps),
+                    target: distanceUnit.value(forSteps: 13_124),
+                    targetText: sprintDistance,
+                    unit: distanceUnitLabel,
+                    remainingSuffix: "more in one day",
+                    note: todaySteps.map {
+                        "Today: \(formattedProgressDistance(distanceUnit.value(forSteps: $0))) \(distanceUnitLabel)"
+                    }
+                )
             )
         )
 
+        typealias CollectionMetric = (
+            caption: String, current: Int, noun: (singular: String, plural: String), verb: String
+        )
+        let hatched: CollectionMetric = ("CREATURES HATCHED", speciesCount, ("creature", "creatures"), "to hatch")
+        let collected: CollectionMetric = ("SPECIES COLLECTED", speciesCount, ("species", "species"), "to collect")
+        let evolved: CollectionMetric = ("SPECIES EVOLVED", evolvedSpeciesCount, ("species", "species"), "to evolve")
+        let completed: CollectionMetric = ("FAMILIES COMPLETED", finalSpeciesCount, ("family", "families"), "to complete")
         let collectionDefinitions: [
-            (id: String, symbol: String, title: String, description: String, unlocked: Bool)
+            (id: String, symbol: String, title: String, description: String, target: Int, metric: CollectionMetric)
         ] = [
-            ("collection-first", "sparkles", "First Hatch", "Hatch your first creature", speciesCount >= 1),
-            ("collection-3", "circle.grid.3x3.fill", "Trio", "Hatch 3 creatures", speciesCount >= 3),
-            ("collection-5", "pawprint.fill", "Handful", "Hatch 5 creatures", speciesCount >= 5),
-            ("collection-10", "shippingbox.fill", "Breeder", "Hatch 10 creatures", speciesCount >= 10),
-            ("collection-15", "bird.fill", "Nest Keeper", "Hatch 15 creatures", speciesCount >= 15),
-            ("collection-25", "crown.fill", "Hatchery Master", "Hatch 25 creatures", speciesCount >= 25),
-            ("species-3", "square.grid.2x2.fill", "Starter Set", "Collect 3 unique species", speciesCount >= 3),
-            ("species-5", "square.grid.3x3.fill", "Growing Collection", "Collect 5 unique species", speciesCount >= 5),
-            ("species-10", "books.vertical.fill", "Collector", "Collect 10 unique species", speciesCount >= 10),
-            ("species-15", "archivebox.fill", "Avid Collector", "Collect 15 unique species", speciesCount >= 15),
-            ("species-20", "tray.full.fill", "Field Archivist", "Collect 20 unique species", speciesCount >= 20),
-            ("species-25", "medal.fill", "Silver Collector", "Collect 25 unique species", speciesCount >= 25),
-            ("species-35", "map.fill", "Dex Cartographer", "Collect 35 unique species", speciesCount >= 35),
-            ("species-50", "trophy.fill", "Gold Collector", "Collect 50 unique species", speciesCount >= 50),
-            ("evolve-first", "arrow.triangle.2.circlepath", "First Evolution", "Evolve a creature to stage 2", evolvedSpeciesCount >= 1),
-            ("evolve-3", "arrow.3.trianglepath", "Evolving", "Evolve 3 different species", evolvedSpeciesCount >= 3),
-            ("evolve-5", "atom", "Evolution Specialist", "Evolve 5 different species", evolvedSpeciesCount >= 5),
-            ("evolve-10", "flask.fill", "Evolution Researcher", "Evolve 10 different species", evolvedSpeciesCount >= 10),
-            ("final-first", "point.3.connected.trianglepath.dotted", "Family Reunion", "Reach a creature's final stage", finalSpeciesCount >= 1),
-            ("final-3", "point.3.filled.connected.trianglepath.dotted", "Lineage Scholar", "Complete 3 evolution families", finalSpeciesCount >= 3)
+            ("collection-first", "sparkles", "First Hatch", "Hatch your first creature", 1, hatched),
+            ("collection-3", "circle.grid.3x3.fill", "Trio", "Hatch 3 creatures", 3, hatched),
+            ("collection-5", "pawprint.fill", "Handful", "Hatch 5 creatures", 5, hatched),
+            ("collection-10", "shippingbox.fill", "Breeder", "Hatch 10 creatures", 10, hatched),
+            ("collection-15", "bird.fill", "Nest Keeper", "Hatch 15 creatures", 15, hatched),
+            ("collection-25", "crown.fill", "Hatchery Master", "Hatch 25 creatures", 25, hatched),
+            ("species-3", "square.grid.2x2.fill", "Starter Set", "Collect 3 unique species", 3, collected),
+            ("species-5", "square.grid.3x3.fill", "Growing Collection", "Collect 5 unique species", 5, collected),
+            ("species-10", "books.vertical.fill", "Collector", "Collect 10 unique species", 10, collected),
+            ("species-15", "archivebox.fill", "Avid Collector", "Collect 15 unique species", 15, collected),
+            ("species-20", "tray.full.fill", "Field Archivist", "Collect 20 unique species", 20, collected),
+            ("species-25", "medal.fill", "Silver Collector", "Collect 25 unique species", 25, collected),
+            ("species-35", "map.fill", "Dex Cartographer", "Collect 35 unique species", 35, collected),
+            ("species-50", "trophy.fill", "Gold Collector", "Collect 50 unique species", 50, collected),
+            ("evolve-first", "arrow.triangle.2.circlepath", "First Evolution", "Evolve a creature to stage 2", 1, evolved),
+            ("evolve-3", "arrow.3.trianglepath", "Evolving", "Evolve 3 different species", 3, evolved),
+            ("evolve-5", "atom", "Evolution Specialist", "Evolve 5 different species", 5, evolved),
+            ("evolve-10", "flask.fill", "Evolution Researcher", "Evolve 10 different species", 10, evolved),
+            ("final-first", "point.3.connected.trianglepath.dotted", "Family Reunion", "Reach a creature's final stage", 1, completed),
+            ("final-3", "point.3.filled.connected.trianglepath.dotted", "Lineage Scholar", "Complete 3 evolution families", 3, completed)
         ]
         let collectionBadges = collectionDefinitions.map { definition in
             badge(
@@ -223,9 +309,16 @@ enum StatsBadgeCatalog {
                 title: definition.title,
                 description: definition.description,
                 tint: NanoTheme.teal,
-                unlocked: definition.unlocked,
-                completedAt: definition.unlocked
-                    ? collectionCompletionDate(badgeID: definition.id, events: discoveryEvents) : nil
+                unlocked: definition.metric.current >= definition.target,
+                completedAt: definition.metric.current >= definition.target
+                    ? collectionCompletionDate(badgeID: definition.id, events: discoveryEvents) : nil,
+                progress: .count(
+                    caption: definition.metric.caption,
+                    current: definition.metric.current,
+                    target: definition.target,
+                    noun: definition.metric.noun,
+                    remainingVerb: definition.metric.verb
+                )
             )
         }
 
@@ -243,7 +336,16 @@ enum StatsBadgeCatalog {
                 description: "Reach your daily goal for \(target) consecutive days",
                 tint: NanoTheme.orange,
                 unlocked: completionDate != nil,
-                completedAt: completionDate
+                completedAt: completionDate,
+                progress: .count(
+                    caption: "CURRENT STREAK",
+                    current: streaks.current,
+                    target: target,
+                    noun: ("day", "days"),
+                    remainingVerb: "in a row",
+                    note: streaks.best > streaks.current
+                        ? "Best streak: \(streaks.best) day\(streaks.best == 1 ? "" : "s")" : nil
+                )
             )
         }
         let weekendDate = weekendWarriorDate(
@@ -258,7 +360,8 @@ enum StatsBadgeCatalog {
                 description: "Reach your goal on Saturday and Sunday",
                 tint: NanoTheme.orange,
                 unlocked: weekendDate != nil,
-                completedAt: weekendDate
+                completedAt: weekendDate,
+                progress: weekendProgress(records: ordered, goalTimeline: goalTimeline)
             )
         )
         consistencyBadges.append(
@@ -269,7 +372,14 @@ enum StatsBadgeCatalog {
                 description: "Reach your goal 25 times",
                 tint: NanoTheme.orange,
                 unlocked: goalDays.count >= 25,
-                completedAt: goalDays.dropFirst(24).first?.day
+                completedAt: goalDays.dropFirst(24).first?.day,
+                progress: .count(
+                    caption: "GOALS REACHED",
+                    current: goalDays.count,
+                    target: 25,
+                    noun: ("goal day", "goal days"),
+                    remainingVerb: "to go"
+                )
             )
         )
 
@@ -285,7 +395,14 @@ enum StatsBadgeCatalog {
                 description: "Reach your daily goal \(count) time\(count == 1 ? "" : "s")",
                 tint: NanoTheme.green,
                 unlocked: goalDays.count >= count,
-                completedAt: goalDays.dropFirst(max(count - 1, 0)).first?.day
+                completedAt: goalDays.dropFirst(max(count - 1, 0)).first?.day,
+                progress: .count(
+                    caption: "GOALS REACHED",
+                    current: goalDays.count,
+                    target: count,
+                    noun: ("goal day", "goal days"),
+                    remainingVerb: "to go"
+                )
             )
         }
         let intensityDefinitions: [
@@ -306,7 +423,15 @@ enum StatsBadgeCatalog {
                 description: definition.description,
                 tint: NanoTheme.green,
                 unlocked: maximumSteps >= definition.threshold,
-                completedAt: ordered.first(where: { $0.steps >= definition.threshold })?.day
+                completedAt: ordered.first(where: { $0.steps >= definition.threshold })?.day,
+                progress: .count(
+                    caption: "BEST SINGLE DAY",
+                    current: maximumSteps,
+                    target: definition.threshold,
+                    noun: ("step", "steps"),
+                    remainingVerb: "in one day",
+                    note: todaySteps.map { "Today: \($0.formatted()) steps" }
+                )
             )
         })
 
@@ -336,7 +461,8 @@ enum StatsBadgeCatalog {
                         description: badge.description,
                         tint: badge.tint,
                         unlocked: true,
-                        completedAt: badge.completedAt ?? ordered.last?.day ?? Date()
+                        completedAt: badge.completedAt ?? ordered.last?.day ?? Date(),
+                        progress: badge.progress
                     )
                 }
             )
@@ -380,7 +506,8 @@ enum StatsBadgeCatalog {
         description: String,
         tint: Color,
         unlocked: Bool,
-        completedAt: Date?
+        completedAt: Date?,
+        progress: BadgeProgress? = nil
     ) -> StatsBadge {
         StatsBadge(
             id: id,
@@ -390,7 +517,120 @@ enum StatsBadgeCatalog {
             description: description,
             tint: tint,
             unlocked: unlocked,
-            completedAt: completedAt
+            completedAt: completedAt,
+            progress: unlocked ? nil : progress
+        )
+    }
+
+    /// One decimal, rounded down so a locked badge never reads as complete.
+    private static func formattedProgressDistance(_ value: Double) -> String {
+        let floored = (max(value, 0) * 10).rounded(.down) / 10
+        return floored.formatted(.number.precision(.fractionLength(floored >= 100 ? 0 : 1)))
+    }
+
+    private static func distanceProgress(
+        caption: String,
+        current: Double,
+        target: Double,
+        targetText: String,
+        unit: String,
+        remainingSuffix: String,
+        note: String? = nil
+    ) -> BadgeProgress {
+        // Round the remainder up so "0.0 mi to go" never shows on a locked badge.
+        let remaining = max((max(target - current, 0) * 10).rounded(.up) / 10, 0.1)
+        return BadgeProgress(
+            caption: caption,
+            current: current,
+            target: target,
+            currentText: formattedProgressDistance(current),
+            targetText: targetText,
+            unit: unit,
+            remainingText: "\(remaining.formatted(.number.precision(.fractionLength(1)))) \(unit) \(remainingSuffix)",
+            note: note
+        )
+    }
+
+    /// The streak still alive today (today's goal can still be met, so an
+    /// unfinished today doesn't break it) and the longest streak ever.
+    private static func goalStreaks(
+        records: [DailyStepRecord],
+        goalTimeline: DailyGoalTimeline
+    ) -> (current: Int, best: Int) {
+        let calendar = Calendar.autoupdatingCurrent
+        let today = calendar.startOfDay(for: Date())
+        var best = 0
+        var run = 0
+        var previous: Date?
+        for record in records {
+            let day = calendar.startOfDay(for: record.day)
+            let metGoal = record.steps >= goalTimeline.goal(on: day)
+            // Today isn't over, so an unmet today doesn't break the streak.
+            if !metGoal, day == today { continue }
+            if metGoal {
+                if let previous, run > 0,
+                   calendar.dateComponents([.day], from: previous, to: day).day == 1 {
+                    run += 1
+                } else {
+                    run = 1
+                }
+                best = max(best, run)
+            } else {
+                run = 0
+            }
+            previous = day
+        }
+        guard let lastDay = previous, run > 0 else { return (0, best) }
+        let gap = calendar.dateComponents([.day], from: lastDay, to: today).day ?? .max
+        return (gap <= 1 ? run : 0, best)
+    }
+
+    private static func weekendProgress(
+        records: [DailyStepRecord],
+        goalTimeline: DailyGoalTimeline
+    ) -> BadgeProgress {
+        let calendar = Calendar.autoupdatingCurrent
+        let today = calendar.startOfDay(for: Date())
+        let weekday = calendar.component(.weekday, from: today)
+        func metGoal(on day: Date) -> Bool {
+            records.contains {
+                calendar.isDate($0.day, inSameDayAs: day) && $0.steps >= goalTimeline.goal(on: day)
+            }
+        }
+        let current: Int
+        let caption: String
+        let remaining: String
+        switch weekday {
+        case 7:
+            current = metGoal(on: today) ? 1 : 0
+            caption = "THIS WEEKEND"
+            remaining = current == 1
+                ? "Hit your goal again tomorrow to unlock"
+                : "Hit your goal today and tomorrow"
+        case 1:
+            let saturday = calendar.date(byAdding: .day, value: -1, to: today) ?? today
+            if metGoal(on: saturday) {
+                current = 1
+                caption = "THIS WEEKEND"
+                remaining = "Hit your goal today to unlock"
+            } else {
+                current = 0
+                caption = "NEXT WEEKEND"
+                remaining = "Hit your goal next Saturday and Sunday"
+            }
+        default:
+            current = 0
+            caption = "NEXT WEEKEND"
+            remaining = "Hit your goal on Saturday and Sunday"
+        }
+        return BadgeProgress(
+            caption: caption,
+            current: Double(current),
+            target: 2,
+            currentText: "\(current)",
+            targetText: "2",
+            unit: "goal days",
+            remainingText: remaining
         )
     }
 
@@ -1037,6 +1277,8 @@ private struct BadgeDetailView: View {
                             }
                             BadgeShareButton(badge: badge)
                         }
+                    } else if let progress = badge.progress {
+                        BadgeProgressCard(progress: progress, tint: badge.tint, appeared: appeared)
                     } else {
                         Text("Every step brings you closer.")
                             .font(.subheadline)
@@ -1055,6 +1297,94 @@ private struct BadgeDetailView: View {
         .background(NanoTheme.background.ignoresSafeArea())
         .onAppear {
             withAnimation(.easeOut(duration: 0.24)) { appeared = true }
+        }
+    }
+}
+
+/// Shows how close a locked badge is: the measured value against the target,
+/// a fill bar, and what's left to do.
+private struct BadgeProgressCard: View {
+    let progress: BadgeProgress
+    let tint: Color
+    let appeared: Bool
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var filled = false
+
+    /// Floored so a locked badge never claims 100%.
+    private var percent: Int { min(Int(progress.fraction * 100), 99) }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(progress.caption)
+                    .font(NanoFont.aldrich(10))
+                    .tracking(1.5)
+                    .foregroundStyle(NanoTheme.secondaryText)
+                Spacer(minLength: 8)
+                Text("\(percent)%")
+                    .font(.system(.subheadline, design: .rounded, weight: .semibold).monospacedDigit())
+                    .foregroundStyle(tint)
+            }
+
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Text(progress.currentText)
+                    .font(.system(.title, design: .rounded, weight: .bold).monospacedDigit())
+                    .foregroundStyle(NanoTheme.text)
+                Text("/ \(progress.targetText) \(progress.unit)")
+                    .font(.system(.subheadline, design: .rounded).monospacedDigit())
+                    .foregroundStyle(NanoTheme.secondaryText)
+            }
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+
+            GeometryReader { geometry in
+                let fraction = filled || reduceMotion ? progress.fraction : 0
+                ZStack(alignment: .leading) {
+                    Capsule().fill(NanoTheme.ink.opacity(0.08))
+                    Capsule()
+                        .fill(LinearGradient(colors: [tint.opacity(0.7), tint],
+                                             startPoint: .leading, endPoint: .trailing))
+                        // A sliver of fill reads as "started" rather than empty.
+                        .frame(width: progress.fraction > 0
+                               ? max(geometry.size.width * fraction, filled || reduceMotion ? 10 : 0)
+                               : 0)
+                }
+            }
+            .frame(height: 10)
+
+            Text(progress.remainingText)
+                .font(.system(.subheadline, design: .rounded, weight: .semibold))
+                .foregroundStyle(NanoTheme.text)
+                .fixedSize(horizontal: false, vertical: true)
+
+            if let note = progress.note {
+                Text(note)
+                    .font(.caption)
+                    .foregroundStyle(NanoTheme.secondaryText)
+            }
+        }
+        .padding(18)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background {
+            RoundedRectangle(cornerRadius: 22, style: .continuous)
+                .fill(NanoTheme.ink.opacity(0.04))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 22, style: .continuous)
+                        .strokeBorder(tint.opacity(0.22), lineWidth: 1)
+                }
+        }
+        .opacity(appeared ? 1 : 0)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(
+            "\(progress.caption.capitalized): \(progress.currentText) of \(progress.targetText) \(progress.unit), \(percent) percent"
+        )
+        .accessibilityValue([progress.remainingText, progress.note].compactMap { $0 }.joined(separator: ". "))
+        .task(id: appeared) {
+            guard appeared, !filled, !reduceMotion else { return }
+            try? await Task.sleep(for: .milliseconds(250))
+            guard !Task.isCancelled else { return }
+            withAnimation(.timingCurve(0.16, 1, 0.3, 1, duration: 0.9)) { filled = true }
         }
     }
 }

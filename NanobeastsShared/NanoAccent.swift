@@ -7,6 +7,7 @@ enum NanoAccent: String, Codable, CaseIterable, Identifiable, Sendable {
     case gold
     case green
     case blue
+    case red
 
     var id: Self { self }
 
@@ -18,6 +19,7 @@ enum NanoAccent: String, Codable, CaseIterable, Identifiable, Sendable {
         case .gold: "Gold"
         case .green: "Green"
         case .blue: "Blue"
+        case .red: "Red"
         }
     }
 
@@ -29,6 +31,7 @@ enum NanoAccent: String, Codable, CaseIterable, Identifiable, Sendable {
         case .gold: Color(red: 1.000, green: 0.756, blue: 0.180)
         case .green: Color(red: 0.290, green: 0.855, blue: 0.506)
         case .blue: Color(red: 0.376, green: 0.647, blue: 0.957)
+        case .red: Color(red: 1.000, green: 0.341, blue: 0.341)
         }
     }
 
@@ -40,6 +43,7 @@ enum NanoAccent: String, Codable, CaseIterable, Identifiable, Sendable {
         case .gold: Color(red: 0.984, green: 0.467, blue: 0.086)
         case .green: Color(red: 0.369, green: 0.918, blue: 0.831)
         case .blue: Color(red: 0.133, green: 0.827, blue: 0.933)
+        case .red: Color(red: 1.000, green: 0.529, blue: 0.259)
         }
     }
 

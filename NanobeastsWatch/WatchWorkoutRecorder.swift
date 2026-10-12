@@ -21,7 +21,7 @@ final class WatchWorkoutRecorder: NSObject, ObservableObject {
     @Published private(set) var motionNotice: String?
     @Published private(set) var milestone: WatchWorkoutMilestone?
     @Published private(set) var subscriptionAccess: NanoSubscriptionAccess?
-    var hasSubscriptionAccess: Bool { subscriptionAccess?.allowsAccess(at: Date()) == true }
+    var hasSubscriptionAccess: Bool { subscriptionAccess?.allowsApp == true }
     @Published private(set) var companionArtwork: WatchCompanionArtwork?
     @Published private(set) var companionImage: UIImage?
     @Published private(set) var companionAnimationFrames: [UIImage] = []
@@ -86,7 +86,7 @@ final class WatchWorkoutRecorder: NSObject, ObservableObject {
     func start(activity: HKWorkoutActivityType, indoor: Bool, displayName: String? = nil) async {
         guard !isStarting, snapshot?.isActive != true else { return }
         guard hasSubscriptionAccess else {
-            startError = "Open Nanobeasts on your iPhone to start or restore Pro."
+            startError = "Open Nanobeasts on your iPhone to finish setting up."
             refreshCompanion()
             return
         }
@@ -572,7 +572,59 @@ final class WatchWorkoutRecorder: NSObject, ObservableObject {
         lastLivePublishAt = now
         lastLivePublishPhase = snapshot.phase
         lastLivePublishSessionID = snapshot.id
-        if let session { Task { try? await session.sendToRemoteWorkoutSession(data: data) } }
+        // Mirroring can accept data the iPhone never sees, or never return at
+        // all. WatchConnectivity carries every update on its own schedule too,
+        // so the iPhone map, stats and Lock Screen never depend on one channel.
+        let mirrorStalled = mirrorSendStartedAt.map { now.timeIntervalSince($0) > 5 } ?? false
+        sendConnectivityFallback(data, every: mirrorHealthy && !mirrorStalled ? 4 : 2)
+        guard let session else { return }
+        if mirrorStalled { restoreMirroring(session) }
+        // One send at a time, so a hung send cannot pile up; abandon it after 15 s.
+        if let started = mirrorSendStartedAt, now.timeIntervalSince(started) < 15 { return }
+        let generation = UUID()
+        mirrorSendGeneration = generation
+        mirrorSendStartedAt = now
+        Task { @MainActor in
+            let delivered: Bool
+            do {
+                try await session.sendToRemoteWorkoutSession(data: data)
+                delivered = true
+            } catch { delivered = false }
+            guard mirrorSendGeneration == generation else { return }
+            mirrorSendStartedAt = nil
+            mirrorHealthy = delivered
+            if !delivered { restoreMirroring(session) }
+        }
+    }
+
+    private var lastFallbackSendAt = Date.distantPast
+    private var lastFallbackContextAt = Date.distantPast
+    private var lastMirrorAttemptAt = Date.distantPast
+    private var mirrorSendStartedAt: Date?
+    private var mirrorSendGeneration = UUID()
+    private var mirrorHealthy = true
+
+    private func sendConnectivityFallback(_ data: Data, every interval: TimeInterval) {
+        let connectivity = WCSession.default
+        guard connectivity.activationState == .activated else { return }
+        let message = [WatchWorkoutFinishRequest.snapshotKey: data]
+        if connectivity.isReachable {
+            guard Date().timeIntervalSince(lastFallbackSendAt) >= interval else { return }
+            lastFallbackSendAt = Date()
+            connectivity.sendMessage(message, replyHandler: nil,
+                                     errorHandler: { _ in /* The next publish retries. */ })
+        } else if Date().timeIntervalSince(lastFallbackContextAt) >= 10 {
+            // Latest-state delivery the iPhone reads as soon as it can.
+            lastFallbackContextAt = Date()
+            try? connectivity.updateApplicationContext(message)
+        }
+    }
+
+    private func restoreMirroring(_ session: HKWorkoutSession) {
+        guard self.session === session, stoppedAt == nil,
+              Date().timeIntervalSince(lastMirrorAttemptAt) >= 10 else { return }
+        lastMirrorAttemptAt = Date()
+        Task { try? await session.startMirroringToCompanionDevice() }
     }
 
     private func save(at date: Date) async {
@@ -682,6 +734,19 @@ extension WatchWorkoutRecorder: HKWorkoutSessionDelegate, HKLiveWorkoutBuilderDe
     nonisolated func session(_ session: WCSession, didReceiveMessage message: [String: Any],
                              replyHandler: @escaping ([String: Any]) -> Void) {
         Task { @MainActor in
+            if let id = message["requestSnapshot"] as? String {
+                // The iPhone noticed a quiet link: answer with the live numbers.
+                guard var state = self.snapshot,
+                      id.isEmpty ? state.isActive : state.id.uuidString == id else {
+                    replyHandler(["error": "This recording is no longer active."])
+                    return
+                }
+                state.liveRoute = WatchWorkoutRouteWindow(locations: self.locations, breakIndices: self.breaks)
+                if let encoded = try? JSONEncoder().encode(state) {
+                    replyHandler([WatchWorkoutFinishRequest.snapshotKey: encoded])
+                } else { replyHandler(["error": "Could not read this recording."]) }
+                return
+            }
             if let id = message["requestLiveRoute"] as? String {
                 guard let state = self.snapshot, state.id.uuidString == id, state.isActive else {
                     replyHandler(["routeQueued": false])
@@ -763,6 +828,14 @@ extension WatchWorkoutRecorder: HKWorkoutSessionDelegate, HKLiveWorkoutBuilderDe
             guard self.session === workoutSession else { return }
             self.snapshot?.error = error.localizedDescription
             await self.save(at: Date())
+        }
+    }
+    nonisolated func workoutSession(_ workoutSession: HKWorkoutSession,
+                                    didDisconnectFromRemoteDeviceWithError error: Error?) {
+        Task { @MainActor in
+            guard self.session === workoutSession, self.snapshot?.isActive == true else { return }
+            self.lastMirrorAttemptAt = .distantPast
+            self.restoreMirroring(workoutSession)
         }
     }
     nonisolated func workoutBuilderDidCollectEvent(_ workoutBuilder: HKLiveWorkoutBuilder) {

@@ -1,4 +1,5 @@
 import Combine
+import CoreLocation
 import HealthKit
 import ImageIO
 import SDWebImage
@@ -14,7 +15,10 @@ final class WorkoutWatchBridge: NSObject, ObservableObject {
     @Published private(set) var isReachable = false
     @Published private(set) var isStarting = false
     @Published private(set) var snapshot: WatchWorkoutSnapshot?
-    @Published private(set) var liveRoute = WatchWorkoutLiveRoute()
+    @Published private(set) var liveRoute = WatchWorkoutLiveRoute() { didSet { refreshPaintedRoute() } }
+    /// What the live map paints: the Watch route, filled in with this iPhone's
+    /// GPS wherever the Watch link has not delivered points yet.
+    @Published private(set) var paintedRoute = WorkoutPaintedRoute()
     @Published private(set) var connectionMessage: String?
     @Published private(set) var finishError: String?
     @Published private(set) var savedWorkoutID: UUID?
@@ -29,6 +33,10 @@ final class WorkoutWatchBridge: NSObject, ObservableObject {
     private let liveActivityController = WorkoutLiveActivityController()
     private var liveActivityTask: Task<Void, Never>?
     private var subscriptionAccess: NanoSubscriptionAccess?
+    private var companionRouteObserver: AnyCancellable?
+    private var lastWatchUpdateAt = Date.distantPast
+    private var lastSnapshotPollAt = Date.distantPast
+    private var watchdogTask: Task<Void, Never>?
 
     func updateSubscriptionAccess(_ access: NanoSubscriptionAccess) {
         subscriptionAccess = access
@@ -48,10 +56,23 @@ final class WorkoutWatchBridge: NSObject, ObservableObject {
             && (mirroredSession != nil || isReachable)
     }
 
+    private var lastRouteRequestAt = Date.distantPast
+
+    /// Where the walker is now: the Watch's newest GPS point, or this iPhone's own
+    /// fix when it is newer, so a lagging Watch link never pins the map to an old zone.
+    func freshestLocation(phone: CLLocation?) -> CLLocation? {
+        let watch = liveRoute.locations.last?.location
+        guard let phone else { return watch }
+        guard let watch else { return phone }
+        return phone.timestamp > watch.timestamp ? phone : watch
+    }
+
     func requestLiveRoute() {
         guard let snapshot, snapshot.isActive, !snapshot.indoor,
               WCSession.default.activationState == .activated,
-              WCSession.default.isReachable else { return }
+              WCSession.default.isReachable,
+              Date().timeIntervalSince(lastRouteRequestAt) >= 15 else { return }
+        lastRouteRequestAt = Date()
         WCSession.default.sendMessage(["requestLiveRoute": snapshot.id.uuidString],
                                       replyHandler: { _ in }, errorHandler: { _ in })
     }
@@ -68,13 +89,76 @@ final class WorkoutWatchBridge: NSObject, ObservableObject {
                 session.delegate = self
                 self?.isStarting = false
                 self?.connectionMessage = nil
+                // A reconnect after a dropped link: fetch the points it missed.
+                self?.requestLiveRoute()
             }
         }
         if WCSession.isSupported() {
             WCSession.default.delegate = self
             WCSession.default.activate()
         }
+        let tracker = WorkoutLocationTracker.shared
+        companionRouteObserver = tracker.$watchCompanionLocations
+            .combineLatest(tracker.$watchCompanionBreakIndices)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in MainActor.assumeIsolated { self?.refreshPaintedRoute() } }
         processInbox()
+    }
+
+    private func refreshPaintedRoute() {
+        let tracker = WorkoutLocationTracker.shared
+        let painted = liveRoute.painted(withCompanion: tracker.watchCompanionLocations,
+                                        breakIndices: tracker.watchCompanionBreakIndices)
+        paintedRoute = WorkoutPaintedRoute(coordinates: painted.coordinates, breakIndices: painted.breakIndices)
+    }
+
+    /// The iPhone records GPS alongside an outdoor Watch walk so tiles fill live
+    /// whatever the Watch link does, and it keeps this app running in the
+    /// background so the Lock Screen Live Activity keeps updating too.
+    private func syncWatchCompanion(_ state: WatchWorkoutSnapshot) {
+        guard !state.indoor, state.routeEnabled != false else { return }
+        let tracker = WorkoutLocationTracker.shared
+        if state.phase == .running || state.phase == .paused {
+            tracker.startWatchCompanion(sessionID: state.id, startedAt: state.startedAt,
+                maximumExpectedSpeed: state.workoutID.contains("run") ? 12 : 4)
+            tracker.setWatchCompanionPaused(state.phase == .paused)
+        } else {
+            tracker.finishWatchCompanion(sessionID: state.id,
+                keepingTerritoryUncoveredBy: state.hasRecordedActivity ? liveRoute.locations : nil)
+        }
+    }
+
+    /// Mirroring and messages can both go quiet without reporting an error.
+    /// While a walk is live, ask the Watch directly for its latest numbers.
+    private func startWatchdog() {
+        guard watchdogTask == nil else { return }
+        watchdogTask = Task { @MainActor [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(3))
+                guard let self, let state = self.snapshot, state.phase == .running || state.phase == .paused else { break }
+                if Date().timeIntervalSince(self.lastWatchUpdateAt) >= 5 { self.pollWatchSnapshot() }
+            }
+            self?.watchdogTask = nil
+        }
+    }
+
+    /// Opening the app catches up on a walk started on the Watch, including one
+    /// this iPhone has not heard about yet, along with its full route so far.
+    func refreshFromWatch() {
+        pollWatchSnapshot()
+    }
+
+    private func pollWatchSnapshot() {
+        let session = WCSession.default
+        receiveSnapshotMessage(session.receivedApplicationContext)
+        guard session.activationState == .activated, session.isReachable,
+              Date().timeIntervalSince(lastSnapshotPollAt) >= 3 else { return }
+        lastSnapshotPollAt = Date()
+        // An empty ID asks for whichever walk the Watch is recording now.
+        let id = snapshot.flatMap { $0.isActive ? $0.id.uuidString : nil } ?? ""
+        session.sendMessage(["requestSnapshot": id], replyHandler: { reply in
+            Task { @MainActor in self.receiveSnapshotMessage(reply) }
+        }, errorHandler: { _ in /* The next watchdog tick retries. */ })
     }
 
     func updateCompanion(_ stage: CreatureStage, dailyGoal: Int? = nil,
@@ -297,9 +381,14 @@ final class WorkoutWatchBridge: NSObject, ObservableObject {
                 WatchWorkoutResult(snapshot: state, locations: [], breakIndices: []), companion: companion)
         }
         guard state.supersedes(snapshot) else { return }
+        lastWatchUpdateAt = Date()
         let previousID = snapshot?.id
+        let missedPoints = state.isActive && liveRoute.isMissingPoints(before: state)
         liveRoute.receive(state)
         snapshot = state
+        if missedPoints { requestLiveRoute() }
+        syncWatchCompanion(state)
+        if state.phase == .running || state.phase == .paused { startWatchdog() }
         updateLiveActivity(state)
         isStarting = false
         connectionMessage = nil
@@ -419,7 +508,7 @@ extension WorkoutWatchBridge: HKWorkoutSessionDelegate, WCSessionDelegate {
                 default: phase = nil
                 }
                 if let phase {
-                    let updated = current.changingPhase(to: phase, at: date)
+                    let updated = current.changingPhase(to: phase, at: min(date, Date()))
                     if updated.supersedes(current) { self.receive(updated) }
                 }
             }
@@ -488,6 +577,11 @@ extension WorkoutWatchBridge: HKWorkoutSessionDelegate, WCSessionDelegate {
             Task { @MainActor in self.connectionMessage = "Could not receive the Watch workout: \(error.localizedDescription)" }
         }
     }
+}
+
+struct WorkoutPaintedRoute {
+    var coordinates: [CLLocationCoordinate2D] = []
+    var breakIndices: [Int] = []
 }
 
 extension WatchWorkoutSnapshot {

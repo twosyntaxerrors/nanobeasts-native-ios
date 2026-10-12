@@ -757,7 +757,9 @@ struct CreatureDetailView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var accessibilityReduceMotion
     @Environment(AppStore.self) private var store
-    @State private var scanProgress: CGFloat = 0
+    /// When the current specimen's scan line started; the sweep is computed from
+    /// the clock so it can never be skipped by a coalesced SwiftUI transaction.
+    @State private var scanStartedAt: Date?
     @State private var scanCompleted = false
     @State private var scanningStageID: String?
     @State private var replayEvent: CreatureDiscoveryEvent?
@@ -833,27 +835,24 @@ struct CreatureDetailView: View {
         .task(id: stage.id) {
             let stageID = stage.id
             scanningStageID = nil
-            scanProgress = 0
+            scanStartedAt = nil
             scanCompleted = false
             guard !isLocked else { return }
 
-            if store.reduceMotion || accessibilityReduceMotion {
-                scanningStageID = stageID
-                scanProgress = 1
+            // Silhouette and colour come from the same full-size art. Have it in
+            // memory before the sweep starts, so the scan always begins on the
+            // silhouette instead of on a blank or already coloured specimen.
+            await NanoImageMemoryCache.shared.prewarm([stage])
+            guard !Task.isCancelled, selectedStage.id == stageID else { return }
+            scanningStageID = stageID
+
+            if motionReduced {
                 scanCompleted = true
                 return
             }
 
-            // Commit the reset before starting the next scan. Without this
-            // frame boundary, rapid page changes can coalesce 0 → 1 and make
-            // a later profile appear already scanned.
-            try? await Task.sleep(for: .milliseconds(24))
-            guard !Task.isCancelled, selectedStage.id == stageID else { return }
-            scanningStageID = stageID
-            withAnimation(.linear(duration: 1.4)) {
-                scanProgress = 1
-            }
-            try? await Task.sleep(for: .milliseconds(1_400))
+            scanStartedAt = .now
+            try? await Task.sleep(for: .seconds(CreatureScannerView.scanDuration))
             guard
                 !Task.isCancelled,
                 selectedStage.id == stageID,
@@ -884,9 +883,11 @@ struct CreatureDetailView: View {
 
     private var tint: Color { NanoCreatureType.color(for: selectedStage) }
 
+    private var motionReduced: Bool { store.reduceMotion || accessibilityReduceMotion }
+
     private func selectStage(_ next: CreatureStage) {
         guard next.id != selectedStage.id else { return }
-        withAnimation(.easeOut(duration: store.reduceMotion || accessibilityReduceMotion ? 0.12 : 0.24)) {
+        withAnimation(.easeOut(duration: motionReduced ? 0.12 : 0.24)) {
             selectedStage = next
         }
     }
@@ -952,8 +953,9 @@ struct CreatureDetailView: View {
                     stage: entry,
                     isLocked: isLocked,
                     tint: tint,
-                    progress: entry.id == scanningStageID ? scanProgress : 0,
-                    scanCompleted: entry.id == scanningStageID && scanCompleted
+                    scanStartedAt: entry.id == scanningStageID ? scanStartedAt : nil,
+                    scanCompleted: entry.id == scanningStageID && scanCompleted,
+                    animates: !motionReduced
                 )
                 .frame(height: heroHeight(available: geometry.size.height))
 
@@ -1101,11 +1103,16 @@ struct CreatureDetailView: View {
 
 /// The hero: a scan line reveals the specimen, then it comes alive.
 private struct CreatureScannerView: View {
+    static let scanDuration = 1.4
+
     let stage: CreatureStage
     let isLocked: Bool
     let tint: Color
-    let progress: CGFloat
+    /// nil holds the unscanned silhouette; the sweep runs from this moment.
+    let scanStartedAt: Date?
     let scanCompleted: Bool
+    /// Off with Reduce Motion: the specimen stays still on its first frame.
+    var animates = true
 
     var body: some View {
         GeometryReader { proxy in
@@ -1123,31 +1130,49 @@ private struct CreatureScannerView: View {
                     DexSilhouette(stage: stage, opacity: 0.16)
                         .padding(28)
                 } else if scanCompleted {
-                    AnimatedCreatureArtworkView(stage: stage)
+                    AnimatedCreatureArtworkView(stage: stage, isPlaying: animates)
                         .padding(18)
                         .transition(.opacity.combined(with: .scale(scale: 0.96)))
                 } else {
-                    DexSilhouette(stage: stage, opacity: 0.18)
-                        .padding(18)
-                    CreatureArtworkView(stage: stage)
-                        .padding(18)
-                        .mask(alignment: .top) {
-                            VStack(spacing: 0) {
-                                Rectangle().frame(height: proxy.size.height * progress)
-                                Spacer(minLength: 0)
-                            }
-                        }
-                    Rectangle()
-                        .fill(LinearGradient(colors: [.clear, tint, .white, tint, .clear],
-                                             startPoint: .leading, endPoint: .trailing))
-                        .frame(width: proxy.size.width * 0.8, height: 2)
-                        .shadow(color: tint, radius: 10)
-                        .offset(y: -proxy.size.height / 2 + proxy.size.height * progress)
+                    TimelineView(.animation(paused: scanStartedAt == nil)) { context in
+                        scan(progress: progress(at: context.date), size: proxy.size)
+                    }
                 }
             }
             .frame(width: proxy.size.width, height: proxy.size.height)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(isLocked ? "Undiscovered specimen" : stage.name)
+    }
+
+    private func progress(at date: Date) -> CGFloat {
+        guard let scanStartedAt else { return 0 }
+        return CGFloat(min(1, max(0, date.timeIntervalSince(scanStartedAt) / Self.scanDuration)))
+    }
+
+    /// Silhouette everywhere the line hasn't reached; colour returns behind it.
+    private func scan(progress: CGFloat, size: CGSize) -> some View {
+        ZStack {
+            NanoTheme.ink.opacity(0.18)
+                .mask { CreatureArtworkView(stage: stage) }
+                .mask(alignment: .bottom) {
+                    Rectangle().frame(height: size.height * (1 - progress))
+                }
+                .padding(18)
+            CreatureArtworkView(stage: stage)
+                .padding(18)
+                .mask(alignment: .top) {
+                    Rectangle().frame(height: size.height * progress)
+                }
+            if scanStartedAt != nil {
+                Rectangle()
+                    .fill(LinearGradient(colors: [.clear, tint, .white, tint, .clear],
+                                         startPoint: .leading, endPoint: .trailing))
+                    .frame(width: size.width * 0.8, height: 2)
+                    .shadow(color: tint, radius: 10)
+                    .offset(y: -size.height / 2 + size.height * progress)
+            }
+        }
+        .frame(width: size.width, height: size.height)
     }
 }

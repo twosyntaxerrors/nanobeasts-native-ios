@@ -238,3 +238,127 @@ struct LabGridBackground: View {
         .allowsHitTesting(false)
     }
 }
+
+/// A quiet Game of Life colony living on the lab grid: cells are born and fade
+/// away in the accent colour, and fresh patterns are seeded whenever the colony
+/// dies out or settles into a loop, so the page always feels like a running
+/// experiment. Reduce Motion holds a single still generation.
+struct LabSimulationBackground: View {
+    var animates = true
+
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var colony = LabColony()
+
+    private static let spacing: CGFloat = 24
+    private static let generationSeconds = 1.6
+
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1 / 24, paused: !animates || scenePhase != .active)) { timeline in
+            let time = timeline.date.timeIntervalSinceReferenceDate
+            Canvas { context, size in
+                let columns = Int(ceil(size.width / Self.spacing))
+                let rows = Int(ceil(size.height / Self.spacing))
+                guard columns > 2, rows > 2 else { return }
+                let generation = animates ? Int(time / Self.generationSeconds) : 0
+                let fade = animates
+                    ? min(1, (time / Self.generationSeconds - Double(generation)) / 0.45)
+                    : 1
+                let eased = fade * fade * (3 - 2 * fade)
+                let (previous, current) = colony.cells(columns: columns, rows: rows, generation: generation)
+                let tint = NanoTheme.teal
+
+                for index in 0..<current.count where current[index] || previous[index] {
+                    let alpha: Double = switch (previous[index], current[index]) {
+                    case (true, true): 1
+                    case (false, true): eased
+                    default: 1 - eased
+                    }
+                    guard alpha > 0.01 else { continue }
+                    let rect = CGRect(x: CGFloat(index % columns) * Self.spacing,
+                                      y: CGFloat(index / columns) * Self.spacing,
+                                      width: Self.spacing, height: Self.spacing).insetBy(dx: 3.5, dy: 3.5)
+                    context.fill(Path(roundedRect: rect, cornerRadius: 4),
+                                 with: .color(tint.opacity(0.085 * alpha)))
+                }
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+/// Game of Life state behind `LabSimulationBackground`. Not observed: the
+/// timeline drives redraws and the colony simply steps to the generation asked for.
+private final class LabColony {
+    private var columns = 0
+    private var rows = 0
+    private var generation = 0
+    private var previous: [Bool] = []
+    private var current: [Bool] = []
+    private var recentStates: [Int] = []
+
+    func cells(columns: Int, rows: Int, generation: Int) -> ([Bool], [Bool]) {
+        if columns != self.columns || rows != self.rows || current.isEmpty {
+            self.columns = columns
+            self.rows = rows
+            self.generation = generation
+            current = (0..<(columns * rows)).map { _ in Double.random(in: 0..<1) < 0.2 }
+            previous = current
+            recentStates = []
+        }
+        // Catch up a few generations at most; after a long pause, just carry on.
+        let steps = generation - self.generation
+        if steps > 0 {
+            for _ in 0..<min(steps, 3) { step() }
+            self.generation = generation
+        }
+        return (previous, current)
+    }
+
+    private func step() {
+        var next = current
+        for row in 0..<rows {
+            for column in 0..<columns {
+                var neighbours = 0
+                for dy in -1...1 {
+                    for dx in -1...1 where dx != 0 || dy != 0 {
+                        let r = (row + dy + rows) % rows
+                        let c = (column + dx + columns) % columns
+                        if current[r * columns + c] { neighbours += 1 }
+                    }
+                }
+                let index = row * columns + column
+                next[index] = neighbours == 3 || (current[index] && neighbours == 2)
+            }
+        }
+        previous = current
+        current = next
+
+        let population = current.lazy.filter { $0 }.count
+        let state = current.hashValue
+        if population < columns * rows / 25 || recentStates.contains(state) {
+            seed()
+            recentStates = []
+        } else {
+            recentStates.append(state)
+            if recentStates.count > 8 { recentStates.removeFirst() }
+        }
+    }
+
+    /// Drops a few lively patterns (gliders, R-pentominoes, acorns) somewhere new.
+    private func seed() {
+        let patterns: [[(Int, Int)]] = [
+            [(1, 0), (2, 1), (0, 2), (1, 2), (2, 2)],
+            [(1, 0), (2, 0), (0, 1), (1, 1), (1, 2)],
+            [(1, 0), (3, 1), (0, 2), (1, 2), (4, 2), (5, 2), (6, 2)],
+        ]
+        for _ in 0..<3 {
+            guard let pattern = patterns.randomElement() else { continue }
+            let originRow = Int.random(in: 0..<rows)
+            let originColumn = Int.random(in: 0..<columns)
+            for (dx, dy) in pattern {
+                current[((originRow + dy) % rows) * columns + (originColumn + dx) % columns] = true
+            }
+        }
+    }
+}

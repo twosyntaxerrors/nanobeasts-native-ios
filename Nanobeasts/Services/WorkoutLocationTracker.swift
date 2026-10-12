@@ -46,6 +46,9 @@ final class WorkoutLocationTracker: NSObject, ObservableObject {
     @Published private(set) var clearedTerritory: Set<WorkoutTerritoryCell> = []
     @Published private(set) var exploredRoutes: [[CLLocationCoordinate2D]] = []
     @Published private(set) var lastMeaningfulMovementAt: Date?
+    /// This iPhone's own GPS while an Apple Watch records an outdoor walk.
+    @Published private(set) var watchCompanionLocations: [WorkoutRecordedLocation] = []
+    @Published private(set) var watchCompanionBreakIndices: [Int] = []
 
     private let manager = CLLocationManager()
     private var backgroundActivitySession: CLBackgroundActivitySession?
@@ -65,6 +68,11 @@ final class WorkoutLocationTracker: NSObject, ObservableObject {
     private var importedWatchSessionIDs: Set<UUID> = []
     private var legacyExploredRoutes: [[CLLocationCoordinate2D]] = []
     private var savedHistoryRoutes: [String: [StoredRoute]] = [:]
+    private var watchCompanionSessionID: UUID?
+    private var watchCompanionPaused = false
+    private var watchCompanionAcceptsAfter: Date?
+    private var lastWatchCompanionLocation: CLLocation?
+    private var watchCompanionMaximumSpeed: CLLocationSpeed = 4
 
     override init() {
         authorizationStatus = manager.authorizationStatus
@@ -92,9 +100,13 @@ final class WorkoutLocationTracker: NSObject, ObservableObject {
         lifecycleObservers.append(NotificationCenter.default.addObserver(
             forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main
         ) { [weak self] _ in
-            guard let self, self.wantsWorkoutTracking, !self.workoutIsPaused else { return }
-            // Reassert an interrupted stream without resetting its route or baseline.
-            self.beginUpdates()
+            guard let self else { return }
+            if self.wantsWorkoutTracking, !self.workoutIsPaused {
+                // Reassert an interrupted stream without resetting its route or baseline.
+                self.beginUpdates()
+            } else if self.watchCompanionIsRecording {
+                self.beginWatchCompanionUpdates()
+            }
         })
         lifecycleObservers.append(NotificationCenter.default.addObserver(
             forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main
@@ -346,7 +358,7 @@ final class WorkoutLocationTracker: NSObject, ObservableObject {
     }
 
     func prepareForWorkout() {
-        guard !wantsWorkoutTracking else { return }
+        guard !wantsWorkoutTracking, watchCompanionSessionID == nil else { return }
         isPreparingForWorkout = true
         guard isAuthorized else {
             requestAccess()
@@ -361,7 +373,96 @@ final class WorkoutLocationTracker: NSObject, ObservableObject {
     func stopPreparingForWorkout() {
         guard isPreparingForWorkout, !wantsWorkoutTracking else { return }
         isPreparingForWorkout = false
+        guard watchCompanionSessionID == nil else { return }
         manager.stopUpdatingLocation()
+    }
+
+    // MARK: Apple Watch companion route
+
+    private var watchCompanionIsRecording: Bool {
+        watchCompanionSessionID != nil && !watchCompanionPaused && !wantsWorkoutTracking
+    }
+
+    /// While an Apple Watch records an outdoor walk, this iPhone paints tiles from
+    /// its own GPS too, so the live map never depends on the Watch link alone.
+    /// This is not a phone workout: nothing is archived as an active recording.
+    func startWatchCompanion(sessionID: UUID, startedAt: Date, maximumExpectedSpeed: CLLocationSpeed) {
+        guard !wantsWorkoutTracking else { return }
+        if watchCompanionSessionID != sessionID {
+            watchCompanionSessionID = sessionID
+            watchCompanionLocations = []
+            watchCompanionBreakIndices = []
+            lastWatchCompanionLocation = nil
+            watchCompanionAcceptsAfter = startedAt.addingTimeInterval(-8)
+            watchCompanionMaximumSpeed = max(3, maximumExpectedSpeed)
+            watchCompanionPaused = false
+        }
+        guard !watchCompanionPaused else { return }
+        guard isAuthorized else {
+            requestAccess()
+            return
+        }
+        beginWatchCompanionUpdates()
+    }
+
+    func setWatchCompanionPaused(_ paused: Bool) {
+        guard watchCompanionSessionID != nil, watchCompanionPaused != paused else { return }
+        watchCompanionPaused = paused
+        lastWatchCompanionLocation = nil
+        if paused {
+            guard !wantsWorkoutTracking, !isPreparingForWorkout else { return }
+            manager.stopUpdatingLocation()
+            endBackgroundActivitySession()
+        } else {
+            watchCompanionAcceptsAfter = Date()
+            if isAuthorized { beginWatchCompanionUpdates() }
+        }
+    }
+
+    /// Ends the companion stream. Stretches the Watch route never delivered are
+    /// kept as explored territory, so tiles painted live stay painted.
+    func finishWatchCompanion(sessionID: UUID, keepingTerritoryUncoveredBy watchRoute: [WorkoutRecordedLocation]?) {
+        guard watchCompanionSessionID == sessionID else { return }
+        if let watchRoute {
+            let segments = WatchWorkoutLiveRoute.segments(
+                watchCompanionLocations, breakIndices: watchCompanionBreakIndices, uncoveredBy: watchRoute)
+                .map { Self.simplified($0.map { $0.location.coordinate }) }
+                .filter { $0.count > 1 }
+            if !segments.isEmpty {
+                legacyExploredRoutes.append(contentsOf: segments)
+                publishTerritory()
+            }
+        }
+        watchCompanionSessionID = nil
+        watchCompanionPaused = false
+        lastWatchCompanionLocation = nil
+        watchCompanionLocations = []
+        watchCompanionBreakIndices = []
+        guard !wantsWorkoutTracking, !isPreparingForWorkout else { return }
+        manager.stopUpdatingLocation()
+        endBackgroundActivitySession()
+    }
+
+    private func beginWatchCompanionUpdates() {
+        let phoneWorkoutTracking = isTracking
+        beginUpdates()
+        isTracking = phoneWorkoutTracking
+    }
+
+    private func appendWatchCompanion(_ locations: [CLLocation]) {
+        var accepted = watchCompanionLocations
+        var breaks = watchCompanionBreakIndices
+        for location in locations {
+            let decision = WorkoutRouteFilter.evaluate(location, previous: lastWatchCompanionLocation,
+                after: watchCompanionAcceptsAfter, now: Date(), maximumSpeed: watchCompanionMaximumSpeed)
+            guard decision != .reject else { continue }
+            if decision == .startSegment, !accepted.isEmpty { breaks.append(accepted.count) }
+            accepted.append(WorkoutRecordedLocation(location))
+            lastWatchCompanionLocation = location
+        }
+        guard accepted.count != watchCompanionLocations.count else { return }
+        watchCompanionBreakIndices = breaks
+        watchCompanionLocations = accepted
     }
 
     private func beginUpdates() {
@@ -431,6 +532,8 @@ extension WorkoutLocationTracker: CLLocationManagerDelegate {
             hasPreciseLocation = manager.accuracyAuthorization == .fullAccuracy
             if wantsWorkoutTracking, !workoutIsPaused, isAuthorized {
                 beginUpdates()
+            } else if watchCompanionIsRecording, isAuthorized {
+                beginWatchCompanionUpdates()
             } else if isPreparingForWorkout, isAuthorized {
                 prepareForWorkout()
             } else if isDenied {
@@ -440,8 +543,11 @@ extension WorkoutLocationTracker: CLLocationManagerDelegate {
     }
 
     func locationManagerDidPauseLocationUpdates(_ manager: CLLocationManager) {
-        guard wantsWorkoutTracking, !workoutIsPaused else { return }
-        beginUpdates()
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            if wantsWorkoutTracking, !workoutIsPaused { beginUpdates() }
+            else if watchCompanionIsRecording { beginWatchCompanionUpdates() }
+        }
     }
 
     func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
@@ -454,6 +560,7 @@ extension WorkoutLocationTracker: CLLocationManagerDelegate {
                latest.timestamp >= (currentLocation?.timestamp ?? .distantPast) {
                 currentLocation = latest
             }
+            if watchCompanionIsRecording { appendWatchCompanion(orderedLocations) }
             guard wantsWorkoutTracking, !workoutIsPaused else { return }
             var acceptedAnyLocation = false
 

@@ -695,8 +695,22 @@ final class AppStore {
                 + testingProgressionCreditSteps,
             milestone: awaitingEggSelection ? .complete : currentStage.isEgg ? .hatch
                 : stageIndex + 1 < currentFamily.stages.count ? .evolve : .mature,
-            allowsProgress: isPremium && onboardingCompleted
+            allowsProgress: onboardingCompleted && (isPremium || remainingFreeProgressionSteps > 0),
+            remainingFreeSteps: isPremium ? nil : remainingFreeProgressionSteps
         )
+    }
+
+    /// Free users' first 2,000 steps each day count toward evolution; Pro
+    /// counts every step. Upgrading mid-day credits the rest of today too.
+    static let freeDailyProgressionSteps = 2_000
+
+    private var todayProgressionCredit: Int {
+        let calendar = Calendar.autoupdatingCurrent
+        return progressionCreditHistory.first { calendar.isDateInToday($0.day) }?.steps ?? 0
+    }
+
+    private var remainingFreeProgressionSteps: Int {
+        max(Self.freeDailyProgressionSteps - todayProgressionCredit - testingProgressionCreditSteps, 0)
     }
 
     /// Keep the unrevealed creature visible until its queued celebration is seen.
@@ -732,15 +746,16 @@ final class AppStore {
                                     startedAt: Date, observedAt: Date = Date()) {
         let now = Date()
         let calendar = Calendar.autoupdatingCurrent
-        guard onboardingCompleted, isPremium, let journeyStartedAt,
+        guard onboardingCompleted, let journeyStartedAt,
               startedAt >= journeyStartedAt, startedAt <= observedAt,
               observedAt <= now.addingTimeInterval(60),
               calendar.isDate(observedAt, inSameDayAs: now),
               calendar.isDate(startedAt, inSameDayAs: observedAt),
               let anchor, anchor.totalCreditedSteps >= 0, anchor.workoutSteps >= 0,
               anchor.totalCreditedSteps <= workoutEvolutionProgress.totalCreditedSteps else { return }
-        let pending = anchor.uncreditedSteps(recordedSteps: steps,
+        let uncredited = anchor.uncreditedSteps(recordedSteps: steps,
             totalCreditedSteps: workoutEvolutionProgress.totalCreditedSteps)
+        let pending = isPremium ? uncredited : min(uncredited, remainingFreeProgressionSteps)
         guard pending > 0 else { return }
         let today = calendar.startOfDay(for: observedAt)
         if let index = progressionCreditHistory.firstIndex(where: { calendar.isDate($0.day, inSameDayAs: today) }) {
@@ -754,22 +769,20 @@ final class AppStore {
         persist()
     }
 
-    /// Free users keep step tracking, streaks, and badges, but their steps don't
-    /// move the creature: evolution progress is a Pro feature. The onboarding
+    /// Free users have the whole app; once today's free 2,000 steps have counted,
+    /// further steps stop moving the creature until they upgrade. The onboarding
     /// replay drives this explicitly so its paywall timing stays scripted.
     var isEvolutionLocked: Bool {
-        isOnboardingReplay ? replayEvolutionLocked : onboardingCompleted && !isPremium
+        isOnboardingReplay ? replayEvolutionLocked
+            : onboardingCompleted && !isPremium && displayedTodaySteps >= Self.freeDailyProgressionSteps
     }
 
-    /// Today's steps walked since evolution locked: everything today minus what
-    /// already counted toward evolution (all of it for a free user, only the
-    /// steps after a mid-day lapse for a former subscriber).
+    /// Today's steps past the free daily allowance: everything today minus what
+    /// already counted toward evolution.
     var uncountedTodaySteps: Int {
         guard isEvolutionLocked else { return 0 }
         if isOnboardingReplay { return replayUncountedSteps }
-        let calendar = Calendar.autoupdatingCurrent
-        let credited = progressionCreditHistory.first { calendar.isDateInToday($0.day) }?.steps ?? 0
-        return max(displayedTodaySteps - credited, 0)
+        return max(displayedTodaySteps - todayProgressionCredit - testingProgressionCreditSteps, 0)
     }
 
 
@@ -1302,7 +1315,7 @@ final class AppStore {
     private func creditTestingProgress(_ amount: Int) {
         guard amount > 0, !awaitingEggSelection else { return }
 
-        let creditedAmount = isPremium ? amount : 0
+        let creditedAmount = isPremium ? amount : min(amount, remainingFreeProgressionSteps)
 
         guard creditedAmount > 0 else { return }
         testingProgressionCreditSteps += creditedAmount
@@ -1895,7 +1908,7 @@ final class AppStore {
         guard onboardingCompleted else { return }
         let calendar = Calendar.autoupdatingCurrent
         let today = calendar.startOfDay(for: Date())
-        let eligibleTotal = isPremium ? todaySteps : 0
+        let eligibleTotal = isPremium ? todaySteps : min(todaySteps, Self.freeDailyProgressionSteps)
         let existingIndex = progressionCreditHistory.firstIndex {
             calendar.isDate($0.day, inSameDayAs: today)
         }
@@ -2082,7 +2095,7 @@ final class AppStore {
             onboardingCompleted: onboardingCompleted, expiresAt: cached?.expiresAt, updatedAt: Date(),
             isDevelopmentOnly: cached?.isDevelopmentOnly)
         WorkoutWatchBridge.shared.updateSubscriptionAccess(access)
-        if onboardingCompleted, isPremium {
+        if onboardingCompleted {
             WidgetSnapshotWriter.shared.update(
                 stage: currentStage,
                 todaySteps: displayedTodaySteps,

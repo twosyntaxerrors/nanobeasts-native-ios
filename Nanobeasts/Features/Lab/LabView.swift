@@ -5,6 +5,8 @@ struct LabView: View {
     @Environment(AppStore.self) private var store
     @Environment(FriendsStore.self) private var friends: FriendsStore?
     @Environment(\.appTourFocus) private var tourFocus
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
     var onReplayNameTap: (() -> Void)? = nil
     /// The replay opens its own scripted paywall instead of the live one.
     var onReplayUpgradeTap: (() -> Void)? = nil
@@ -28,6 +30,10 @@ struct LabView: View {
         ZStack {
             NanoTheme.background.ignoresSafeArea()
             LabGridBackground().ignoresSafeArea()
+            if colorScheme == .light {
+                LabSimulationBackground(animates: !(store.reduceMotion || systemReduceMotion))
+                    .ignoresSafeArea()
+            }
 
             GeometryReader { proxy in
                 let usesCompactHeight = proxy.size.height < 760
@@ -90,9 +96,9 @@ struct LabView: View {
                                     if let onReplayUpgradeTap { onReplayUpgradeTap() }
                                     else { showsProgressionPaywall = true }
                                 } else {
-                                    withAnimation(
-                                        .easeInOut(duration: store.reduceMotion ? 0 : 0.24)
-                                    ) {
+                                    // The badge always eases between its two readouts; an
+                                    // instant swap of the rolling digits looks broken.
+                                    withAnimation(.easeInOut(duration: 0.24)) {
                                         showStepsRemaining.toggle()
                                     }
                                 }
@@ -209,7 +215,7 @@ struct LabView: View {
             }
             try? await Task.sleep(for: .seconds(5))
             guard !Task.isCancelled else { return }
-            withAnimation(.easeInOut(duration: store.reduceMotion ? 0 : 0.24)) {
+            withAnimation(.easeInOut(duration: 0.24)) {
                 showStepsRemaining.toggle()
             }
         }
@@ -1111,5 +1117,468 @@ private struct MetricColumn: View {
                 .minimumScaleFactor(0.65)
         }
         .frame(maxWidth: .infinity)
+    }
+}
+
+// MARK: - Home redesign preview
+
+/// A live preview of the proposed Home (creature on an evolution platform, one
+/// Today card, and the friends leaderboard), opened from Settings › Developer.
+/// It reads the real store but changes nothing, so the current Home stays as is.
+struct HomeRedesignPreview: View {
+    @Environment(AppStore.self) private var store
+    @Environment(FriendsStore.self) private var friends: FriendsStore?
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
+    @State private var activeSheet: LabSheet?
+
+    private var reducesMotion: Bool { systemReduceMotion || store.reduceMotion }
+
+    var body: some View {
+        ZStack {
+            NanoTheme.background.ignoresSafeArea()
+            LabGridBackground().ignoresSafeArea()
+
+            ScrollView {
+                VStack(spacing: 0) {
+                    header
+                    HomePreviewEvolutionPlatform(
+                        stage: store.currentStage,
+                        progress: store.hatchProgress,
+                        milestone: milestone,
+                        isLocked: store.isEvolutionLocked,
+                        animates: !reducesMotion,
+                        onTap: { activeSheet = .creature }
+                    )
+                    .padding(.top, 4)
+                    nameRow
+                        .padding(.top, 14)
+                    HomePreviewTodayCard(
+                        steps: store.displayedTodaySteps,
+                        dailyGoal: store.dailyGoal,
+                        distanceKilometers: store.distanceKilometersToday,
+                        distanceUnit: store.distanceUnit,
+                        calories: store.caloriesToday,
+                        activeMinutes: store.activeMinutesToday,
+                        records: store.displayedRecentWeek
+                    )
+                    .padding(.top, 12)
+                    HomePreviewFriendsCard(
+                        friends: friends,
+                        myStage: store.currentStage,
+                        myWeekSteps: myWeekSteps,
+                        catalog: store.catalog,
+                        onOpen: { activeSheet = .leaderboard }
+                    )
+                    .padding(.top, 10)
+                }
+                .padding(.horizontal, 18)
+                .padding(.top, 6)
+                .padding(.bottom, 12)
+            }
+            .scrollIndicators(.hidden)
+            .scrollBounceBehavior(.basedOnSize)
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                // The real tab bar, so the preview shows exactly what fits above it.
+                // There is no close button on top of the design: leaving Home
+                // (Stats, Dex, Settings or the walk button) leaves the preview.
+                NanobeastsTabBar(
+                    selectedTab: Binding(get: { .lab }, set: { _ in dismiss() }),
+                    homeIconName: store.currentStage.isEgg ? "HomeEggTabIcon" : "HomeEvolutionTabIcon",
+                    reduceMotion: reducesMotion,
+                    hapticsEnabled: store.hapticsEnabled,
+                    accent: store.interfaceAccent.color,
+                    openWorkouts: { dismiss() }
+                )
+                .accessibilityHint("Closes the Home preview")
+            }
+        }
+        .sheet(item: $activeSheet) { sheet in
+            switch sheet {
+            case .streak:
+                StreakSummaryView(
+                    records: store.badgeEvaluationHistory,
+                    dailyGoal: store.dailyGoal,
+                    dailyGoalHistory: store.dailyGoalHistory,
+                    hapticsEnabled: store.hapticsEnabled,
+                    reducesMotion: store.reduceMotion
+                )
+                .presentationDetents([.large])
+            case .creature:
+                CreatureDetailView(stage: store.currentStage, isLocked: false)
+                    .presentationDetents([.large])
+                    .presentationDragIndicator(.visible)
+            case .leaderboard:
+                LeaderboardView()
+                    .presentationDetents([.large])
+            }
+        }
+    }
+
+    private var header: some View {
+        HStack(alignment: .center, spacing: 10) {
+            VStack(alignment: .leading, spacing: 1) {
+                Text("\(greeting),")
+                    .font(.system(size: 13, weight: .regular))
+                    .tracking(1.4)
+                    .foregroundStyle(NanoTheme.secondaryText)
+                Text(store.playerName.isEmpty ? "RESEARCHER" : store.playerName.uppercased())
+                    .font(.system(size: 23, weight: .bold))
+                    .tracking(2)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.72)
+            }
+            Spacer(minLength: 8)
+            HomePreviewStreakPill(streak: store.displayedCurrentStreak) { activeSheet = .streak }
+        }
+    }
+
+    private var nameRow: some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text(store.currentStage.name)
+                .font(.system(size: 22, weight: .bold, design: .rounded))
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
+            Spacer(minLength: 8)
+            if store.isEvolutionLocked {
+                Text("Upgrade to keep evolving")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(NanoTheme.orange)
+            } else {
+                Text("**\(stepsRemaining.formatted())** steps to \(milestone.accessibilityName)")
+                    .font(.system(size: 12))
+                    .foregroundStyle(NanoTheme.secondaryText)
+                    .monospacedDigit()
+            }
+        }
+        .padding(.horizontal, 4)
+        .accessibilityElement(children: .combine)
+    }
+
+    private var stepsRemaining: Int { max(store.currentTarget - store.hatchProgressSteps, 0) }
+
+    private var milestone: ProgressMilestone {
+        if store.currentStage.isEgg { return .hatch }
+        if store.currentStage.id == store.currentFamily.stages.last?.id { return .mature }
+        return .evolve
+    }
+
+    /// This week's steps, Sunday (or the locale's first day) through today.
+    private var myWeekSteps: Int {
+        let calendar = Calendar.autoupdatingCurrent
+        guard let start = calendar.dateInterval(of: .weekOfYear, for: Date())?.start else { return 0 }
+        return store.displayedRecentWeek.filter { $0.day >= start }.reduce(0) { $0 + $1.steps }
+    }
+
+    private var greeting: String {
+        switch Calendar.autoupdatingCurrent.component(.hour, from: Date()) {
+        case 5..<12: "Good morning"
+        case 12..<17: "Good afternoon"
+        default: "Good evening"
+        }
+    }
+}
+
+/// The Home streak readout (flame, Space Mono count, Aldrich label) on one line,
+/// spelled out as "180 DAY STREAK" so the number is never ambiguous.
+private struct HomePreviewStreakPill: View {
+    let streak: Int
+    let action: () -> Void
+    @State private var trigger = 0
+
+    var body: some View {
+        Button {
+            trigger &+= 1
+            action()
+        } label: {
+            HStack(alignment: .firstTextBaseline, spacing: 5) {
+                StreakFlameMark(size: 15, animationTrigger: trigger)
+                Text(streak.formatted())
+                    .font(NanoFont.spaceMono(16, bold: true))
+                    .monospacedDigit()
+                    .foregroundStyle(NanoTheme.text)
+                Text("DAY STREAK")
+                    .font(NanoFont.aldrich(9))
+                    .tracking(0.8)
+                    .foregroundStyle(NanoTheme.secondaryText)
+            }
+            .lineLimit(1)
+            .fixedSize()
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(StreakReadoutButtonStyle())
+        .accessibilityLabel("\(streak) day streak. Show streak details.")
+        .onAppear { trigger &+= 1 }
+        .onChange(of: streak) { trigger &+= 1 }
+    }
+}
+
+/// The creature stands on its lab platform; the platform's rim fills toward the
+/// next hatch or evolution, so it never reads as a second "today" bar.
+private struct HomePreviewEvolutionPlatform: View {
+    let stage: CreatureStage
+    let progress: Double
+    let milestone: ProgressMilestone
+    let isLocked: Bool
+    let animates: Bool
+    let onTap: () -> Void
+
+    private var clamped: Double { min(max(progress, 0), 1) }
+
+    private var label: String {
+        if isLocked { return "EVOLUTION LOCKED" }
+        let percent = "\(Int(clamped * 100))%"
+        switch milestone {
+        case .hatch: return "HATCHING \(percent)"
+        case .evolve: return "EVOLUTION \(percent)"
+        case .mature: return "MATURITY \(percent)"
+        }
+    }
+
+    var body: some View {
+        let tint = isLocked ? NanoTheme.orange : NanoTheme.teal
+        Button(action: onTap) {
+            ZStack(alignment: .bottom) {
+                ZStack {
+                    Ellipse().fill(tint.opacity(0.07))
+                    Ellipse().fill(Color.black.opacity(0.5)).padding(.horizontal, 36).padding(.vertical, 11)
+                    Ellipse().stroke(NanoTheme.elevated, lineWidth: 6)
+                    Ellipse()
+                        .trim(from: 0, to: clamped)
+                        .stroke(tint, style: StrokeStyle(lineWidth: 6, lineCap: .round))
+                        // Start at the left rim and sweep across the front.
+                        .scaleEffect(x: -1, y: 1)
+                        .shadow(color: tint.opacity(0.8), radius: 6)
+                }
+                .frame(width: 248, height: 54)
+                .padding(.bottom, 14)
+
+                AnimatedCreatureArtworkView(stage: stage, isPlaying: animates)
+                    .frame(width: 200, height: 200)
+                    .padding(.bottom, 36)
+
+                Text(label)
+                    .font(NanoFont.aldrich(11)).tracking(1.3)
+                    .foregroundStyle(tint)
+                    .padding(.horizontal, 10).padding(.vertical, 4)
+                    .background(NanoTheme.background, in: Capsule())
+                    .overlay(Capsule().stroke(tint.opacity(0.55), lineWidth: 1))
+            }
+            .frame(maxWidth: .infinity)
+            .frame(height: 240)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(stage.name). \(label.capitalized). Opens specimen profile.")
+    }
+}
+
+/// Today's steps, distance, calories, active minutes and the week, in one card.
+private struct HomePreviewTodayCard: View {
+    let steps: Int
+    let dailyGoal: Int
+    let distanceKilometers: Double
+    let distanceUnit: DistanceUnitPreference
+    let calories: Int
+    let activeMinutes: Int
+    let records: [DailyStepRecord]
+
+    var body: some View {
+        VStack(spacing: 10) {
+            HStack(alignment: .firstTextBaseline) {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text(steps.formatted())
+                        .font(.system(size: 36, weight: .bold))
+                        .monospacedDigit()
+                    Text("/ \(dailyGoal.formatted()) steps")
+                        .font(.system(size: 13))
+                        .foregroundStyle(NanoTheme.secondaryText)
+                }
+                Spacer()
+                Text("TODAY")
+                    .font(NanoFont.aldrich(10)).tracking(1.6)
+                    .foregroundStyle(NanoTheme.teal)
+            }
+            GeometryReader { proxy in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(NanoTheme.elevated)
+                    Capsule()
+                        .fill(LinearGradient(colors: [NanoTheme.teal, NanoTheme.cyan], startPoint: .leading, endPoint: .trailing))
+                        .frame(width: proxy.size.width * min(Double(steps) / Double(max(dailyGoal, 1)), 1))
+                }
+            }
+            .frame(height: 6)
+            HStack {
+                metric("point.bottomleft.forward.to.point.topright.scurvepath", NanoTheme.teal,
+                       distanceUnit.value(fromKilometers: distanceKilometers).formatted(.number.precision(.fractionLength(1))),
+                       distanceUnit.abbreviation.lowercased())
+                Spacer()
+                metric("flame.fill", NanoTheme.orange, calories.formatted(), "kcal")
+                Spacer()
+                metric("timer", NanoTheme.green, activeMinutes.formatted(), "min")
+            }
+            Rectangle().fill(NanoTheme.elevated).frame(height: 1)
+            weekRow
+        }
+        .padding(.horizontal, 16).padding(.vertical, 14)
+        .background(NanoTheme.surface, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).stroke(NanoTheme.border, lineWidth: 1))
+    }
+
+    private func metric(_ symbol: String, _ color: Color, _ value: String, _ unit: String) -> some View {
+        HStack(spacing: 6) {
+            Image(systemName: symbol).font(.system(size: 13, weight: .semibold)).foregroundStyle(color)
+            Text(value).font(.system(size: 14, weight: .semibold)).foregroundStyle(NanoTheme.text)
+            + Text(" \(unit)").font(.system(size: 13)).foregroundStyle(NanoTheme.secondaryText)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private var weekRow: some View {
+        let calendar = Calendar.autoupdatingCurrent
+        let today = calendar.startOfDay(for: Date())
+        let offset = (calendar.component(.weekday, from: today) - calendar.firstWeekday + 7) % 7
+        let start = calendar.date(byAdding: .day, value: -offset, to: today) ?? today
+        let stepsByDay = Dictionary(records.map { (calendar.startOfDay(for: $0.day), $0.steps) },
+                                    uniquingKeysWith: { _, latest in latest })
+        let days = (0..<7).compactMap { calendar.date(byAdding: .day, value: $0, to: start) }
+        return HStack(spacing: 0) {
+            ForEach(days, id: \.self) { day in
+                let steps = stepsByDay[day] ?? 0
+                let isToday = calendar.isDateInToday(day)
+                VStack(spacing: 4) {
+                    Text(day.formatted(.dateTime.weekday(.narrow)))
+                        .font(NanoFont.aldrich(10))
+                        .foregroundStyle(isToday ? NanoTheme.teal : NanoTheme.secondaryText)
+                    ZStack {
+                        if steps >= dailyGoal {
+                            Circle().fill(NanoTheme.teal.opacity(0.4))
+                        } else if isToday || steps > 0 {
+                            Circle().stroke(NanoTheme.elevated, lineWidth: 2)
+                            Circle()
+                                .trim(from: 0, to: min(Double(steps) / Double(max(dailyGoal, 1)), 1))
+                                .stroke(NanoTheme.teal, style: StrokeStyle(lineWidth: 2, lineCap: .round))
+                                .rotationEffect(.degrees(-90))
+                        } else {
+                            Circle().stroke(NanoTheme.elevated, lineWidth: 1.5)
+                        }
+                    }
+                    .frame(width: 16, height: 16)
+                }
+                .frame(maxWidth: .infinity)
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("This week's daily goals")
+    }
+}
+
+/// This week's friends standings. With no friends yet it shows the player and
+/// "Add Friend" slots, like StepsApp, so the leaderboard is never hidden.
+private struct HomePreviewFriendsCard: View {
+    let friends: FriendsStore?
+    let myStage: CreatureStage
+    let myWeekSteps: Int
+    let catalog: CreatureCatalog
+    let onOpen: () -> Void
+
+    private struct Row: Identifiable {
+        let id: String
+        let rank: Int
+        let name: String?
+        let stage: CreatureStage?
+        let steps: Int?
+        let isMe: Bool
+    }
+
+    private var rows: [Row] {
+        guard let friends, friends.isSignedIn, friends.hasFriends else {
+            return [Row(id: "me", rank: 1, name: "You", stage: myStage, steps: myWeekSteps, isMe: true),
+                    Row(id: "add-2", rank: 2, name: nil, stage: nil, steps: nil, isMe: false),
+                    Row(id: "add-3", rank: 3, name: nil, stage: nil, steps: nil, isMe: false)]
+        }
+        let ranking = Array(friends.weekRanking.enumerated())
+        var shown = Array(ranking.prefix(3))
+        // Always keep the player in view: the top two, then them.
+        if !shown.contains(where: { $0.element.isMe }), let me = ranking.first(where: { $0.element.isMe }) {
+            shown = Array(ranking.prefix(2)) + [me]
+        }
+        var result = shown.map { index, entry in
+            Row(id: entry.id, rank: index + 1, name: entry.isMe ? "You" : entry.displayName,
+                stage: catalog.stage(forImageKey: entry.avatarKey), steps: entry.week, isMe: entry.isMe)
+        }
+        while result.count < 3 {
+            result.append(Row(id: "add-\(result.count + 1)", rank: result.count + 1, name: nil, stage: nil, steps: nil, isMe: false))
+        }
+        return result
+    }
+
+    var body: some View {
+        Button(action: onOpen) {
+            VStack(spacing: 8) {
+                HStack {
+                    Label("Friends this week", systemImage: "trophy.fill")
+                        .font(.system(size: 14, weight: .bold))
+                        .foregroundStyle(NanoTheme.text)
+                        .labelStyle(HomePreviewTintedIconLabel())
+                    Spacer()
+                    Text("Leaderboard ›")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(NanoTheme.teal)
+                }
+                ForEach(rows) { row in
+                    HStack(spacing: 10) {
+                        Text("\(row.rank)")
+                            .font(NanoFont.spaceMono(13))
+                            .foregroundStyle(row.isMe ? NanoTheme.teal : NanoTheme.secondaryText)
+                            .frame(width: 16, alignment: .leading)
+                        if let name = row.name {
+                            FriendAvatar(stage: row.stage, size: 28)
+                            Text(name)
+                                .font(.system(size: 14, weight: row.isMe ? .semibold : .regular))
+                                .foregroundStyle(row.isMe ? NanoTheme.teal : NanoTheme.text)
+                                .lineLimit(1)
+                            Spacer()
+                            Text((row.steps ?? 0).formatted())
+                                .font(.system(size: 14, weight: row.isMe ? .semibold : .regular))
+                                .monospacedDigit()
+                                .foregroundStyle(row.isMe ? NanoTheme.teal : NanoTheme.secondaryText)
+                        } else {
+                            Image(systemName: "plus")
+                                .font(.system(size: 11, weight: .bold))
+                                .foregroundStyle(NanoTheme.secondaryText)
+                                .frame(width: 28, height: 28)
+                                .overlay(Circle().stroke(NanoTheme.secondaryText.opacity(0.6),
+                                                         style: StrokeStyle(lineWidth: 1.2, dash: [3, 3])))
+                            Text("Add Friend")
+                                .font(.system(size: 14))
+                                .foregroundStyle(NanoTheme.secondaryText)
+                            Spacer()
+                        }
+                    }
+                    .frame(height: 32)
+                    .padding(.horizontal, row.isMe ? 8 : 0)
+                    .background(row.isMe ? NanoTheme.teal.opacity(0.10) : .clear,
+                                in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .padding(.horizontal, row.isMe ? -8 : 0)
+                }
+            }
+            .padding(.horizontal, 16).padding(.vertical, 12)
+            .background(NanoTheme.surface, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).stroke(NanoTheme.border, lineWidth: 1))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint("Opens the friends leaderboard")
+    }
+}
+
+private struct HomePreviewTintedIconLabel: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: 7) {
+            configuration.icon.foregroundStyle(NanoTheme.teal)
+            configuration.title
+        }
     }
 }

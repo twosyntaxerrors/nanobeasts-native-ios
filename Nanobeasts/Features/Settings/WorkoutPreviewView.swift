@@ -1549,7 +1549,7 @@ final class WorkoutExplorationProgress: ObservableObject {
         overlay.updateRoute(route, breakIndices: breaks)
         let snapshot = overlay.snapshot
         recap.newTiles = snapshot.newTileCount
-        guard let coordinate = focus ?? route.last ?? location?.coordinate else { return }
+        guard let coordinate = focus ?? location?.coordinate ?? route.last else { return }
         let next = WorkoutHexGrid.key(coordinate).district
         if let streets = WorkoutZoneStreets.shared.cached(next) {
             recap.progress = WorkoutZoneProgress(streets: streets) {
@@ -1788,10 +1788,10 @@ private struct WorkoutSetupScreen: View {
         ZStack(alignment: .topLeading) {
             if watchBridge.isActive, watchBridge.displaySnapshot?.indoor == false {
                 WorkoutTerritoryMap(
-                    route: watchBridge.liveRoute.locations.map { $0.location.coordinate },
-                    routeBreakIndices: watchBridge.liveRoute.breakIndices,
+                    route: watchBridge.paintedRoute.coordinates,
+                    routeBreakIndices: watchBridge.paintedRoute.breakIndices,
                     exploredRoutes: locationTracker.exploredRoutes,
-                    currentLocation: watchBridge.liveRoute.locations.last?.location ?? locationTracker.currentLocation,
+                    currentLocation: watchBridge.freshestLocation(phone: locationTracker.currentLocation),
                     showsFog: true, followsUser: true, reduceMotion: reduceMotion,
                     recenterID: recenterID, companionImageKey: creature.imageKey)
                     .ignoresSafeArea()
@@ -1872,9 +1872,9 @@ private struct WorkoutSetupScreen: View {
             .shadow(color: NanoTheme.shadow.opacity(0.12), radius: 18, y: 6)
             .padding(.horizontal, 12).padding(.bottom, 10)
         }
-        .onReceive(watchBridge.$liveRoute) { live in
-            watchExploration.update(route: live.locations.map { $0.location.coordinate }, breaks: live.breakIndices,
-                                    explored: locationTracker.exploredRoutes, location: live.locations.last?.location)
+        .onReceive(watchBridge.$paintedRoute) { _ in refreshWatchExploration() }
+        .onReceive(locationTracker.$currentLocation) { _ in
+            if watchBridge.isActive { refreshWatchExploration() }
         }
         .fullScreenCover(item: $exploration.pendingCelebration) { completion in
             WorkoutZoneCelebrationView(completion: completion)
@@ -1894,6 +1894,13 @@ private struct WorkoutSetupScreen: View {
             .presentationDetents([.medium]).presentationDragIndicator(.visible)
         }
     }
+    private func refreshWatchExploration() {
+        let painted = watchBridge.paintedRoute
+        watchExploration.update(route: painted.coordinates, breaks: painted.breakIndices,
+                                explored: locationTracker.exploredRoutes,
+                                location: watchBridge.freshestLocation(phone: locationTracker.currentLocation))
+    }
+
     private func chip(_ title: String, symbol: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Label(title, systemImage: symbol)
@@ -2667,10 +2674,16 @@ struct WorkoutTerritoryMap: UIViewRepresentable {
 
     static func dismantleUIView(_ mapView: MKMapView, coordinator: Coordinator) {
         mapView.delegate = nil
+        coordinator.teardown()
     }
 
-    final class Coordinator: NSObject, MKMapViewDelegate {
+    final class Coordinator: NSObject, MKMapViewDelegate, CLLocationManagerDelegate {
         private let territoryOverlay = WorkoutTerritoryOverlay()
+        /// Heading only (no location): powers the cone showing which way the phone faces.
+        private let headingManager = CLLocationManager()
+        private let headingCone = WorkoutHeadingConeView()
+        private var heading: CLHeading?
+
         private weak var territoryRenderer: WorkoutTerritoryRenderer?
         private weak var mapView: MKMapView?
         private var hasPositionedCamera = false
@@ -2697,6 +2710,48 @@ struct WorkoutTerritoryMap: UIViewRepresentable {
                 forName: WorkoutZoneStreets.didLoad, object: nil, queue: .main) { [weak self] _ in
                 self?.redrawVisibleMap()
             }
+
+            if CLLocationManager.headingAvailable() {
+                headingManager.delegate = self
+                headingManager.headingFilter = 2
+                headingManager.headingOrientation = .portrait
+                headingManager.startUpdatingHeading()
+            }
+        }
+
+        func teardown() {
+            headingManager.stopUpdatingHeading()
+            headingManager.delegate = nil
+            headingCone.removeFromSuperview()
+        }
+
+        // MARK: Heading cone
+
+        func locationManager(_ manager: CLLocationManager, didUpdateHeading newHeading: CLHeading) {
+            heading = newHeading
+            refreshHeadingCone()
+        }
+
+        func locationManagerShouldDisplayHeadingCalibration(_ manager: CLLocationManager) -> Bool { false }
+
+        /// Points the cone where the phone faces, relative to the map's own rotation,
+        /// like the beam on Apple and Google Maps.
+        private func refreshHeadingCone() {
+            guard let mapView, let userView = mapView.view(for: mapView.userLocation) else { return }
+            if headingCone.superview !== userView {
+                userView.insertSubview(headingCone, at: 0)
+            }
+            headingCone.center = CGPoint(x: userView.bounds.midX, y: userView.bounds.midY)
+            guard let heading, heading.headingAccuracy >= 0 else {
+                headingCone.isHidden = true
+                return
+            }
+            let degrees = heading.trueHeading >= 0 ? heading.trueHeading : heading.magneticHeading
+            headingCone.isHidden = false
+            headingCone.tintColor = mapView.tintColor
+            headingCone.update(degrees: degrees - mapView.camera.heading,
+                               spread: min(55, max(22, heading.headingAccuracy)),
+                               animated: !reducesMotion)
         }
 
         func update(
@@ -2780,15 +2835,22 @@ struct WorkoutTerritoryMap: UIViewRepresentable {
         func mapView(_ mapView: MKMapView, didUpdate userLocation: MKUserLocation) {
             companionExperiment.refreshLocation(on: mapView)
         }
+        #endif
 
         func mapView(_ mapView: MKMapView, didAdd views: [MKAnnotationView]) {
+            #if DEBUG
             companionExperiment.refreshNativeMarker(on: mapView)
+            #endif
+            if views.contains(where: { $0.annotation is MKUserLocation }) { refreshHeadingCone() }
         }
 
         func mapViewDidChangeVisibleRegion(_ mapView: MKMapView) {
+            #if DEBUG
             companionExperiment.refreshFacing(on: mapView)
+            #endif
+            // Rotating the map turns the cone with it.
+            if heading != nil { refreshHeadingCone() }
         }
-        #endif
 
         func mapView(_ mapView: MKMapView, regionWillChangeAnimated animated: Bool) {
             // Only a finger on the map counts; our own follow/recenter moves never do.
@@ -2849,6 +2911,63 @@ struct WorkoutTerritoryMap: UIViewRepresentable {
             guard !changed.isNull else { return }
             let visible = changed.intersection(mapView.visibleMapRect)
             if !visible.isNull { territoryRenderer?.setNeedsDisplay(visible) }
+        }
+    }
+}
+
+/// The soft beam behind the user's blue dot that shows which way the phone faces.
+final class WorkoutHeadingConeView: UIView {
+    private let gradient = CAGradientLayer()
+    private let wedge = CAShapeLayer()
+    private var angle: CGFloat = 0
+    private var spread: Double = 0
+
+    override init(frame: CGRect) {
+        super.init(frame: CGRect(x: 0, y: 0, width: 132, height: 132))
+        isUserInteractionEnabled = false
+        isHidden = true
+        gradient.type = .radial
+        gradient.frame = bounds
+        gradient.startPoint = CGPoint(x: 0.5, y: 0.5)
+        gradient.endPoint = CGPoint(x: 1, y: 1)
+        gradient.mask = wedge
+        layer.addSublayer(gradient)
+        isAccessibilityElement = false
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    override func tintColorDidChange() {
+        super.tintColorDidChange()
+        gradient.colors = [tintColor.withAlphaComponent(0.6).cgColor, tintColor.withAlphaComponent(0).cgColor]
+    }
+
+    /// `degrees` is clockwise from the top of the screen; `spread` is the beam's
+    /// half-width, wider while the compass is less sure.
+    func update(degrees: Double, spread: Double, animated: Bool) {
+        if abs(spread - self.spread) > 1 {
+            self.spread = spread
+            let half = CGFloat(spread * .pi / 180)
+            let center = CGPoint(x: bounds.midX, y: bounds.midY)
+            let path = UIBezierPath()
+            path.move(to: center)
+            path.addArc(withCenter: center, radius: bounds.width / 2,
+                        startAngle: -.pi / 2 - half, endAngle: -.pi / 2 + half, clockwise: true)
+            path.close()
+            wedge.path = path.cgPath
+        }
+        if gradient.colors == nil { tintColorDidChange() }
+        // Turn the short way round, so 359° → 1° never spins the beam backwards.
+        let target = CGFloat(degrees * .pi / 180)
+        var delta = (target - angle).truncatingRemainder(dividingBy: 2 * .pi)
+        if delta > .pi { delta -= 2 * .pi } else if delta < -.pi { delta += 2 * .pi }
+        angle += delta
+        let apply = { self.transform = CGAffineTransform(rotationAngle: self.angle) }
+        if animated {
+            UIView.animate(withDuration: 0.2, delay: 0, options: [.beginFromCurrentState, .curveEaseOut, .allowUserInteraction],
+                           animations: apply)
+        } else {
+            apply()
         }
     }
 }

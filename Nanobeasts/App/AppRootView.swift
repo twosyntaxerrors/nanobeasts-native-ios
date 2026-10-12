@@ -49,6 +49,7 @@ struct AppRootView: View {
     @State private var selectedTab: AppTab = .lab
     @State private var activeSheet: AppSheet?
     @State private var workoutPresentation: AppWorkoutPresentation?
+    @State private var presentedWatchSessionID: UUID?
     @StateObject private var zoneCelebrations = WorkoutZoneCelebrations.shared
     @State private var completesOnboardingAfterPaywall = false
     @State private var showsOnboardingPaywall = false
@@ -58,7 +59,7 @@ struct AppRootView: View {
         store.hasResolvedInitialSubscription || AppScreenshotScenario.active != nil
     }
     private var hasAppAccess: Bool {
-        subscriptionIsReady && store.onboardingCompleted && store.isPremium
+        subscriptionIsReady && store.onboardingCompleted
     }
     @State private var activeEvolutionEvent: CreatureDiscoveryEvent?
     @State private var presentedLifecycleEventID: UUID?
@@ -127,11 +128,6 @@ struct AppRootView: View {
                 }
             }
 
-            if store.onboardingCompleted, subscriptionIsReady, !store.isPremium {
-                SubscriptionReturnView { showsOnboardingPaywall = true }
-                    .transition(.opacity)
-            }
-
             if showsLaunchSplash {
                 NanobeastsLaunchSplash {
                     withAnimation(.timingCurve(0.23, 1, 0.32, 1, duration: 0.18)) {
@@ -151,6 +147,8 @@ struct AppRootView: View {
             WorkoutWatchBridge.shared.updateCompanion(store.workoutCompanionStage, dailyGoal: store.dailyGoal, evolution: store.workoutCompanionProgress)
             presentPendingWorkoutNotificationIfNeeded()
             presentActiveWorkoutIfNeeded()
+            WorkoutWatchBridge.shared.refreshFromWatch()
+            presentActiveWatchWorkoutIfNeeded()
             await WorkoutHistoryStore().refreshHealthTotals()
         }
         .task { await store.observeSubscriptionUpdates() }
@@ -252,6 +250,8 @@ struct AppRootView: View {
                 }
                 paywallWasBackgrounded = false
                 Task { await store.refreshSubscriptionStatus(forceRefresh: true) }
+                WorkoutWatchBridge.shared.refreshFromWatch()
+                presentActiveWatchWorkoutIfNeeded()
                 WorkoutWatchBridge.shared.updateCompanion(store.workoutCompanionStage, dailyGoal: store.dailyGoal, evolution: store.workoutCompanionProgress)
                 Task { await WorkoutHealthSync.shared.refresh() }
                 if !store.isLoading, !store.isSyncingSteps {
@@ -260,6 +260,7 @@ struct AppRootView: View {
             }
         }
         .onReceive(WorkoutWatchBridge.shared.$snapshot) { snapshot in
+            if let snapshot, snapshot.id != presentedWatchSessionID { presentActiveWatchWorkoutIfNeeded(snapshot) }
             guard let snapshot, snapshot.phase != .failed else { return }
             store.creditRecordedWorkoutSteps(snapshot.steps, anchor: snapshot.evolutionAnchor,
                 startedAt: snapshot.startedAt, observedAt: snapshot.updatedAt)
@@ -275,10 +276,6 @@ struct AppRootView: View {
                     if showsOnboardingPaywall { showsOnboardingPaywall = false }
                     else { handlePaywallDismissed() }
                 }
-            } else {
-                showsAppTour = false
-                activeEvolutionEvent = nil
-                activeBadgeAward = nil
             }
         }
         .onChange(of: store.evolutionEventID) {
@@ -313,7 +310,15 @@ struct AppRootView: View {
                 },
                 automaticallyAdvances:
                     AppScreenshotScenario.active == .tutorialLoop
-                    || AppScreenshotScenario.active == .featureTourHome
+                    || AppScreenshotScenario.active == .featureTourHome,
+                onCompleted: {
+                    // Reveal the new form on Home while the cover is still
+                    // closing, instead of swapping it in after the cover is gone.
+                    // Maturity is consumed by egg selection, never here.
+                    if event.kind == .hatch || event.kind == .evolution {
+                        store.acknowledgeLifecycleEvent(event.id)
+                    }
+                }
             )
             .environment(store)
         }
@@ -373,10 +378,8 @@ struct AppRootView: View {
     private func handlePaywallDismissed() {
         guard completesOnboardingAfterPaywall else { return }
         completesOnboardingAfterPaywall = false
-        guard store.isPremium else {
-            onboardingResumeID = UUID()
-            return
-        }
+        // Closing the paywall continues on the free plan: the whole app, with
+        // 2,000 steps a day counting toward evolution until they upgrade.
         guard !store.onboardingCompleted else { return }
         store.completeOnboarding()
         onboardingContinuationPending = store.awardInitialResearchEggIfNeeded()
@@ -480,6 +483,18 @@ struct AppRootView: View {
         selectedTab = .lab
         showsLaunchSplash = false
         workoutPresentation = .resume(sessionID: sessionID)
+    }
+
+    /// A walk started on the Apple Watch opens the same live map, zones and
+    /// tiles as one started from this iPhone, whenever the app is opened.
+    private func presentActiveWatchWorkoutIfNeeded(_ snapshot: WatchWorkoutSnapshot? = nil) {
+        guard hasAppAccess, workoutPresentation == nil, scenePhase == .active,
+              let state = snapshot ?? WorkoutWatchBridge.shared.snapshot,
+              state.phase == .running || state.phase == .paused else { return }
+        presentedWatchSessionID = state.id
+        selectedTab = .lab
+        showsLaunchSplash = false
+        workoutPresentation = .resume(sessionID: "watch-\(state.id.uuidString)")
     }
 
     private var currentBadgeSections: [StatsBadgeSection] {
@@ -626,7 +641,11 @@ struct AppRootView: View {
             showsSplash: showsLaunchSplash, showsTour: showsAppTour,
             showsWorkout: workoutPresentation != nil, showsSheet: activeSheet != nil,
             homeIsBusy: homePresentationIsBusy, showsPaywall: showsOnboardingPaywall,
-            showsEvolution: activeEvolutionEvent != nil, showsBadge: activeBadgeAward != nil
+            // The cover clears its binding before it finishes closing. Until its
+            // onDismiss runs, treat it as on screen so the same event is not
+            // presented a second time mid-dismissal.
+            showsEvolution: activeEvolutionEvent != nil || presentedLifecycleEventID != nil,
+            showsBadge: activeBadgeAward != nil
         )
     }
 

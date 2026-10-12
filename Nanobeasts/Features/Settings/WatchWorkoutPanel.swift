@@ -21,9 +21,9 @@ struct WatchWorkoutPanel: View {
             ZStack(alignment: .topLeading) {
                 if let state = bridge.displaySnapshot, state.isActive {
                     if !state.indoor {
-                        WorkoutTerritoryMap(route: bridge.liveRoute.locations.map { $0.location.coordinate },
-                            routeBreakIndices: bridge.liveRoute.breakIndices, exploredRoutes: locationTracker.exploredRoutes,
-                            currentLocation: bridge.liveRoute.locations.last?.location ?? locationTracker.currentLocation,
+                        WorkoutTerritoryMap(route: bridge.paintedRoute.coordinates,
+                            routeBreakIndices: bridge.paintedRoute.breakIndices, exploredRoutes: locationTracker.exploredRoutes,
+                            currentLocation: bridge.freshestLocation(phone: locationTracker.currentLocation),
                             showsFog: true, followsUser: true, reduceMotion: reduceMotion,
                             recenterID: recenterID,
                             companionImageKey: store.workoutCompanionStage.imageKey,
@@ -103,13 +103,14 @@ struct WatchWorkoutPanel: View {
             locationTracker.restoreSavedTerritory(await WorkoutHistoryStore().loadSavedTerritoryRoutes())
             refreshExploration()
         }
-        .onReceive(bridge.$liveRoute) { live in
-            exploration.update(route: live.locations.map { $0.location.coordinate }, breaks: live.breakIndices,
-                explored: locationTracker.exploredRoutes, location: live.locations.last?.location ?? locationTracker.currentLocation)
+        .onReceive(bridge.$paintedRoute) { painted in
+            exploration.update(route: painted.coordinates, breaks: painted.breakIndices,
+                explored: locationTracker.exploredRoutes, location: bridge.freshestLocation(phone: locationTracker.currentLocation))
         }
+        .onReceive(locationTracker.$currentLocation) { _ in refreshExploration() }
         .onReceive(locationTracker.$exploredRoutes) { routes in
-            exploration.update(route: bridge.liveRoute.locations.map { $0.location.coordinate }, breaks: bridge.liveRoute.breakIndices,
-                explored: routes, location: bridge.liveRoute.locations.last?.location ?? locationTracker.currentLocation)
+            exploration.update(route: bridge.paintedRoute.coordinates, breaks: bridge.paintedRoute.breakIndices,
+                explored: routes, location: bridge.freshestLocation(phone: locationTracker.currentLocation))
         }
         .task(id: bridge.snapshot?.id) {
             fallbackEvolutionAnchor = WorkoutEvolutionAnchor(
@@ -247,8 +248,8 @@ struct WatchWorkoutPanel: View {
     }
 
     private func refreshExploration() {
-        exploration.update(route: bridge.liveRoute.locations.map { $0.location.coordinate }, breaks: bridge.liveRoute.breakIndices,
-            explored: locationTracker.exploredRoutes, location: bridge.liveRoute.locations.last?.location ?? locationTracker.currentLocation)
+        exploration.update(route: bridge.paintedRoute.coordinates, breaks: bridge.paintedRoute.breakIndices,
+            explored: locationTracker.exploredRoutes, location: bridge.freshestLocation(phone: locationTracker.currentLocation))
     }
 
     private func controls(_ state: WatchWorkoutSnapshot) -> some View {

@@ -1,4 +1,5 @@
 import AVFoundation
+import MessageUI
 import SwiftUI
 import StoreKit
 import UIKit
@@ -11,8 +12,11 @@ struct SettingsView: View {
     @State private var confirmsReset = false
     @State private var showsPaywall = false
     @State private var showsOnboardingPreview = false
+    @State private var showsHomePreview = false
     @State private var goalDraft = 10_000
     @State private var showsManageSubscriptions = false
+    @State private var showsFeedbackMail = false
+    @State private var showsFeedbackFallback = false
     @StateObject private var notifications = NanoNotifications.shared
     @AppStorage("nanobeasts.notifications.setup-reminders") private var setupReminders = false
     @AppStorage(NanoAppearance.storageKey) private var appearance: NanoAppearance = .dark
@@ -140,6 +144,12 @@ struct SettingsView: View {
                     VStack(spacing: 0) {
                         settingsLink("Support", symbol: "questionmark.circle.fill", url: "https://nanobeasts.app/support")
                         SettingsDivider()
+                        Button(action: sendFeedback) {
+                            SettingsRowLabel(symbol: "envelope.fill", title: "Send Feedback", value: "Bugs & ideas", accessory: .chevron)
+                        }
+                        .buttonStyle(SettingsRowPressStyle())
+                        .accessibilityHint("Opens an email to the Nanobeasts developer")
+                        SettingsDivider()
                         settingsLink("Privacy Policy", symbol: "hand.raised.fill", url: "https://nanobeasts.app/privacy")
                         SettingsDivider()
                         settingsLink("Terms of Service", symbol: "doc.text.fill", url: "https://nanobeasts.app/terms")
@@ -190,6 +200,16 @@ struct SettingsView: View {
             if phase == .active, !isTourPreview { Task { await notifications.refreshAuthorization() } }
         }
         .manageSubscriptionsSheet(isPresented: $showsManageSubscriptions)
+        .sheet(isPresented: $showsFeedbackMail) {
+            FeedbackMailComposer(email: FeedbackEmail(isPremium: store.isPremium))
+                .ignoresSafeArea()
+        }
+        .alert("Send us an email", isPresented: $showsFeedbackFallback) {
+            Button("Copy Address") { UIPasteboard.general.string = FeedbackEmail.recipient }
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("No mail app is set up on this iPhone. Reach us at \(FeedbackEmail.recipient).")
+        }
         .onChange(of: showsManageSubscriptions) { wasPresented, isPresented in
             guard wasPresented, !isPresented, !isTourPreview else { return }
             Task { await store.refreshSubscriptionStatus(forceRefresh: true) }
@@ -211,6 +231,9 @@ struct SettingsView: View {
         }
         .fullScreenCover(isPresented: $showsOnboardingPreview) {
             OnboardingReplayView()
+        }
+        .fullScreenCover(isPresented: $showsHomePreview) {
+            HomeRedesignPreview()
         }
     }
 
@@ -283,9 +306,27 @@ struct SettingsView: View {
                     SettingsRowLabel(symbol: "play.rectangle.fill", title: "Test Onboarding & Paywall", accessory: .chevron)
                 }
                 .buttonStyle(SettingsRowPressStyle())
+                SettingsDivider()
+                Button { showsHomePreview = true } label: {
+                    SettingsRowLabel(symbol: "house.fill", title: "Preview New Home", accessory: .chevron)
+                }
+                .buttonStyle(SettingsRowPressStyle())
             }
             .settingsGroup()
             SettingsFootnote("Steps and purchases are simulated. Your real paywall and progress stay the same.")
+        }
+    }
+
+    private func sendFeedback() {
+        guard !isTourPreview else { return }
+        if MFMailComposeViewController.canSendMail() {
+            showsFeedbackMail = true
+        } else if let url = FeedbackEmail(isPremium: store.isPremium).mailtoURL {
+            openURL(url) { accepted in
+                if !accepted { showsFeedbackFallback = true }
+            }
+        } else {
+            showsFeedbackFallback = true
         }
     }
 
@@ -294,6 +335,83 @@ struct SettingsView: View {
             SettingsRowLabel(symbol: symbol, title: title, accessory: .external)
         }
         .buttonStyle(SettingsRowPressStyle())
+    }
+}
+
+// MARK: - Feedback
+
+/// A pre-filled feedback email. The diagnostics footer gives bug reports enough
+/// context without the user having to look anything up.
+private struct FeedbackEmail {
+    static let recipient = "support@nanobeasts.app"
+
+    let isPremium: Bool
+
+    var subject: String { "Nanobeasts Feedback (v\(Self.appVersion))" }
+
+    var body: String {
+        """
+
+
+        ———
+        Please write above this line. The details below help with bug reports.
+        App: \(Self.appVersion)
+        iOS: \(UIDevice.current.systemVersion)
+        Device: \(Self.deviceModel)
+        Plan: \(isPremium ? "Pro" : "Free")
+        Language: \(Locale.current.identifier)
+        """
+    }
+
+    var mailtoURL: URL? {
+        var components = URLComponents()
+        components.scheme = "mailto"
+        components.path = Self.recipient
+        components.queryItems = [
+            URLQueryItem(name: "subject", value: subject),
+            URLQueryItem(name: "body", value: body),
+        ]
+        return components.url
+    }
+
+    private static var appVersion: String {
+        let info = Bundle.main.infoDictionary
+        let version = info?["CFBundleShortVersionString"] as? String ?? "?"
+        let build = info?["CFBundleVersion"] as? String ?? "?"
+        return "\(version) (\(build))"
+    }
+
+    /// Hardware identifier such as "iPhone17,1".
+    private static var deviceModel: String {
+        var systemInfo = utsname()
+        uname(&systemInfo)
+        return withUnsafeBytes(of: &systemInfo.machine) { buffer in
+            String(decoding: buffer.prefix { $0 != 0 }, as: UTF8.self)
+        }
+    }
+}
+
+private struct FeedbackMailComposer: UIViewControllerRepresentable {
+    let email: FeedbackEmail
+
+    func makeUIViewController(context: Context) -> MFMailComposeViewController {
+        let controller = MFMailComposeViewController()
+        controller.mailComposeDelegate = context.coordinator
+        controller.setToRecipients([FeedbackEmail.recipient])
+        controller.setSubject(email.subject)
+        controller.setMessageBody(email.body, isHTML: false)
+        return controller
+    }
+
+    func updateUIViewController(_ controller: MFMailComposeViewController, context: Context) {}
+
+    func makeCoordinator() -> Coordinator { Coordinator() }
+
+    final class Coordinator: NSObject, MFMailComposeViewControllerDelegate {
+        func mailComposeController(_ controller: MFMailComposeViewController,
+                                   didFinishWith result: MFMailComposeResult, error: Error?) {
+            controller.dismiss(animated: true)
+        }
     }
 }
 

@@ -56,6 +56,8 @@ struct WorkoutEvolutionProgress: Codable, Equatable, Sendable {
     var allowsProgress = true
     var readyEventID: UUID?
     var bankedSteps: Int?
+    /// Free plan: steps today that can still count toward evolution. Nil is unlimited.
+    var remainingFreeSteps: Int?
 
     var fraction: Double {
         guard target > 0 else { return 0 }
@@ -74,7 +76,8 @@ struct WorkoutEvolutionProgress: Codable, Equatable, Sendable {
 
     func duringWorkout(steps workoutSteps: Int, anchor: WorkoutEvolutionAnchor?) -> Self {
         guard allowsProgress, milestone != .complete, let anchor else { return self }
-        let pending = anchor.uncreditedSteps(recordedSteps: workoutSteps, totalCreditedSteps: totalCreditedSteps)
+        let uncredited = anchor.uncreditedSteps(recordedSteps: workoutSteps, totalCreditedSteps: totalCreditedSteps)
+        let pending = min(uncredited, remainingFreeSteps ?? uncredited)
         var result = self
         result.steps = min(max(target, 0), max(steps, 0) + pending)
         return result
@@ -164,6 +167,14 @@ struct WatchWorkoutLiveRoute: Sendable {
     private var nextIndex = 0
     private var sourceIndices: [Int] = []
 
+    /// True when this snapshot's window starts after the last point received, so
+    /// dropped packets left a hole only the Watch's full route can fill.
+    func isMissingPoints(before snapshot: WatchWorkoutSnapshot) -> Bool {
+        guard !snapshot.indoor, snapshot.routeEnabled != false,
+              let window = snapshot.liveRoute, !window.locations.isEmpty else { return false }
+        return window.startIndex > (sessionID == snapshot.id ? nextIndex : 0)
+    }
+
     mutating func receive(_ snapshot: WatchWorkoutSnapshot) {
         if sessionID != snapshot.id {
             self = Self()
@@ -184,6 +195,48 @@ struct WatchWorkoutLiveRoute: Sendable {
             sourceIndices.append(index)
             nextIndex = index + 1
         }
+    }
+
+    /// The Watch route plus iPhone GPS for any stretch the Watch has not delivered,
+    /// as separate segments, so tiles fill live even when the Watch link lags.
+    func painted(withCompanion companion: [WorkoutRecordedLocation],
+                 breakIndices companionBreaks: [Int]) -> (coordinates: [CLLocationCoordinate2D], breakIndices: [Int]) {
+        var coordinates = locations.map { $0.location.coordinate }
+        var breaks = breakIndices
+        for segment in Self.segments(companion, breakIndices: companionBreaks, uncoveredBy: locations) {
+            if !coordinates.isEmpty { breaks.append(coordinates.count) }
+            coordinates += segment.map { $0.location.coordinate }
+        }
+        return (coordinates, breaks)
+    }
+
+    /// Runs of `points` recorded at moments with no `reference` fix within the
+    /// tolerance. Both devices timestamp fixes from GPS time, so they align.
+    static func segments(_ points: [WorkoutRecordedLocation], breakIndices: [Int],
+                         uncoveredBy reference: [WorkoutRecordedLocation],
+                         tolerance: TimeInterval = 15) -> [[WorkoutRecordedLocation]] {
+        let times = reference.map(\.timestamp).sorted()
+        func covered(_ date: Date) -> Bool {
+            var low = 0, high = times.count
+            while low < high {
+                let mid = (low + high) / 2
+                if times[mid] < date { low = mid + 1 } else { high = mid }
+            }
+            if low < times.count, times[low].timeIntervalSince(date) <= tolerance { return true }
+            return low > 0 && date.timeIntervalSince(times[low - 1]) <= tolerance
+        }
+        let breaks = Set(breakIndices)
+        var result: [[WorkoutRecordedLocation]] = []
+        var current: [WorkoutRecordedLocation] = []
+        for (index, point) in points.enumerated() {
+            if breaks.contains(index) || covered(point.timestamp), !current.isEmpty {
+                result.append(current)
+                current = []
+            }
+            if !covered(point.timestamp) { current.append(point) }
+        }
+        if !current.isEmpty { result.append(current) }
+        return result
     }
 
     mutating func receiveFullRoute(_ result: WatchWorkoutResult) {

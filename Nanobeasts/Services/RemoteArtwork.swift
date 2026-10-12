@@ -146,13 +146,11 @@ enum R2BadgeManifest {
 
     static func url(for badgeID: String) -> URL? {
         guard approvedBadgeIDs.contains(badgeID) else { return nil }
-        // Corrected artwork ships in the app and wins over the R2 copy.
-        if let bundled = Bundle.main.url(forResource: "badge-\(badgeID)", withExtension: "png") {
-            return bundled
-        }
-        return R2AssetManifest.baseURL.appending(
-            path: "images/badges/\(badgeID).png"
-        )
+        // Bump after replacing artwork in R2: the CDN and on-device caches
+        // treat each URL as immutable, so a new version is a new URL.
+        return R2AssetManifest.baseURL
+            .appending(path: "images/badges/\(badgeID).png")
+            .appending(queryItems: [URLQueryItem(name: "v", value: "2")])
     }
 }
 

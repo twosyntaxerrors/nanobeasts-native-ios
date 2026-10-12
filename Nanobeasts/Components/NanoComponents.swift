@@ -69,6 +69,8 @@ struct ProgressRing: View {
 private struct HomeR2AnimatedArtwork: View {
     let stage: CreatureStage
 
+    @Environment(AppStore.self) private var store: AppStore?
+    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
     @State private var loaded = false
     @State private var failed = false
 
@@ -87,8 +89,10 @@ private struct HomeR2AnimatedArtwork: View {
                 }
             }
 
+            // Reduce Motion (in-app or iPhone) holds the creature on its first frame.
             RemoteAnimatedWebPView(
                 url: R2AnimationManifest.url(for: stage),
+                isPlaying: !(systemReduceMotion || store?.reduceMotion == true),
                 onLoad: { succeeded in
                     loaded = succeeded
                     failed = !succeeded

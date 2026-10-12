@@ -149,5 +149,31 @@ func runChecks() async throws {
           && WorkoutHistoryRouteArchive.load(for: instantID).count == 12000,
           "Delayed partial results cannot regress final metrics or erase a route")
 
+    func fix(_ second: Double, _ north: Double) -> WorkoutRecordedLocation {
+        WorkoutRecordedLocation(CLLocation(coordinate: .init(latitude: 40.7 + north * 0.0001, longitude: -73.92),
+            altitude: 0, horizontalAccuracy: 5, verticalAccuracy: -1, course: -1, speed: 1.4,
+            timestamp: anchor.addingTimeInterval(second)))
+    }
+    let phoneWalk = (0..<60).map { fix(Double($0) * 10, Double($0)) }
+    let silentWatch = WatchWorkoutLiveRoute()
+    check(silentWatch.painted(withCompanion: phoneWalk, breakIndices: []).coordinates.count == 60,
+          "A silent Watch link still paints the whole walk from iPhone GPS")
+    var watchRoute = WatchWorkoutLiveRoute()
+    var watchState = WatchWorkoutSnapshot(id: UUID(), workoutID: "outdoor-walk", name: "Outdoor Walk", indoor: false,
+        startedAt: anchor, updatedAt: anchor, elapsed: 0, steps: 0, distanceMiles: 0, calories: 0, phase: .running)
+    watchState.routeEnabled = true
+    let watchFixes = (0..<20).map { fix(Double($0) * 10, Double($0)) }
+    watchState.liveRoute = WatchWorkoutRouteWindow(locations: watchFixes, breakIndices: [])
+    watchRoute.receive(watchState)
+    let painted = watchRoute.painted(withCompanion: phoneWalk, breakIndices: [])
+    check(painted.coordinates.count == 20 + 39 && painted.breakIndices == [20],
+          "iPhone GPS fills only the stretch the Watch has not delivered, as its own segment")
+    let gaps = WatchWorkoutLiveRoute.segments(phoneWalk, breakIndices: [],
+        uncoveredBy: watchFixes + (40..<60).map { fix(Double($0) * 10, Double($0)) })
+    check(gaps.count == 1 && gaps[0].first?.timestamp == anchor.addingTimeInterval(210)
+          && gaps[0].last?.timestamp == anchor.addingTimeInterval(380),
+          "A mid-walk Watch dropout is bridged by iPhone GPS without duplicating covered stretches")
+    check(WatchWorkoutLiveRoute.segments(phoneWalk, breakIndices: [30], uncoveredBy: []).count == 2,
+          "iPhone pauses keep separate segments so no line crosses unwalked territory")
 }
 try await runChecks()

@@ -8,7 +8,6 @@ struct WatchWorkoutView: View {
     @StateObject private var dailyActivity = WatchDailyActivityStore()
     @AppStorage("recordGPSRoute") private var recordsRoute = true
     @State private var confirmsFinish = false
-    @State private var entitlementCheckDate = Date()
     @State private var page = WorkoutPage.metrics
     @State private var homePage = 0
     @State private var navigationPath: [Destination] = []
@@ -38,12 +37,12 @@ struct WatchWorkoutView: View {
                     }
                 } else if recorder.isStarting {
                     countdown
-                } else if recorder.subscriptionAccess?.allowsAccess(at: entitlementCheckDate) != true {
+                } else if !recorder.hasSubscriptionAccess {
                     ScrollView {
                         VStack(spacing: 12) {
                             Image(systemName: "sparkles").font(.largeTitle).foregroundStyle(accent)
                             Text("Your adventure starts on iPhone").font(.headline)
-                            Text("Open Nanobeasts on your iPhone to start or restore Pro. Your saved journey stays here.")
+                            Text("Open Nanobeasts on your iPhone to finish setting up. Your saved journey stays here.")
                                 .font(.footnote).foregroundStyle(.secondary)
                             Button("Check again") { recorder.refreshCompanion() }
                         }.multilineTextAlignment(.center).padding(.horizontal, 10)
@@ -76,16 +75,14 @@ struct WatchWorkoutView: View {
             }
             .onChange(of: scenePhase) { _, phase in
                 if phase == .active {
-                    entitlementCheckDate = Date()
                     recorder.refreshCompanion()
                     recorder.retryPendingTransfers()
                     recorder.restoreLocationForActiveWorkout()
                 }
             }
             .task { recorder.refreshCompanion() }
-            .onReceive(Timer.publish(every: 60, on: .main, in: .common).autoconnect()) { entitlementCheckDate = $0 }
             .onChange(of: recorder.subscriptionAccess) { _, access in
-                if access?.allowsAccess(at: Date()) != true { navigationPath.removeAll() }
+                if access?.allowsApp != true { navigationPath.removeAll() }
             }
             .onChange(of: recorder.snapshot?.phase) { _, phase in
                 if phase == .running { page = .metrics }

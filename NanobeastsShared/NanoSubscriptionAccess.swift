@@ -24,6 +24,10 @@ struct NanoSubscriptionAccess: Codable, Equatable, Sendable {
         return max(paidThrough, graceThrough ?? paidThrough)
     }
 
+    /// Free users get the whole app once onboarding is done; Pro only lifts
+    /// the daily cap on steps that count toward evolution.
+    var allowsApp: Bool { onboardingCompleted }
+
     func allowsAccess(at date: Date) -> Bool {
         permitsCurrentBuild && premium && onboardingCompleted && (expiresAt.map { $0 > date } ?? true)
     }

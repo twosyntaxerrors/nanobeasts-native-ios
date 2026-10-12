@@ -254,7 +254,7 @@ struct TimingTower: View {
                     .frame(width: 34, height: 34)
                     .overlay(Circle().strokeBorder(NanoTheme.secondaryText.opacity(0.5), style: StrokeStyle(lineWidth: 1.2, dash: [4, 4])))
                     .padding(.leading, 8)
-                Text("OPEN SEAT")
+                Text("ADD FRIEND")
                     .font(NanoFont.aldrich(13))
                     .tracking(1)
                     .foregroundStyle(NanoTheme.secondaryText)
@@ -270,7 +270,7 @@ struct TimingTower: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("Open seat. Invite a friend.")
+        .accessibilityLabel("Add friend. Invite a friend.")
     }
 
     private func accessibilityText(_ entry: LeaderboardEntry, position: Int, steps: Int, gap: Int) -> String {
