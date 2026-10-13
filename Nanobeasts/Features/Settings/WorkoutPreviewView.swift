@@ -1585,7 +1585,41 @@ struct WorkoutNeighborhoodBadge: View {
     @ObservedObject var exploration: WorkoutExplorationProgress
     /// When set, tapping a mastered zone's badge reopens its shareable card.
     var openMastery: (() -> Void)? = nil
+    @ObservedObject private var zoneAccess = WorkoutZoneAccess.shared
+    @Environment(AppStore.self) private var store
+    @State private var showsPaywall = false
+
     @ViewBuilder var body: some View {
+        if zoneAccess.isLocked {
+            lockedBadge
+        } else {
+            zoneBadge
+        }
+    }
+
+    /// Past the free cap: the map still navigates, and this offers the rest.
+    private var lockedBadge: some View {
+        Button { showsPaywall = true } label: {
+            HStack(spacing: 8) {
+                Image(systemName: "lock.fill")
+                    .font(.system(size: 12, weight: .bold))
+                Text("Unlock zones and tiles")
+                    .font(.system(size: 13, weight: .bold, design: .rounded))
+            }
+            .foregroundStyle(NanoTheme.teal)
+            .padding(.horizontal, 13).padding(.vertical, 9)
+            .background(NanoTheme.surface, in: Capsule())
+            .overlay(Capsule().strokeBorder(NanoTheme.teal.opacity(0.5), lineWidth: 1))
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint("You've mastered your three free zones. Opens Nanobeasts Pro options.")
+        .fullScreenCover(isPresented: $showsPaywall) {
+            RevenueCatPaywallScreen(playerName: store.playerName, selectedGoals: store.onboardingGoals,
+                                    primaryGoal: store.onboardingPrimaryGoal, selectedBlockers: store.onboardingBlockers)
+        }
+    }
+
+    @ViewBuilder private var zoneBadge: some View {
         // Only a mastered badge is a button, so others never look dimmed or tappable.
         if let openMastery, exploration.recap.progress?.isMastered == true {
             Button(action: openMastery) { content(showsShareHint: true) }
@@ -1641,7 +1675,12 @@ struct WorkoutNeighborhoodBadge: View {
 
 struct WorkoutTileChip: View {
     let recap: WorkoutExplorationRecap
+    @ObservedObject private var zoneAccess = WorkoutZoneAccess.shared
     var body: some View {
+        if !zoneAccess.isLocked { chip }
+    }
+
+    private var chip: some View {
         Label("+\(recap.newTiles) new this walk · \(recap.percentText)", systemImage: "hexagon.fill")
             .font(.system(size: 12, weight: .semibold, design: .rounded))
             .foregroundStyle(NanoTheme.text)
@@ -2278,6 +2317,7 @@ private struct JapaneseWalkingTempoStrip: View {
 }
 
 private struct WorkoutSummaryScreen: View {
+    @ObservedObject private var zoneAccess = WorkoutZoneAccess.shared
     @Environment(AppStore.self) private var store
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage("nanobeasts.workouts.saveToHealth") private var saveToHealth = true
@@ -2323,7 +2363,7 @@ private struct WorkoutSummaryScreen: View {
                     Text(workout.name).font(.system(size: 30, weight: .bold, design: .rounded)).foregroundStyle(NanoTheme.text)
                     Text(date.formatted(date: .abbreviated, time: .shortened))
                         .font(.subheadline).foregroundStyle(NanoTheme.secondaryText)
-                    if workout.environment == .outdoor {
+                    if workout.environment == .outdoor, !zoneAccess.isLocked {
                         Text("+\(exploration.newTiles) new tiles · \(exploration.neighborhood): \(exploration.percentText)")
                             .font(.system(size: 17, weight: .semibold, design: .rounded)).foregroundStyle(NanoTheme.teal)
                     }
@@ -2617,6 +2657,7 @@ private struct WorkoutActualMap: View {
 
 struct WorkoutTerritoryMap: UIViewRepresentable {
     @Environment(\.colorScheme) private var colorScheme
+    @ObservedObject private var zoneAccess = WorkoutZoneAccess.shared
     let route: [CLLocationCoordinate2D]
     let routeBreakIndices: [Int]
     let exploredRoutes: [[CLLocationCoordinate2D]]
@@ -2653,12 +2694,15 @@ struct WorkoutTerritoryMap: UIViewRepresentable {
     }
 
     func updateUIView(_ mapView: MKMapView, context: Context) {
+        // Past the free mastery cap the map is for finding your way only: no
+        // painted tiles or zones. A finished walk's own route still shows.
+        let locked = zoneAccess.isLocked
         context.coordinator.update(
-            route: route,
-            routeBreakIndices: routeBreakIndices,
-            exploredRoutes: exploredRoutes,
+            route: locked && !fitsRoute ? [] : route,
+            routeBreakIndices: locked && !fitsRoute ? [] : routeBreakIndices,
+            exploredRoutes: locked ? [] : exploredRoutes,
             currentLocation: currentLocation,
-            showsFog: showsFog,
+            showsFog: showsFog && !locked,
             followsUser: followsUser,
             reduceMotion: reduceMotion,
             recenterID: recenterID,
@@ -2666,7 +2710,7 @@ struct WorkoutTerritoryMap: UIViewRepresentable {
             isDark: colorScheme == .dark,
             accent: UIColor(NanoTheme.teal).resolvedColor(with: UITraitCollection(userInterfaceStyle: colorScheme == .dark ? .dark : .light)),
             fitsRoute: fitsRoute,
-            onZoneFocus: onZoneFocus,
+            onZoneFocus: locked ? nil : onZoneFocus,
             onBrowsingChange: onBrowsingChange,
             on: mapView
         )

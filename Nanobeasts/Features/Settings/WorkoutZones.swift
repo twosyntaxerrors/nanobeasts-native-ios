@@ -297,6 +297,39 @@ enum WorkoutZoneLedger {
     }
 }
 
+/// Free players master up to three zones. After the third, the map still works
+/// for finding your way, but tiles and zone progress are Pro. Walks keep
+/// recording territory underneath, so upgrading reveals every tile and claims
+/// every zone mastered in the meantime.
+@MainActor
+final class WorkoutZoneAccess: ObservableObject {
+    static let shared = WorkoutZoneAccess()
+    static let freeMasteries = 3
+    /// Seeded from the last verified entitlement so a free player can't slip a
+    /// fourth celebration in before the app confirms their plan.
+    @Published private(set) var isPremium =
+        UserDefaults.standard.bool(forKey: "nanobeasts.native.last-verified-premium.v1")
+    @Published private(set) var masteredCount = WorkoutZoneLedger.completed.count
+
+    /// True once a free player has used their three masteries.
+    var isLocked: Bool { !isPremium && masteredCount >= Self.freeMasteries }
+    /// Free masteries still available; nil means unlimited (Pro).
+    var remainingMasteries: Int? { isPremium ? nil : max(Self.freeMasteries - masteredCount, 0) }
+
+    func update(isPremium premium: Bool) {
+        let upgraded = premium && !isPremium
+        isPremium = premium
+        if upgraded {
+            // Claim every zone walked to mastery while it was locked.
+            WorkoutZoneCelebrations.shared.territoryChanged(WorkoutLocationTracker.shared.exploredRoutes)
+        }
+    }
+
+    func refreshMasteredCount() {
+        masteredCount = WorkoutZoneLedger.completed.count
+    }
+}
+
 /// One place that notices mastered zones, whichever device recorded the walk: phone
 /// walks, Apple Watch walks and Health imports all arrive as explored routes. Each
 /// mastered zone is queued once and shown by whichever workout screen is on top.
@@ -306,6 +339,7 @@ final class WorkoutZoneCelebrations: ObservableObject {
     @Published private(set) var pending: [WorkoutZoneCompletion] = []
     private var checking: Task<Void, Never>?
     private var queuedZones: Set<WorkoutHexKey> = []
+    private var celebratedZones: Set<WorkoutHexKey> = []
 
     /// Called whenever explored territory changes. Checks the zones the routes cross.
     func territoryChanged(_ routes: [[CLLocationCoordinate2D]]) {
@@ -318,6 +352,10 @@ final class WorkoutZoneCelebrations: ObservableObject {
             for zone in candidates {
                 guard let self, !WorkoutZoneLedger.completed.contains(zone.storageID),
                       !self.queuedZones.contains(zone) else { continue }
+                // Free players celebrate up to three masteries; the rest wait for
+                // an upgrade, which claims them all.
+                if let remaining = WorkoutZoneAccess.shared.remainingMasteries,
+                   self.queuedZones.subtracting(self.celebratedZones).count >= remaining { continue }
                 guard let streets = await WorkoutZoneStreets.shared.load(zone), !streets.isEmpty else { continue }
                 let progress = WorkoutZoneProgress(streets: streets, walked: walked.contains)
                 guard progress.isMastered else { continue }
@@ -334,6 +372,8 @@ final class WorkoutZoneCelebrations: ObservableObject {
     /// The celebration being shown is recorded, so it never appears again.
     func shown(_ completion: WorkoutZoneCompletion) {
         _ = WorkoutZoneLedger.markCompleted(completion.zone)
+        celebratedZones.insert(completion.zone)
+        WorkoutZoneAccess.shared.refreshMasteredCount()
     }
 
     func dismissFirst() {

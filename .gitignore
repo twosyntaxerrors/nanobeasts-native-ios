@@ -45,3 +45,6 @@ Design/*
 !Design/BadgeConcepts/
 !Design/*.md
 videos/*/reference/
+
+# Local exports and device backups (may contain personal save data)
+outputs/

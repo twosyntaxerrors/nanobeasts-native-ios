@@ -144,6 +144,7 @@ struct AppRootView: View {
             // This also makes the recovered territory durable on first launch.
             WorkoutLocationTracker.shared.restoreSavedTerritory(await WorkoutHistoryStore().loadSavedTerritoryRoutes())
             await bootstrap()
+            WorkoutHistoryStore().repairCompanions(events: store.discoveryEvents, catalog: store.catalog)
             WorkoutWatchBridge.shared.updateCompanion(store.workoutCompanionStage, dailyGoal: store.dailyGoal, evolution: store.workoutCompanionProgress)
             presentPendingWorkoutNotificationIfNeeded()
             presentActiveWorkoutIfNeeded()
@@ -267,6 +268,9 @@ struct AppRootView: View {
         }
         .onReceive(Timer.publish(every: 60, on: .main, in: .common).autoconnect()) { _ in
             Task { await store.refreshSubscriptionStatus() }
+        }
+        .onChange(of: store.isPremium, initial: true) {
+            WorkoutZoneAccess.shared.update(isPremium: store.isPremium)
         }
         .onChange(of: store.isPremium) {
             if store.isPremium {
@@ -668,6 +672,9 @@ struct AppRootView: View {
     }
 
     private func presentNextQueuedExperience() {
+        if store.silencesBadgeBacklog {
+            store.acknowledgeBadgeBacklog(Set(currentBadgeSections.flatMap(\.badges).filter(\.unlocked).map(\.id)))
+        }
         guard rewardPresentationState.isReady else { return }
         if !store.pendingLifecycleEvents.isEmpty {
             presentNextLifecycleEventIfPossible()

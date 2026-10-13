@@ -615,7 +615,7 @@ enum FriendsReadout: Equatable {
 
     var accessibilityLabel: String {
         switch self {
-        case .race: "Race friends. Open the leaderboard."
+        case .race: "Walk with friends. Open the leaderboard."
         case .invite: "Invite friends to your leaderboard."
         case let .rank(rank): "Ranked number \(rank) this week. Open the leaderboard."
         }
@@ -651,7 +651,7 @@ private struct FriendsReadoutLabel: View {
                     Image(systemName: "person.2.fill")
                         .font(.system(size: 11))
                         .foregroundStyle(NanoTheme.teal)
-                    Text(readout == .race ? "RACE" : "INVITE")
+                    Text(readout == .race ? "FRIENDS" : "INVITE")
                         .font(NanoFont.aldrich(12))
                         .tracking(0.8)
                         .foregroundStyle(NanoTheme.teal)

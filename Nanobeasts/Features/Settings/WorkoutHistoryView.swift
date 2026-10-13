@@ -70,7 +70,7 @@ struct WorkoutHistoryRecord: Codable, Hashable, Identifiable {
     let indoor: Bool
     let source: Source
     let sourceName: String
-    let companion: WorkoutCompanionSnapshot?
+    var companion: WorkoutCompanionSnapshot?
     var discoveries: [CreatureDiscoveryEvent]?
     // Optional so existing local history remains decodable.
     var healthWorkoutIDs: [UUID]? = nil
@@ -274,6 +274,9 @@ final class WorkoutHistoryStore: ObservableObject {
     private let healthStore = HKHealthStore()
     private let defaults: UserDefaults
     private let storageKey = "nanobeasts.native.workout-history.v1"
+    /// False when the saved history could not be read (files still locked after
+    /// a restart, or damaged). Writing then would replace the real history.
+    private var loadedSavedHistory = true
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
@@ -287,11 +290,17 @@ final class WorkoutHistoryStore: ObservableObject {
     }
 
     func reload() {
-        guard let data = defaults.data(forKey: storageKey),
-              let saved = try? JSONDecoder().decode([WorkoutHistoryRecord].self, from: data) else {
+        guard let data = defaults.data(forKey: storageKey) else {
+            loadedSavedHistory = UIApplication.shared.isProtectedDataAvailable
             workouts = []
             return
         }
+        guard let saved = try? JSONDecoder().decode([WorkoutHistoryRecord].self, from: data) else {
+            loadedSavedHistory = false
+            workouts = []
+            return
+        }
+        loadedSavedHistory = true
         let reconciled = Self.sortedAndLimited(saved)
         if workouts != reconciled { workouts = reconciled }
         if workouts != saved {
@@ -299,6 +308,29 @@ final class WorkoutHistoryStore: ObservableObject {
             if defaults.data(forKey: backupKey) == nil { defaults.set(data, forKey: backupKey) }
             persist()
         }
+    }
+
+    /// Workouts recorded while the journey save was unreadable were stamped with
+    /// the tutorial egg. Re-stamp each with the creature the Dex log shows was
+    /// the companion when it started.
+    func repairCompanions(events: [CreatureDiscoveryEvent], catalog: CreatureCatalog) {
+        guard let tutorial = catalog.families.first,
+              let tutorialHatch = events.filter({ $0.familyID == tutorial.id && $0.kind == .hatch })
+                .map(\.timestamp).min() else { return }
+        let timeline = events.sorted { $0.timestamp < $1.timestamp }
+        var changed = false
+        for index in workouts.indices {
+            let record = workouts[index]
+            guard let companion = record.companion, companion.familyID == tutorial.id, companion.stage == 0,
+                  record.startedAt > tutorialHatch,
+                  let event = timeline.last(where: { $0.timestamp <= record.startedAt }),
+                  let family = catalog.families.first(where: { $0.id == event.familyID }),
+                  let stage = family.stages.first(where: { $0.stage == event.stage }),
+                  !(stage.familyID == tutorial.id && stage.stage == 0) else { continue }
+            workouts[index].companion = WorkoutCompanionSnapshot(stage: stage)
+            changed = true
+        }
+        if changed { persist() }
     }
 
     /// The same saved GPS archives power both replays and permanent map reveals.
@@ -543,6 +575,16 @@ final class WorkoutHistoryStore: ObservableObject {
     }
 
     private func persist() {
+        if !loadedSavedHistory {
+            // Merge into the real history once it can be read; until then keep
+            // the change in memory rather than overwrite what is saved.
+            guard UIApplication.shared.isProtectedDataAvailable else { return }
+            let pending = workouts
+            reload()
+            guard loadedSavedHistory else { return }
+            let pendingIDs = Set(pending.map(\.id))
+            workouts = Self.sortedAndLimited(pending + workouts.filter { !pendingIDs.contains($0.id) })
+        }
         guard let data = try? JSONEncoder().encode(workouts) else { return }
         defaults.set(data, forKey: storageKey)
         NotificationCenter.default.post(name: Self.didChangeNotification, object: self)

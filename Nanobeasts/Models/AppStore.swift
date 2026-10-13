@@ -2,6 +2,7 @@ import Foundation
 import Observation
 import RevenueCat
 import StoreKit
+import UIKit
 
 enum AppScreenshotScenario: String {
     case badges
@@ -265,6 +266,19 @@ final class AppStore {
     /// Called after each Health or Motion refresh so the friends leaderboard
     /// can upload the new totals, including from background HealthKit delivery.
     @ObservationIgnored var onStepsRefreshed: (@MainActor () -> Void)?
+    /// True while the saved journey could not be read, e.g. iOS launched the app
+    /// in the background before the first unlock. Nothing is written until the
+    /// real save loads, so a blank profile can never replace it.
+    @ObservationIgnored private var persistenceSuspended = false
+    /// Set only by an explicit reset, the one time a completed journey may be
+    /// replaced by a profile that has not finished onboarding.
+    @ObservationIgnored private var allowsJourneyReset = false
+    @ObservationIgnored private var protectedDataObserver: NSObjectProtocol?
+    /// After a journey is rebuilt from the Dex log: the last lifecycle event,
+    /// from which Health steps re-derive progress toward the next stage.
+    @ObservationIgnored private var recoveryProgressSince: Date?
+    private static let recoveryProgressKey = "nanobeasts.recovery.progress-since.v1"
+    private static let badgeBacklogKey = "nanobeasts.recovery.silence-badge-backlog.v1"
 
     init(
         catalog: CreatureCatalog = .load(),
@@ -285,13 +299,18 @@ final class AppStore {
         let restored: PersistedState
         if let screenshotFixture {
             restored = screenshotFixture.state
-        } else if
-            let data = defaults.data(forKey: stateKey),
-            let decoded = try? JSONDecoder().decode(PersistedState.self, from: data)
-        {
-            restored = decoded
         } else {
-            restored = PersistedState()
+            switch Self.loadPersistedState(defaults: defaults, key: stateKey, usesBackup: !isOnboardingReplay) {
+            case let .loaded(state):
+                restored = state
+            case .empty where isOnboardingReplay || UIApplication.shared.isProtectedDataAvailable:
+                restored = PersistedState()
+            case .empty, .unreadable:
+                // Either the files are still locked or the save is damaged.
+                // Start blank in memory only and never write over the save.
+                restored = PersistedState()
+                persistenceSuspended = true
+            }
         }
 
         let restoredFamilyIndex = min(
@@ -418,7 +437,7 @@ final class AppStore {
                 ? restoredOrder
                 : eligibleFamilyIDs.shuffled()
 
-        if screenshotFixture == nil, !isOnboardingReplay {
+        if screenshotFixture == nil, !isOnboardingReplay, !persistenceSuspended {
             defaults.set(isPremium, forKey: Self.premiumStateKey)
         }
 
@@ -432,11 +451,24 @@ final class AppStore {
         if onboardingCompleted, dailyGoalHistory.isEmpty {
             recordCurrentDailyGoal()
         }
-        if !isOnboardingReplay { NanoAccentPreference.current = interfaceAccent }
+        if !isOnboardingReplay, !persistenceSuspended { NanoAccentPreference.current = interfaceAccent }
         lastConsumedStepSyncAnimationID = stepSyncAnimationID
-        if screenshotFixture == nil {
+        if screenshotFixture == nil, !persistenceSuspended {
             if !isOnboardingReplay { NanoNotifications.shared.setPreference(onboardingWantsReminders) }
         }
+        recoveryProgressSince = defaults.object(forKey: Self.recoveryProgressKey) as? Date
+        if persistenceSuspended {
+            protectedDataObserver = NotificationCenter.default.addObserver(
+                forName: UIApplication.protectedDataDidBecomeAvailableNotification, object: nil, queue: .main
+            ) { [weak self] _ in
+                MainActor.assumeIsolated { self?.reloadSuspendedState() }
+            }
+        } else if screenshotFixture == nil, !isOnboardingReplay {
+            rebuildJourneyFromDiscoveryLogIfNeeded()
+        }
+#if DEBUG
+        if screenshotFixture == nil, !isOnboardingReplay, !persistenceSuspended { applyDevelopmentOverrides() }
+#endif
     }
 
     /// A fresh, non-persisting profile for the Settings walkthrough. Never bootstrap it.
@@ -963,6 +995,8 @@ final class AppStore {
 
     func bootstrap() async {
         guard !isOnboardingReplay else { return }
+        if persistenceSuspended { reloadSuspendedState() }
+        guard !persistenceSuspended else { return }
         isLoading = true
         defer { isLoading = false }
 
@@ -986,6 +1020,7 @@ final class AppStore {
 
         guard healthClient.isAvailable, hasRequestedHealthAccess else {
             healthState = healthClient.isAvailable ? .notRequested : .unavailable
+            await finishJourneyRecoveryIfNeeded()
             await refreshPedometerData()
             observePedometerChanges()
             return
@@ -993,6 +1028,7 @@ final class AppStore {
 
         healthState = .connected
         await refreshHealthData()
+        await finishJourneyRecoveryIfNeeded()
         if healthState == .connected {
             observeHealthChanges()
         }
@@ -1085,6 +1121,9 @@ final class AppStore {
     }
 
     func resetGameProgress() {
+        allowsJourneyReset = true
+        recoveryProgressSince = nil
+        defaults.removeObject(forKey: Self.recoveryProgressKey)
         healthClient.stopObservingSteps()
         pedometerClient.stopObservingSteps()
         familyIndex = 0
@@ -1218,6 +1257,7 @@ final class AppStore {
             NanoNotifications.shared.cancelOnboardingReminders()
         }
         defaults.set(false, forKey: "nanobeasts.didCompleteAppTour")
+        allowsJourneyReset = true
         onboardingCompleted = false
         persist()
     }
@@ -1905,7 +1945,7 @@ final class AppStore {
     }
 
     private func creditProgressionForToday() {
-        guard onboardingCompleted else { return }
+        guard onboardingCompleted, recoveryProgressSince == nil else { return }
         let calendar = Calendar.autoupdatingCurrent
         let today = calendar.startOfDay(for: Date())
         let eligibleTotal = isPremium ? todaySteps : min(todaySteps, Self.freeDailyProgressionSteps)
@@ -2018,7 +2058,7 @@ final class AppStore {
     }
 
     private func persist() {
-        guard !isOnboardingReplay else { return }
+        guard !isOnboardingReplay, !persistenceSuspended else { return }
         persistenceTask?.cancel()
         persistenceTask = Task { @MainActor [weak self] in
             try? await Task.sleep(for: .milliseconds(120))
@@ -2070,9 +2110,18 @@ final class AppStore {
         let data = await Task.detached(priority: .utility) {
             try? JSONEncoder().encode(state)
         }.value
-        guard !Task.isCancelled else { return }
+        guard !Task.isCancelled, !persistenceSuspended else { return }
         if let data {
+            // Last line of defense: a profile that has not finished onboarding
+            // never replaces a completed journey unless the player reset it.
+            if !onboardingCompleted, !allowsJourneyReset,
+               let existing = defaults.data(forKey: stateKey),
+               (try? JSONDecoder().decode(SaveProbe.self, from: existing))?.onboardingCompleted == true {
+                return
+            }
+            allowsJourneyReset = false
             defaults.set(data, forKey: stateKey)
+            Self.writeBackup(data)
         }
 
         publishWidgetSnapshot()
@@ -2108,6 +2157,207 @@ final class AppStore {
             WidgetSnapshotWriter.shared.clear()
         }
     }
+
+    // MARK: - Save safety and recovery
+
+    private struct SaveProbe: Decodable {
+        var onboardingCompleted: Bool?
+    }
+
+    private enum SavedStateLoad {
+        case loaded(PersistedState)
+        case empty
+        case unreadable
+    }
+
+    /// A second copy of the save outside UserDefaults, used when the primary
+    /// copy is missing or damaged.
+    nonisolated private static var backupURL: URL {
+        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("Nanobeasts/game-state.json")
+    }
+
+    nonisolated private static func writeBackup(_ data: Data) {
+        Task.detached(priority: .utility) {
+            let url = backupURL
+            try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(),
+                                                     withIntermediateDirectories: true)
+            try? data.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+        }
+    }
+
+    private static func loadPersistedState(defaults: UserDefaults, key: String,
+                                           usesBackup: Bool) -> SavedStateLoad {
+        let primary = defaults.data(forKey: key)
+        if let primary, let state = try? JSONDecoder().decode(PersistedState.self, from: primary) {
+            return .loaded(state)
+        }
+        if usesBackup, let backup = try? Data(contentsOf: backupURL),
+           let state = try? JSONDecoder().decode(PersistedState.self, from: backup) {
+            return .loaded(state)
+        }
+        guard let primary else { return .empty }
+        // Keep the damaged save for diagnosis; never discard it.
+        let preservedKey = key + ".unreadable"
+        if defaults.data(forKey: preservedKey) == nil { defaults.set(primary, forKey: preservedKey) }
+        return .unreadable
+    }
+
+    /// The files unlocked after a launch that could not read them. Load the real
+    /// journey into this store before anything is saved or shown.
+    private func reloadSuspendedState() {
+        guard persistenceSuspended, UIApplication.shared.isProtectedDataAvailable else { return }
+        switch Self.loadPersistedState(defaults: defaults, key: stateKey, usesBackup: true) {
+        case .unreadable:
+            return
+        case .empty:
+            // Readable and still empty: a genuinely new install.
+            persistenceSuspended = false
+        case .loaded:
+            let saved = AppStore(catalog: catalog, healthClient: healthClient,
+                                 pedometerClient: pedometerClient, defaults: defaults)
+            guard !saved.persistenceSuspended else { return }
+            adopt(saved)
+            persistenceSuspended = false
+        }
+        if let protectedDataObserver { NotificationCenter.default.removeObserver(protectedDataObserver) }
+        protectedDataObserver = nil
+    }
+
+    private func adopt(_ saved: AppStore) {
+        familyIndex = saved.familyIndex
+        stageIndex = saved.stageIndex
+        progressionSteps = saved.progressionSteps
+        bankedProgressionSteps = saved.bankedProgressionSteps
+        discoveredStageIDs = saved.discoveredStageIDs
+        lastHealthDateKey = saved.lastHealthDateKey
+        lastHealthTodaySteps = saved.lastHealthTodaySteps
+        journeyStartedAt = saved.journeyStartedAt
+        lastCountedJourneySteps = saved.lastCountedJourneySteps
+        eggDiscoveryOrder = saved.eggDiscoveryOrder
+        progressionCreditHistory = saved.progressionCreditHistory
+        testingStepHistory = saved.testingStepHistory
+        reviewEligibleLifecycleCount = saved.reviewEligibleLifecycleCount
+        lastReviewRequestLifecycleCount = saved.lastReviewRequestLifecycleCount
+        awaitingEggSelection = saved.awaitingEggSelection
+        dailyGoal = saved.dailyGoal
+        hasRequestedHealthAccess = saved.hasRequestedHealthAccess
+        hapticsEnabled = saved.hapticsEnabled
+        reduceMotion = saved.reduceMotion
+        interfaceAccent = saved.interfaceAccent
+        distanceUnit = saved.distanceUnit
+        playerName = saved.playerName
+        onboardingGoals = saved.onboardingGoals
+        onboardingBlockers = saved.onboardingBlockers
+        onboardingPrimaryGoal = saved.onboardingPrimaryGoal
+        onboardingWantsHealth = saved.onboardingWantsHealth
+        onboardingWantsReminders = saved.onboardingWantsReminders
+        dailyHistory = saved.dailyHistory
+        analyticsHistory = saved.analyticsHistory
+        hourlyAnalyticsHistory = saved.hourlyAnalyticsHistory
+        dailyGoalHistory = saved.dailyGoalHistory
+        scheduledDailyGoal = saved.scheduledDailyGoal
+        scheduledDailyGoalSetOn = saved.scheduledDailyGoalSetOn
+        goalRampAnchor = saved.goalRampAnchor
+        discoveryEvents = saved.discoveryEvents
+        pendingLifecycleEvents = saved.pendingLifecycleEvents
+        awardedBadgeIDs = saved.awardedBadgeIDs
+        isPremium = saved.isPremium
+        recoveryProgressSince = saved.recoveryProgressSince
+        onboardingCompleted = saved.onboardingCompleted
+        evolutionEventID = UUID()
+        badgeEvaluationID = UUID()
+    }
+
+    /// Rebuilds a journey whose save was lost but whose Dex log survived: the
+    /// current creature, discovered stages and journey start come from the log;
+    /// progress toward the next stage is re-derived from Health afterwards.
+    private func rebuildJourneyFromDiscoveryLogIfNeeded() {
+        guard !onboardingCompleted, journeyStartedAt == nil, dailyHistory.isEmpty,
+              progressionCreditHistory.isEmpty else { return }
+        let events = discoveryEvents.sorted { $0.timestamp < $1.timestamp }
+        guard events.contains(where: { $0.kind == .hatch }), let last = events.last,
+              let lastFamily = catalog.families.firstIndex(where: { $0.id == last.familyID }),
+              let lastStage = catalog.families[lastFamily].stages.firstIndex(where: { $0.stage == last.stage })
+        else { return }
+
+        familyIndex = lastFamily
+        stageIndex = lastStage
+        awaitingEggSelection = last.kind == .maturity
+        progressionSteps = 0
+        bankedProgressionSteps = 0
+        for event in events {
+            guard let family = catalog.families.first(where: { $0.id == event.familyID }) else { continue }
+            for stage in family.stages where stage.stage <= event.stage {
+                discoveredStageIDs.insert(stage.id)
+            }
+        }
+        let lifecycleCount = events.filter { $0.kind != .eggAcquired }.count
+        reviewEligibleLifecycleCount = lifecycleCount
+        lastReviewRequestLifecycleCount = lifecycleCount
+        pendingLifecycleEvents = []
+        journeyStartedAt = events.first?.timestamp
+        hasRequestedHealthAccess = true
+        recoveryProgressSince = last.timestamp
+        defaults.set(last.timestamp, forKey: Self.recoveryProgressKey)
+        defaults.set(true, forKey: Self.badgeBacklogKey)
+        recordCurrentDailyGoal()
+        onboardingCompleted = true
+        evolutionEventID = UUID()
+    }
+
+    /// Steps walked since the last lifecycle event become the progress toward
+    /// the next one, and today's steps count as already credited.
+    private func finishJourneyRecoveryIfNeeded() async {
+        guard let since = recoveryProgressSince else { return }
+        var recovered = 0
+        if healthClient.isAvailable, hasRequestedHealthAccess, healthState == .connected {
+            guard let hourly = try? await healthClient.fetchHourlySteps(startingAt: since) else {
+                return // Retry on the next launch rather than lose the progress.
+            }
+            recovered = hourly.filter { $0.start >= since }.reduce(0) { $0 + max($1.steps, 0) }
+        }
+        if awaitingEggSelection {
+            bankedProgressionSteps = recovered
+        } else {
+            progressionSteps = min(recovered, max(currentTarget - 1, 0))
+        }
+        let calendar = Calendar.autoupdatingCurrent
+        let today = calendar.startOfDay(for: Date())
+        progressionCreditHistory.removeAll { calendar.isDate($0.day, inSameDayAs: today) }
+        progressionCreditHistory.append(DailyStepRecord(day: today, steps: todaySteps))
+        progressionCreditHistory.sort { $0.day < $1.day }
+        recoveryProgressSince = nil
+        defaults.removeObject(forKey: Self.recoveryProgressKey)
+        badgeEvaluationID = UUID()
+        persist()
+    }
+
+    /// Badges already earned before a journey was rebuilt are recorded as seen
+    /// instead of replaying every celebration.
+    var silencesBadgeBacklog: Bool { defaults.bool(forKey: Self.badgeBacklogKey) }
+
+    func acknowledgeBadgeBacklog(_ unlockedIDs: Set<String>) {
+        awardedBadgeIDs.formUnion(unlockedIDs)
+        if recoveryProgressSince == nil, !dailyHistory.isEmpty {
+            defaults.removeObject(forKey: Self.badgeBacklogKey)
+        }
+        persist()
+    }
+
+#if DEBUG
+    /// Development-only: restores values a lost save could not recover, passed
+    /// as launch environment variables by the developer's install script.
+    private func applyDevelopmentOverrides() {
+        let environment = ProcessInfo.processInfo.environment
+        if let goal = environment["NANOBEASTS_RESTORE_DAILY_GOAL"].flatMap(Int.init), goal > 0, goal != dailyGoal {
+            dailyGoal = goal
+        }
+        if let name = environment["NANOBEASTS_RESTORE_PLAYER_NAME"], !name.isEmpty, name != playerName {
+            playerName = name
+        }
+    }
+#endif
 
     private func persistDiscoveryEvents() {
         guard !isOnboardingReplay else { return }

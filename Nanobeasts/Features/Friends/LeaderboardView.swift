@@ -120,7 +120,7 @@ struct LeaderboardView: View {
                 .padding(.top, 8)
 
                 VStack(spacing: 10) {
-                    Text("Race your friends")
+                    Text("Walk with friends")
                         .font(NanoFont.aldrich(26))
                         .multilineTextAlignment(.center)
                     Text("See who walks the most each week. The leaderboard resets every Sunday.")
@@ -256,8 +256,8 @@ struct LeaderboardView: View {
             if let me = friends.me {
                 ShareLink(
                     item: me.inviteURL,
-                    subject: Text("Race me on Nanobeasts"),
-                    message: Text("Race me on Nanobeasts this week! My invite code is \(me.inviteCode).")
+                    subject: Text("Walk with me on Nanobeasts"),
+                    message: Text("Walk with me on Nanobeasts this week! My invite code is \(me.inviteCode).")
                 ) {
                     HStack {
                         Text(friends.hasFriends ? "Invite more friends" : "Invite friends")
@@ -472,7 +472,7 @@ struct LeaderboardPodium: View {
             if entry == nil, let inviteURL {
                 ShareLink(
                     item: inviteURL,
-                    message: Text("Race me on Nanobeasts this week!")
+                    message: Text("Walk with me on Nanobeasts this week!")
                 ) {
                     Color.clear.contentShape(Rectangle())
                 }

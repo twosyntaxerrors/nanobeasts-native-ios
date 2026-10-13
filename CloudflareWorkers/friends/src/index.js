@@ -424,8 +424,8 @@ function invitePage(url, env) {
   const html = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Join me on Nanobeasts</title>
-<meta property="og:title" content="Race me on Nanobeasts">
-<meta property="og:description" content="Walk, grow your creature, and see who takes the week.">
+<meta property="og:title" content="Walk with me on Nanobeasts">
+<meta property="og:description" content="Walk together, grow your Nanobeasts, and keep each other moving.">
 <meta property="og:image" content="https://nanobeasts.app/assets/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -439,7 +439,7 @@ main{max-width:340px;padding:32px 20px}h1{font-size:26px;margin:0 0 10px}p{color
 a{display:block;background:#2ee6c8;color:#04201b;font-weight:600;text-decoration:none;border-radius:14px;padding:15px;margin-bottom:12px}
 small{color:#71717a}
 </style></head><body><main>
-<h1>Race me on Nanobeasts</h1>
+<h1>Walk with me on Nanobeasts</h1>
 <p>Install Nanobeasts, then tap this link again to join my leaderboard. Or enter this code in the app:</p>
 <div class="code">${code}</div>
 <a href="${env.APP_STORE_URL}">Get Nanobeasts</a>

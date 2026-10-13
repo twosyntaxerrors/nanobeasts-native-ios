@@ -239,7 +239,7 @@ struct TimingTower: View {
     }
 
     private func inviteRow(position: Int, url: URL) -> some View {
-        ShareLink(item: url, message: Text("Race me on Nanobeasts this week!")) {
+        ShareLink(item: url, message: Text("Walk with me on Nanobeasts this week!")) {
             HStack(spacing: 0) {
                 Text("\(position)")
                     .font(NanoFont.spaceMono(15, bold: true))
