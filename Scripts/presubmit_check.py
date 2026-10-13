@@ -59,6 +59,11 @@ def fetch(url):
     return urllib.request.urlopen(request, timeout=15)
 
 
+iphone_info = plistlib.loads((ROOT / "Nanobeasts/Info.plist").read_bytes())
+# Apple's upload check rejects watch-only modes such as workout-processing (ITMS-90112).
+for mode in iphone_info.get("UIBackgroundModes", []):
+    check(mode not in {"workout-processing"}, f"iPhone background mode '{mode}' is allowed on iOS")
+
 print("Public links")
 for url in ["https://nanobeasts.app/privacy", "https://nanobeasts.app/terms", "https://nanobeasts.app/support"]:
     try:
