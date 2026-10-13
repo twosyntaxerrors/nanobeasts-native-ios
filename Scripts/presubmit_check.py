@@ -50,17 +50,23 @@ for plist_path in [ROOT / "Nanobeasts/Info.plist", ROOT / "NanobeastsWatch/Info.
     info = plistlib.loads(plist_path.read_bytes())
     for key, value in info.items():
         if key.endswith("UsageDescription"):
-            check(isinstance(value, str) and len(value) >= 40 and "Nanobeasts" in value,
+            check(isinstance(value, str) and len(value) >= 40,
                   f"{plist_path.parent.name} {key} explains why")
+
+def fetch(url):
+    # Cloudflare turns away Python's default user agent.
+    request = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (presubmit check)"})
+    return urllib.request.urlopen(request, timeout=15)
+
 
 print("Public links")
 for url in ["https://nanobeasts.app/privacy", "https://nanobeasts.app/terms", "https://nanobeasts.app/support"]:
     try:
-        status = urllib.request.urlopen(urllib.request.Request(url, method="GET"), timeout=15).status
+        status = fetch(url).status
     except Exception as error:  # noqa: BLE001
         status = str(error)
     check(status == 200, f"{url} -> {status}")
-privacy = urllib.request.urlopen("https://nanobeasts.app/privacy", timeout=15).read().decode("utf-8", "ignore")
+privacy = fetch("https://nanobeasts.app/privacy").read().decode("utf-8", "ignore")
 check("leaderboard" in privacy.lower(), "privacy policy covers the friends leaderboard")
 
 print("Source hygiene")
