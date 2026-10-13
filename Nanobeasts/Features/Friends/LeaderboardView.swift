@@ -61,10 +61,9 @@ struct LeaderboardView: View {
         } message: {
             Text(friends.errorMessage ?? "")
         }
-        .confirmationDialog(
+        .alert(
             "Delete your friends account?",
-            isPresented: $confirmsDelete,
-            titleVisibility: .visible
+            isPresented: $confirmsDelete
         ) {
             Button("Delete account", role: .destructive) {
                 Task { await friends.deleteAccount() }
@@ -73,10 +72,9 @@ struct LeaderboardView: View {
         } message: {
             Text("This removes your leaderboard profile, friends, and uploaded step totals. Your creatures and progress on this iPhone stay.")
         }
-        .confirmationDialog(
+        .alert(
             "Remove \(removal?.displayName ?? "friend")?",
-            isPresented: Binding(get: { removal != nil }, set: { if !$0 { removal = nil } }),
-            titleVisibility: .visible
+            isPresented: Binding(get: { removal != nil }, set: { if !$0 { removal = nil } })
         ) {
             Button("Remove friend", role: .destructive) {
                 if let removal { Task { await friends.removeFriend(removal) } }

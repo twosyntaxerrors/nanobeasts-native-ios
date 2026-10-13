@@ -208,10 +208,9 @@ struct SettingsView: View {
             guard wasPresented, !isPresented, !isTourPreview else { return }
             Task { await store.refreshSubscriptionStatus(forceRefresh: true) }
         }
-        .confirmationDialog(
+        .alert(
             "Reset all Nanobeast progress?",
-            isPresented: $confirmsReset,
-            titleVisibility: .visible
+            isPresented: $confirmsReset
         ) {
             Button("Reset progress", role: .destructive) {
                 store.resetGameProgress()
