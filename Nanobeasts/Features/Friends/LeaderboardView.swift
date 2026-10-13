@@ -69,6 +69,7 @@ struct LeaderboardView: View {
             Button("Delete account", role: .destructive) {
                 Task { await friends.deleteAccount() }
             }
+            Button("Cancel", role: .cancel) {}
         } message: {
             Text("This removes your leaderboard profile, friends, and uploaded step totals. Your creatures and progress on this iPhone stay.")
         }
@@ -80,6 +81,7 @@ struct LeaderboardView: View {
             Button("Remove friend", role: .destructive) {
                 if let removal { Task { await friends.removeFriend(removal) } }
             }
+            Button("Cancel", role: .cancel) {}
         }
     }
 
