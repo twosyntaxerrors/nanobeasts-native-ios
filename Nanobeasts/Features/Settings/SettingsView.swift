@@ -11,8 +11,6 @@ struct SettingsView: View {
     var onExitReplay: (() -> Void)? = nil
     @State private var confirmsReset = false
     @State private var showsPaywall = false
-    @State private var showsOnboardingPreview = false
-    @State private var showsHomePreview = false
     @State private var goalDraft = 10_000
     @State private var showsManageSubscriptions = false
     @State private var showsFeedbackMail = false
@@ -169,10 +167,6 @@ struct SettingsView: View {
                     .buttonStyle(SettingsRowPressStyle())
                     .settingsGroup()
                     SettingsFootnote("Erases your progress, creatures and settings, then restarts setup. Apple Health data isn't affected.")
-
-                    if onExitReplay == nil {
-                        developerSection
-                    }
                 }
                 .padding(.horizontal, 18)
                 .padding(.top, 14)
@@ -228,12 +222,6 @@ struct SettingsView: View {
         }
         .fullScreenCover(isPresented: $showsPaywall) {
             RevenueCatPaywallScreen(playerName: store.playerName, selectedGoals: store.onboardingGoals, primaryGoal: store.onboardingPrimaryGoal, selectedBlockers: store.onboardingBlockers, isPreview: isTourPreview)
-        }
-        .fullScreenCover(isPresented: $showsOnboardingPreview) {
-            OnboardingReplayView()
-        }
-        .fullScreenCover(isPresented: $showsHomePreview) {
-            HomeRedesignPreview()
         }
     }
 
@@ -293,27 +281,6 @@ struct SettingsView: View {
                         ? "Hatch and evolution reminders plus workout check-ins. Setup reminders send up to five nudges, two days apart, and stop once you subscribe or finish setup."
                         : "Hatch and evolution reminders, plus workout check-ins."
             )
-        }
-    }
-
-    /// Testing tools for comparing onboarding and paywall designs. Kept last so
-    /// they stay out of the way of everyday settings.
-    private var developerSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            StatsSectionHeader(number: 8, title: "DEVELOPER")
-            VStack(spacing: 0) {
-                Button { showsOnboardingPreview = true } label: {
-                    SettingsRowLabel(symbol: "play.rectangle.fill", title: "Test Onboarding & Paywall", accessory: .chevron)
-                }
-                .buttonStyle(SettingsRowPressStyle())
-                SettingsDivider()
-                Button { showsHomePreview = true } label: {
-                    SettingsRowLabel(symbol: "house.fill", title: "Preview New Home", accessory: .chevron)
-                }
-                .buttonStyle(SettingsRowPressStyle())
-            }
-            .settingsGroup()
-            SettingsFootnote("Steps and purchases are simulated. Your real paywall and progress stay the same.")
         }
     }
 

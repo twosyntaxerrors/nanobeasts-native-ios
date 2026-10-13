@@ -644,13 +644,14 @@
 				TargetAttributes = {
 					32651383AF6A7FACC4B0F2D8 = {
 						DevelopmentTeam = C48J72F8MH;
+						ProvisioningStyle = Manual;
 					};
 					3E41EEBFBCD8ABBACC4F6034 = {
 						DevelopmentTeam = C48J72F8MH;
+						ProvisioningStyle = Manual;
 					};
 					822D350792FACE976154B6B3 = {
 						DevelopmentTeam = C48J72F8MH;
-						ProvisioningStyle = Automatic;
 					};
 				};
 			};
@@ -851,7 +852,7 @@
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CODE_SIGN_ENTITLEMENTS = NanobeastsWidgets/NanobeastsWidgets.entitlements;
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 39;
+				CURRENT_PROJECT_VERSION = 40;
 				DEVELOPMENT_TEAM = C48J72F8MH;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = NanobeastsWidgets/Info.plist;
@@ -876,9 +877,9 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = Nanobeasts/Nanobeasts.entitlements;
-				CODE_SIGN_IDENTITY = "iPhone Developer";
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 39;
+				CODE_SIGN_IDENTITY = "iPhone Distribution";
+				CODE_SIGN_STYLE = Manual;
+				CURRENT_PROJECT_VERSION = 40;
 				DEVELOPMENT_TEAM = C48J72F8MH;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Nanobeasts/Info.plist;
@@ -889,6 +890,7 @@
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.twosyntaxerrors.nanobeasts.native;
 				PRODUCT_NAME = Nanobeasts;
+				PROVISIONING_PROFILE_SPECIFIER = "Nanobeasts Native App Store 2026-10-09";
 				REVENUECAT_PUBLIC_SDK_KEY = appl_RZwqUISPAKgFHefFFZAtDpyOvdC;
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = 1;
@@ -966,7 +968,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = NanobeastsWatch/NanobeastsWatch.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 39;
+				CURRENT_PROJECT_VERSION = 40;
 				DEVELOPMENT_TEAM = C48J72F8MH;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = NanobeastsWatch/Info.plist;
@@ -1043,8 +1045,9 @@
 			buildSettings = {
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CODE_SIGN_ENTITLEMENTS = NanobeastsWidgets/NanobeastsWidgets.entitlements;
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 39;
+				CODE_SIGN_IDENTITY = "iPhone Distribution";
+				CODE_SIGN_STYLE = Manual;
+				CURRENT_PROJECT_VERSION = 40;
 				DEVELOPMENT_TEAM = C48J72F8MH;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = NanobeastsWidgets/Info.plist;
@@ -1056,6 +1059,7 @@
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.twosyntaxerrors.nanobeasts.native.widgets;
 				PRODUCT_NAME = NanobeastsWidgets;
+				PROVISIONING_PROFILE_SPECIFIER = "Nanobeasts Native Widgets App Store 2026-09-07";
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
 				TARGETED_DEVICE_FAMILY = "1,2";
@@ -1067,14 +1071,16 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = NanobeastsWatch/NanobeastsWatch.entitlements;
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 39;
+				CODE_SIGN_IDENTITY = "iPhone Distribution";
+				CODE_SIGN_STYLE = Manual;
+				CURRENT_PROJECT_VERSION = 40;
 				DEVELOPMENT_TEAM = C48J72F8MH;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = NanobeastsWatch/Info.plist;
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.twosyntaxerrors.nanobeasts.native.watchkitapp;
 				PRODUCT_NAME = NanobeastsWatch;
+				PROVISIONING_PROFILE_SPECIFIER = "Nanobeasts Native Watch App Store 2026-09-07";
 				SDKROOT = watchos;
 				SKIP_INSTALL = YES;
 				TARGETED_DEVICE_FAMILY = 4;
@@ -1090,7 +1096,7 @@
 				CODE_SIGN_ENTITLEMENTS = Nanobeasts/Nanobeasts.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 39;
+				CURRENT_PROJECT_VERSION = 40;
 				DEVELOPMENT_TEAM = C48J72F8MH;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Nanobeasts/Info.plist;
