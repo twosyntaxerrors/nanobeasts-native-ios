@@ -36,8 +36,9 @@ def check(ok, message, warn_only=False):
 
 
 def asc(*args):
+    # asc validate exits non-zero when it finds errors but still prints its report.
     result = subprocess.run(["asc", *args], capture_output=True, text=True)
-    return json.loads(result.stdout) if result.returncode == 0 and result.stdout.strip().startswith("{") else None
+    return json.loads(result.stdout) if result.stdout.strip().startswith("{") else None
 
 
 def swift_files():
@@ -112,9 +113,12 @@ report = asc("validate", "--app", APP_ID, "--version", VERSION)
 if report is None:
     check(False, "asc validate ran (is asc authenticated?)")
 else:
-    summary = report.get("summary", report)
-    errors = summary.get("errors", summary.get("errorCount", 0))
-    check(errors == 0, f"asc validate reports {errors} errors")
+    # A version already added to the draft submission reads READY_FOR_REVIEW,
+    # which asc flags as "not editable"; that is the expected state here.
+    errors = [step for step in report.get("remediation", {}).get("steps", [])
+              if step.get("severity") == "error" and step.get("checkId") != "version.state.editable"]
+    check(not errors, "asc validate reports no errors"
+          + "".join(f"\n          {step.get('checkId')}: {step.get('message')}" for step in errors))
 print("  check by hand: App Privacy published, only the three sold products attached (not Yearly), "
       "screenshots show current screens, walkthrough video attached")
 
