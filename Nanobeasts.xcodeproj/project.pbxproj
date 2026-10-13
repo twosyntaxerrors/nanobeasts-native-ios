@@ -20,13 +20,11 @@
 		156AAAA0D0825B2EE2C7E41F /* WorkoutShareView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1CD8C64C0E0A95B0EE27BFC7 /* WorkoutShareView.swift */; };
 		168BBFC2A5F8049BD4E28468 /* WidgetSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2BE5D20E3855483907F2BFB /* WidgetSnapshot.swift */; };
 		17EB280306404DD72B152CB4 /* MapKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 0B1280D1F67B5643C5DA44EE /* MapKit.framework */; };
-		1C3DE5D414F9BBEA9CB17742 /* Nanobeasts-Core-Loop-Streaming.mp4 in Resources */ = {isa = PBXBuildFile; fileRef = 8294D534892CEA4994489D9C /* Nanobeasts-Core-Loop-Streaming.mp4 */; };
 		1D80F563886A038B40823F8E /* GoldieWalkFixture.swift in Sources */ = {isa = PBXBuildFile; fileRef = D11D510853353A782AC14604 /* GoldieWalkFixture.swift */; };
 		1ED8FCFB314944D71628F9DE /* OnboardingProgressViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5CE533B22939989714C1AAA4 /* OnboardingProgressViews.swift */; };
 		2C0F324194A590EB01A74666 /* WatchAuthorizationQueue.swift in Sources */ = {isa = PBXBuildFile; fileRef = 455CCE99D413F73C7ACACDCB /* WatchAuthorizationQueue.swift */; };
 		2C45EF77AF3E469AD9844C40 /* RefinedPaywallPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE076AAE591A40FE552ECE1F /* RefinedPaywallPage.swift */; };
 		32E81C82DC1723082710F49C /* StatsCalendarCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = B5A00EF4D1E1D0A56280F240 /* StatsCalendarCard.swift */; };
-		3669EA5268AD2B4A1859C07C /* Nanobeasts-Launch-Reveal.mov in Resources */ = {isa = PBXBuildFile; fileRef = AC7267FDED7C5EDAD432BBC9 /* Nanobeasts-Launch-Reveal.mov */; };
 		3A7F1666CE3507B4D61D87B2 /* WorkoutRoutePolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9602D85601B0ACB47FB241C4 /* WorkoutRoutePolicy.swift */; };
 		3DD8C3D4321B12CF9810DD75 /* WorkoutHealthSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = E461B58A1FF3B6808CB1292C /* WorkoutHealthSync.swift */; };
 		49C0D1DAF25B6CBA2C092594 /* WidgetSnapshotWriter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 99567E0E6223E9E0C9AE7567 /* WidgetSnapshotWriter.swift */; };
@@ -69,7 +67,6 @@
 		8E96A7385DB752349141F891 /* WatchWorkoutView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D6C953B0D4D97ED41B44DF7 /* WatchWorkoutView.swift */; };
 		901C8B2F967C9A5AEEA6E19C /* WorkoutActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0AA40A76D1C67991B1F529FA /* WorkoutActivityAttributes.swift */; };
 		915BA7B3F729A7A9509BAEC5 /* StatsRecapStory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B4AC248E30C7C0DB96F4007 /* StatsRecapStory.swift */; };
-		93FDC99171FFB3BA8513798D /* Nanobeasts-Launch-Reveal-Poster.png in Resources */ = {isa = PBXBuildFile; fileRef = 68645C657FF3F754E8D18B96 /* Nanobeasts-Launch-Reveal-Poster.png */; };
 		9583AEF2734BB01DB5C93BE1 /* WorkoutSessionTracker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63CAEE4A1F8DB6B82683A8B9 /* WorkoutSessionTracker.swift */; };
 		9A695056D77A3638972D57CF /* ProfessorNanoArtwork.swift in Sources */ = {isa = PBXBuildFile; fileRef = F34404BA913AFAF4DC979145 /* ProfessorNanoArtwork.swift */; };
 		9BA2D1667DC698DD9AFB8C79 /* FriendsAPI.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D5F29A7D5AFE826A8741EDF /* FriendsAPI.swift */; };
@@ -205,14 +202,12 @@
 		64C5E9B65F1FCBFE5D23C523 /* WatchLocationAccess.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchLocationAccess.swift; sourceTree = "<group>"; };
 		64DB4B0240991B8B08848C71 /* DexView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DexView.swift; sourceTree = "<group>"; };
 		66CE83593841637E9CFCBF0F /* OnboardingLocationPermission.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingLocationPermission.swift; sourceTree = "<group>"; };
-		68645C657FF3F754E8D18B96 /* Nanobeasts-Launch-Reveal-Poster.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "Nanobeasts-Launch-Reveal-Poster.png"; sourceTree = "<group>"; };
 		7120E22E464324EDAAC61846 /* StatsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatsView.swift; sourceTree = "<group>"; };
 		7B1D08B3F26DDDC2D9E05E89 /* Nanobeasts.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Nanobeasts.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		7B4A7063452E42E856603CD4 /* PaywallIntroduction.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaywallIntroduction.swift; sourceTree = "<group>"; };
 		7C4EF918849303E16B68980F /* HealthKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = HealthKit.framework; path = System/Library/Frameworks/HealthKit.framework; sourceTree = SDKROOT; };
 		7E011591D996D3BB369DDD96 /* OnboardingJourney.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingJourney.swift; sourceTree = "<group>"; };
 		81EDE2F42C1A2D8AB5CC2CF2 /* WatchHomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchHomeView.swift; sourceTree = "<group>"; };
-		8294D534892CEA4994489D9C /* Nanobeasts-Core-Loop-Streaming.mp4 */ = {isa = PBXFileReference; path = "Nanobeasts-Core-Loop-Streaming.mp4"; sourceTree = "<group>"; };
 		8327017EA990373271E0A318 /* OnboardingReplayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingReplayView.swift; sourceTree = "<group>"; };
 		841A11299998CA57A30223C3 /* BattlePreviewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BattlePreviewView.swift; sourceTree = "<group>"; };
 		842D59263B54A8593B9E9853 /* WatchWorkoutMessage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchWorkoutMessage.swift; sourceTree = "<group>"; };
@@ -228,7 +223,6 @@
 		A1EBB128E27074B7FFF2BF6F /* BattleArenaScene.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BattleArenaScene.swift; sourceTree = "<group>"; };
 		A6E5EBCDF208D99EFF10DB6E /* WatchWorkoutMetricsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchWorkoutMetricsView.swift; sourceTree = "<group>"; };
 		A8B03C217D21273932F6ADF2 /* StatsSummaryComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatsSummaryComponents.swift; sourceTree = "<group>"; };
-		AC7267FDED7C5EDAD432BBC9 /* Nanobeasts-Launch-Reveal.mov */ = {isa = PBXFileReference; lastKnownFileType = video.quicktime; path = "Nanobeasts-Launch-Reveal.mov"; sourceTree = "<group>"; };
 		AE076AAE591A40FE552ECE1F /* RefinedPaywallPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RefinedPaywallPage.swift; sourceTree = "<group>"; };
 		AFB4B1E454056CC1981D88C3 /* WatchWorkoutPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchWorkoutPanel.swift; sourceTree = "<group>"; };
 		B0D08876B243279E3B90F2A8 /* NanobeastsWidgets.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = NanobeastsWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -379,9 +373,6 @@
 			children = (
 				8E15620BA40F8F4EDC0AF537 /* Assets.xcassets */,
 				BCDC79962D319D23C13AC516 /* creatures-by-family.json */,
-				8294D534892CEA4994489D9C /* Nanobeasts-Core-Loop-Streaming.mp4 */,
-				68645C657FF3F754E8D18B96 /* Nanobeasts-Launch-Reveal-Poster.png */,
-				AC7267FDED7C5EDAD432BBC9 /* Nanobeasts-Launch-Reveal.mov */,
 				F3142605B27AF9D6201B61A8 /* Fonts */,
 			);
 			path = Resources;
@@ -697,9 +688,6 @@
 			files = (
 				7CB2009589F63D893EF4965A /* Aldrich_400Regular.ttf in Resources */,
 				9DB8F3B00FBD02DEFCB83A3D /* Assets.xcassets in Resources */,
-				1C3DE5D414F9BBEA9CB17742 /* Nanobeasts-Core-Loop-Streaming.mp4 in Resources */,
-				93FDC99171FFB3BA8513798D /* Nanobeasts-Launch-Reveal-Poster.png in Resources */,
-				3669EA5268AD2B4A1859C07C /* Nanobeasts-Launch-Reveal.mov in Resources */,
 				F00B1470F734BD3B095EA13D /* PressStart2P_400Regular.ttf in Resources */,
 				4D8F8662E2A119B7C1540968 /* PrivacyInfo.xcprivacy in Resources */,
 				152B0DD9A3207F7C40DBBB3E /* SpaceMono_400Regular.ttf in Resources */,
