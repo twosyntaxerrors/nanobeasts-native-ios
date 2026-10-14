@@ -94,6 +94,7 @@ struct ActivityCalendarCard: View {
         return VStack(spacing: 14) {
             monthNavigation
             monthSummary(monthDays)
+            stepTotals(monthDays)
 
             CalendarProvenanceLegend(
                 showsImportedHistory: monthDays.contains(where: \.isImportedFromAppleHealth),
@@ -132,6 +133,22 @@ struct ActivityCalendarCard: View {
                         tint: NanoTheme.teal)
             summaryChip(value: "\(currentStreak)", label: "STREAK", symbol: "flame.fill", tint: NanoTheme.orange)
             summaryChip(value: "\(bestStreak)", label: "BEST", symbol: "crown.fill", tint: NanoTheme.cyan)
+        }
+    }
+
+    /// Exact step totals: the current Sunday-to-Saturday week and the month on screen.
+    private func stepTotals(_ monthDays: [StatsCalendarDay]) -> some View {
+        let weekStart = calendar.dateInterval(of: .weekOfYear, for: today)?.start ?? today
+        let weekSteps = records
+            .filter { $0.day >= weekStart && calendar.startOfDay(for: $0.day) <= today }
+            .reduce(0) { $0 + $1.steps }
+        let monthSteps = monthDays.reduce(0) { $0 + $1.steps }
+        let monthName = displayMonth.formatted(.dateTime.month(.wide)).uppercased()
+        return HStack(spacing: 8) {
+            summaryChip(value: weekSteps.formatted(), label: "THIS WEEK", symbol: "figure.walk",
+                        tint: NanoTheme.teal)
+            summaryChip(value: monthSteps.formatted(), label: "\(monthName) STEPS", symbol: "calendar",
+                        tint: NanoTheme.cyan)
         }
     }
 

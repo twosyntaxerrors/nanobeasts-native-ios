@@ -186,7 +186,8 @@ struct StatsTrendsCard: View {
             HStack(spacing: 0) {
                 metric("GOAL DAYS", "\(snapshot.goalDays)/\(snapshot.dayCount)", tint: NanoTheme.text)
                 divider
-                metric("TOTAL", snapshot.totalSteps.formatted(.number.notation(.compactName)), tint: NanoTheme.text)
+                metric("\(range.dayCount)-DAY TOTAL", snapshot.totalSteps.formatted(.number.notation(.compactName)),
+                       tint: NanoTheme.text)
                 divider
                 if let delta = snapshot.deltaPercent {
                     metric("VS PREV", "\(delta >= 0 ? "▲" : "▼") \(abs(delta))%",
