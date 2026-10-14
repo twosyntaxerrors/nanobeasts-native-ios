@@ -695,7 +695,9 @@ final class AppStore {
             // A six-day streak ending today, Glitchlet one short walk from Devicore
             // (or, for the climb, a third of the way there with the day still young).
             let climbing = scenario == .homeClimb
-            let week = [8_240, 7_130, 9_410, 6_920, 8_830, climbing ? 4_180 : 7_556].enumerated().compactMap { offset, steps in
+            // The climb's earlier days clear its higher goal too, so the week stays checked.
+            let days = climbing ? [15_240, 14_630, 16_410, 14_920, 15_830, 4_180] : [8_240, 7_130, 9_410, 6_920, 8_830, 7_556]
+            let week = days.enumerated().compactMap { offset, steps in
                 calendar.date(byAdding: .day, value: offset - 5, to: today).map { DailyStepRecord(day: $0, steps: steps) }
             }
             let target = CreatureProgressionRules.steps(familyIndex: preferredFamilyIndex, stage: preferredStage.stage)
@@ -708,7 +710,7 @@ final class AppStore {
             state.dailyHistory = week
             state.analyticsHistory = week
             state.hourlyAnalyticsHistory = []
-            state.dailyGoalHistory = week.map { DailyGoalRecord(day: $0.day, goal: min(goal, 6_600)) }
+            state.dailyGoalHistory = week.map { DailyGoalRecord(day: $0.day, goal: goal) }
             state.journeyStartedAt = week.first?.day ?? today
             state.lastCountedJourneySteps = week.reduce(0) { $0 + $1.steps }
             // Today's steps already counted, so launch doesn't push Glitchlet over.
