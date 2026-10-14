@@ -1,4 +1,4 @@
-Nanobeasts is a walking game: your steps hatch and evolve creatures. No account is needed to play. A 90-second screen recording of everything below is attached.
+Nanobeasts is a step counter with a living creature Dex: your daily steps discover, hatch, and evolve creatures. No account is needed. A 74-second screen recording of everything below is attached.
 
 FREE PLAN AND PURCHASES
 1. Finish onboarding (about 2 minutes; the name field is optional). The Nanobeasts Pro paywall appears at the end.
