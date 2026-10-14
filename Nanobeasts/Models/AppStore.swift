@@ -19,6 +19,8 @@ enum AppScreenshotScenario: String {
     case featureTourDex = "feature-tour-dex"
     case featureTourBadges = "feature-tour-badges"
     case featureTourStats = "feature-tour-stats"
+    /// Home for the App Store story: Glitchlet nearly ready to evolve into Devicore.
+    case homeStory = "home-story"
 
     static let goldieScenarioDefaultsKey = "nanobeasts.goldie.screenshot-scenario"
 
@@ -564,7 +566,7 @@ final class AppStore {
         let destinationName =
             scenario == .finalEvolution || scenario == .eggSelection
                 ? "Overnode"
-                : "Devicore"
+                : scenario == .homeStory ? "Glitchlet" : "Devicore"
         let preferredStageIndex = preferredFamily.stages.firstIndex(where: {
             $0.name == destinationName
         }) ?? max(preferredFamily.stages.count - 1, 0)
@@ -687,6 +689,24 @@ final class AppStore {
         state.isPremium = true
         state.reviewEligibleLifecycleCount = 18
         state.lastReviewRequestLifecycleCount = 18
+        if scenario == .homeStory {
+            // A six-day streak ending today, Glitchlet one short walk from Devicore.
+            let week = [8_240, 7_130, 9_410, 6_920, 8_830, 7_556].enumerated().compactMap { offset, steps in
+                calendar.date(byAdding: .day, value: offset - 5, to: today).map { DailyStepRecord(day: $0, steps: steps) }
+            }
+            let target = CreatureProgressionRules.steps(familyIndex: preferredFamilyIndex, stage: preferredStage.stage)
+            state.progressionSteps = target * 98 / 100
+            state.playerName = "SINATRA"
+            state.dailyGoal = 6_600
+            state.dailyHistory = week
+            state.analyticsHistory = week
+            state.hourlyAnalyticsHistory = []
+            state.dailyGoalHistory = week.map { DailyGoalRecord(day: $0.day, goal: 6_600) }
+            state.journeyStartedAt = week.first?.day ?? today
+            state.lastCountedJourneySteps = week.reduce(0) { $0 + $1.steps }
+            // Today's steps already counted, so launch doesn't push Glitchlet over.
+            state.progressionCreditHistory = week.suffix(1)
+        }
         return (state, discoveryEvents)
     }
 

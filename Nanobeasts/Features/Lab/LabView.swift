@@ -316,6 +316,8 @@ struct LabView: View {
     }
 
     private var friendsReadout: FriendsReadout? {
+        // The App Store Home shot shows the readout as a new, signed-in player sees it.
+        if AppScreenshotScenario.active == .homeStory { return .invite }
         guard let friends, !store.isOnboardingReplay, AppScreenshotScenario.active == nil else { return nil }
         guard friends.isSignedIn else { return .race }
         guard friends.hasFriends, let rank = friends.weeklyRank else { return .invite }
