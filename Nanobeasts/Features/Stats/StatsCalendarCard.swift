@@ -9,7 +9,6 @@ struct ActivityCalendarCard: View {
     let importedHistoryRange: DateInterval?
     let distanceUnit: DistanceUnitPreference
     let currentStreak: Int
-    let bestStreak: Int
 
     @State private var selectedDay: StatsCalendarDay?
 
@@ -123,7 +122,8 @@ struct ActivityCalendarCard: View {
         .statsPanel(padding: 16)
     }
 
-    /// Duolingo-style tally above the grid: goal days this month and streaks.
+    /// Tally above the grid: goal days this month and the current streak. The best
+    /// streak lives in Personal Records.
     private func monthSummary(_ monthDays: [StatsCalendarDay]) -> some View {
         let today = today
         let elapsed = monthDays.filter { $0.date.map { $0 <= today } ?? false }
@@ -132,7 +132,6 @@ struct ActivityCalendarCard: View {
             summaryChip(value: "\(hits)/\(elapsed.count)", label: "GOAL DAYS", symbol: "checkmark.seal.fill",
                         tint: NanoTheme.teal)
             summaryChip(value: "\(currentStreak)", label: "STREAK", symbol: "flame.fill", tint: NanoTheme.orange)
-            summaryChip(value: "\(bestStreak)", label: "BEST", symbol: "crown.fill", tint: NanoTheme.cyan)
         }
     }
 

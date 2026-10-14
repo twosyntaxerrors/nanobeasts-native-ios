@@ -42,8 +42,7 @@ struct StatsView: View {
                             workouts: workoutHistoryStore.workouts,
                             importedHistoryRange: store.appleHealthImportedHistoryRange,
                             distanceUnit: store.distanceUnit,
-                            currentStreak: insights.streak.current,
-                            bestStreak: insights.streak.best
+                            currentStreak: insights.streak.current
                         )
                         .appTourTarget(.stats)
                         .id(AppTourTarget.stats)
