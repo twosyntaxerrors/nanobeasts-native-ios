@@ -21,6 +21,8 @@ enum AppScreenshotScenario: String {
     case featureTourStats = "feature-tour-stats"
     /// Home for the App Store story: Glitchlet nearly ready to evolve into Devicore.
     case homeStory = "home-story"
+    /// Same Home, earlier in the day: steps are added live until Glitchlet evolves.
+    case homeClimb = "home-climb"
 
     static let goldieScenarioDefaultsKey = "nanobeasts.goldie.screenshot-scenario"
 
@@ -566,7 +568,7 @@ final class AppStore {
         let destinationName =
             scenario == .finalEvolution || scenario == .eggSelection
                 ? "Overnode"
-                : scenario == .homeStory ? "Glitchlet" : "Devicore"
+                : scenario == .homeStory || scenario == .homeClimb ? "Glitchlet" : "Devicore"
         let preferredStageIndex = preferredFamily.stages.firstIndex(where: {
             $0.name == destinationName
         }) ?? max(preferredFamily.stages.count - 1, 0)
@@ -689,19 +691,24 @@ final class AppStore {
         state.isPremium = true
         state.reviewEligibleLifecycleCount = 18
         state.lastReviewRequestLifecycleCount = 18
-        if scenario == .homeStory {
-            // A six-day streak ending today, Glitchlet one short walk from Devicore.
-            let week = [8_240, 7_130, 9_410, 6_920, 8_830, 7_556].enumerated().compactMap { offset, steps in
+        if scenario == .homeStory || scenario == .homeClimb {
+            // A six-day streak ending today, Glitchlet one short walk from Devicore
+            // (or, for the climb, a third of the way there with the day still young).
+            let climbing = scenario == .homeClimb
+            let week = [8_240, 7_130, 9_410, 6_920, 8_830, climbing ? 4_180 : 7_556].enumerated().compactMap { offset, steps in
                 calendar.date(byAdding: .day, value: offset - 5, to: today).map { DailyStepRecord(day: $0, steps: steps) }
             }
             let target = CreatureProgressionRules.steps(familyIndex: preferredFamilyIndex, stage: preferredStage.stage)
-            state.progressionSteps = target * 98 / 100
+            state.progressionSteps = target * (climbing ? 35 : 98) / 100
             state.playerName = "SINATRA"
-            state.dailyGoal = 6_600
+            // The climb's goal sits above the evolution point so the goal celebration
+            // doesn't cover the evolution mid-recording.
+            let goal = climbing ? 14_000 : 6_600
+            state.dailyGoal = goal
             state.dailyHistory = week
             state.analyticsHistory = week
             state.hourlyAnalyticsHistory = []
-            state.dailyGoalHistory = week.map { DailyGoalRecord(day: $0.day, goal: 6_600) }
+            state.dailyGoalHistory = week.map { DailyGoalRecord(day: $0.day, goal: min(goal, 6_600)) }
             state.journeyStartedAt = week.first?.day ?? today
             state.lastCountedJourneySteps = week.reduce(0) { $0 + $1.steps }
             // Today's steps already counted, so launch doesn't push Glitchlet over.

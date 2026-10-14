@@ -294,15 +294,23 @@ struct NanobeastsApp: App {
 
         case "workout":
             goldiePresentation = nil
-            UserDefaults.standard.removeObject(
-                forKey: AppScreenshotScenario.goldieScenarioDefaultsKey
-            )
+            // ?keep-scenario keeps the staged creature (e.g. Devicore) on the workout card.
+            if url.query?.contains("keep-scenario") != true {
+                UserDefaults.standard.removeObject(
+                    forKey: AppScreenshotScenario.goldieScenarioDefaultsKey
+                )
+            }
             store = AppStore()
             goldieRootID += 1
             Task { @MainActor in
                 try? await Task.sleep(for: .milliseconds(700))
                 goldiePresentation = .workout
             }
+
+        case "add-steps":
+            // Recording helper: the same animated step increase as real activity.
+            let amount = Int(url.lastPathComponent) ?? 500
+            Task { @MainActor in await store.addTestingSteps(amount) }
 
         case "clear":
             goldiePresentation = nil

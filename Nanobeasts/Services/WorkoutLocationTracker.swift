@@ -223,6 +223,44 @@ final class WorkoutLocationTracker: NSObject, ObservableObject {
         locationError = nil
     }
 
+    /// Simulator capture: walks a route point by point so tiles fill in as they do on a
+    /// real walk, with earlier walks already painted around it.
+    func playTerritoryDemo(route walk: [CLLocationCoordinate2D], earlierWalks: [[CLLocationCoordinate2D]]) {
+        exploredRoutes = earlierWalks
+        route = walk.prefix(1).map { $0 }
+        routeBreakIndices = []
+        clearedTerritory = Set(walk.prefix(1).map { WorkoutTerritoryCell(coordinate: $0) })
+        distanceMiles = 0
+        currentLocation = walk.first.map { CLLocation(latitude: $0.latitude, longitude: $0.longitude) }
+        isTracking = true
+        locationError = nil
+        // Even ~6 m steps along each segment, revealed a few per frame.
+        var points: [CLLocationCoordinate2D] = []
+        for (start, end) in zip(walk, walk.dropFirst()) {
+            let meters = CLLocation(latitude: start.latitude, longitude: start.longitude)
+                .distance(from: CLLocation(latitude: end.latitude, longitude: end.longitude))
+            let count = max(1, Int(meters / 6))
+            for i in 1...count {
+                let t = Double(i) / Double(count)
+                points.append(CLLocationCoordinate2D(latitude: start.latitude + (end.latitude - start.latitude) * t,
+                                                     longitude: start.longitude + (end.longitude - start.longitude) * t))
+            }
+        }
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(1.5))
+            for point in points {
+                guard let self, let previous = self.route.last else { return }
+                let from = CLLocation(latitude: previous.latitude, longitude: previous.longitude)
+                let to = CLLocation(latitude: point.latitude, longitude: point.longitude)
+                self.distanceMiles += to.distance(from: from) / 1_609.344
+                self.registerTerritory(from: previous, to: point, distance: to.distance(from: from))
+                self.route.append(point)
+                self.currentLocation = to
+                try? await Task.sleep(for: .milliseconds(45))
+            }
+        }
+    }
+
     func seedTerritoryDemo() {
         let coordinates = [
             CLLocationCoordinate2D(latitude: 40.6990, longitude: -73.9255),

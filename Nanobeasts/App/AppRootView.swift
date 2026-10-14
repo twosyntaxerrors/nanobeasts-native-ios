@@ -88,7 +88,7 @@ struct AppRootView: View {
         case .dex, .dexDetail, .featureTourDex:
             _selectedTab = State(initialValue: .dex)
         case .evolution, .finalEvolution, .eggSelection, .tutorialLoop,
-             .featureTourHome, .homeStory, nil:
+             .featureTourHome, .homeStory, .homeClimb, nil:
             break
         }
         if AppScreenshotScenario.active != nil {

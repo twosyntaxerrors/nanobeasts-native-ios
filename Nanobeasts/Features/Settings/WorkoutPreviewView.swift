@@ -73,7 +73,7 @@ struct WorkoutView: View {
         if previewsSummary || previewsMap {
             tracker.seedSummaryDemo(route: GoldieWalkFixture.route, earlierWalks: GoldieWalkFixture.earlierWalks)
         } else if simulatesTerritory {
-            tracker.seedTerritoryDemo()
+            tracker.playTerritoryDemo(route: GoldieWalkFixture.route, earlierWalks: GoldieWalkFixture.earlierWalks)
         }
 #endif
         _locationTracker = StateObject(wrappedValue: tracker)
@@ -702,7 +702,9 @@ struct WorkoutView: View {
     @MainActor
     private func updateLiveMetrics() {
         if simulatesTerritory {
+            // Simulator demo: steps follow the walked distance (~2,100 per mile).
             elapsedSeconds += 1
+            steps = 4_286 + Int(locationTracker.distanceMiles * 2_100)
             return
         }
         let previousTempo = japaneseWalkingTempo
