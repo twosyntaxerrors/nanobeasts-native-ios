@@ -2,6 +2,7 @@ import CryptoKit
 import Foundation
 import SDWebImage
 import ImageIO
+import QuartzCore
 import SwiftUI
 import UIKit
 
@@ -360,7 +361,9 @@ enum R2TransitionManifest {
     }
 }
 
-actor R2ArtworkCache {
+/// URLCache and URLSession are thread-safe, so lookups run in parallel instead
+/// of queueing on one actor, where an on-screen tile waited behind every prefetch.
+final class R2ArtworkCache: @unchecked Sendable {
     static let shared = R2ArtworkCache()
 
     private let cache: URLCache
@@ -516,14 +519,31 @@ final class NanoImageMemoryCache: @unchecked Sendable {
         cache.setObject(image, forKey: key as NSString, cost: Int(pixels * 4))
     }
 
+    private let lock = NSLock()
+    private var decoding: [String: Task<UIImage?, Never>] = [:]
+
+    /// Decodes off the main thread at the caller's priority, so prefetching stays
+    /// behind on-screen art. A tile asking for an image the prefetch is already
+    /// decoding shares that work (and raises its priority) instead of repeating it.
+    private func decoded(_ key: String, _ work: @escaping @Sendable () -> UIImage?) async -> UIImage? {
+        if let cached = image(for: key) { return cached }
+        let task = lock.withLock {
+            if let running = decoding[key] { return running }
+            let task = Task.detached(priority: Task.currentPriority) { work() }
+            decoding[key] = task
+            return task
+        }
+        let image = await task.value
+        if let image { insert(image, for: key) }
+        lock.withLock { if decoding[key] == task { decoding[key] = nil } }
+        return image
+    }
+
     /// Decodes off the main thread and caches the display-ready image.
     func decode(_ data: Data, for key: String) async -> UIImage? {
-        if let cached = image(for: key) { return cached }
-        let image = await Task.detached(priority: .userInitiated) {
+        await decoded(key) {
             UIImage(data: data)?.preparingForDisplay() ?? UIImage(data: data)
-        }.value
-        if let image { insert(image, for: key) }
-        return image
+        }
     }
 
     static func creatureKey(_ stage: CreatureStage, maxPixel: Int? = nil) -> String {
@@ -533,8 +553,7 @@ final class NanoImageMemoryCache: @unchecked Sendable {
     /// Downsamples while decoding, so a grid of small tiles never holds or
     /// re-decodes full 1024px artwork. A 360px tile costs ~0.5 MB, not 4 MB.
     func thumbnail(_ data: Data, maxPixel: Int, for key: String) async -> UIImage? {
-        if let cached = image(for: key) { return cached }
-        let image = await Task.detached(priority: .userInitiated) { () -> UIImage? in
+        await decoded(key) { () -> UIImage? in
             guard let source = CGImageSourceCreateWithData(data as CFData, nil),
                   let cgImage = CGImageSourceCreateThumbnailAtIndex(source, 0, [
                       kCGImageSourceCreateThumbnailFromImageAlways: true,
@@ -544,16 +563,16 @@ final class NanoImageMemoryCache: @unchecked Sendable {
                   ] as CFDictionary)
             else { return nil }
             return UIImage(cgImage: cgImage)
-        }.value
-        if let image { insert(image, for: key) }
-        return image
+        }
     }
 
     /// Warms small grid artwork, e.g. every Dex tile before the gallery scrolls.
+    /// Call from a `.utility` task: awaiting it from a higher-priority one raises
+    /// its decodes to that priority, and on-screen tiles then queue behind them.
     func prewarmThumbnails(_ stages: [CreatureStage], maxPixel: Int) async {
         await withTaskGroup(of: Void.self) { group in
             for stage in stages where image(for: Self.creatureKey(stage, maxPixel: maxPixel)) == nil {
-                group.addTask {
+                group.addTask(priority: .utility) {
                     guard let data = try? await R2ArtworkCache.shared.data(for: R2AssetManifest.url(for: stage.imageKey))
                     else { return }
                     _ = await self.thumbnail(data, maxPixel: maxPixel, for: Self.creatureKey(stage, maxPixel: maxPixel))
@@ -566,7 +585,7 @@ final class NanoImageMemoryCache: @unchecked Sendable {
     func prewarm(_ stages: [CreatureStage]) async {
         await withTaskGroup(of: Void.self) { group in
             for stage in stages where image(for: Self.creatureKey(stage)) == nil {
-                group.addTask {
+                group.addTask(priority: .utility) {
                     guard let data = try? await R2ArtworkCache.shared.data(for: R2AssetManifest.url(for: stage.imageKey))
                     else { return }
                     _ = await self.decode(data, for: Self.creatureKey(stage))
@@ -619,6 +638,8 @@ struct CreatureArtworkView: View {
             }
             image = nil
             failed = false
+            let loadStart = CACurrentMediaTime()
+            defer { PerfProbe.load("art", ms: (CACurrentMediaTime() - loadStart) * 1000, source: maxPixel.map { "thumb\($0)" } ?? "full") }
             do {
                 let data = try await R2ArtworkCache.shared.data(for: R2AssetManifest.url(for: stage.imageKey))
                 if let maxPixel {
@@ -834,14 +855,17 @@ struct RemoteAnimatedWebPView: UIViewRepresentable {
             options.insert(.preloadAllFrames)
         }
 
+        let loadStart = CACurrentMediaTime()
         imageView.sd_setImage(
             with: url,
             placeholderImage: nil,
             options: options
-        ) { image, error, _, _ in
+        ) { image, error, cacheType, _ in
             DispatchQueue.main.async {
                 guard imageView.sd_imageURL == url else { return }
                 let succeeded = image != nil && error == nil
+                PerfProbe.load("webp", ms: (CACurrentMediaTime() - loadStart) * 1000,
+                               source: "\(cacheType.rawValue):\(url.lastPathComponent)")
                 if context.coordinator.isPlaying, succeeded {
                     imageView.startAnimating()
                 } else {

@@ -54,11 +54,11 @@ private extension AppStore {
     }
 
     func family(of stage: CreatureStage) -> CreatureFamily? {
-        catalog.families.first { $0.id == stage.familyID }
+        catalog.family(id: stage.familyID)
     }
 
     func dexNumber(of stage: CreatureStage) -> Int? {
-        catalog.creatureStages.firstIndex(of: stage).map { $0 + 1 }
+        catalog.dexNumber(of: stage)
     }
 }
 
@@ -197,8 +197,9 @@ struct DexView: View {
             }
         }
         .toolbar(.hidden, for: .navigationBar)
-        .task {
-            // Decode every tile's small art up front so fast flicks never wait on it.
+        .task(priority: .utility) {
+            // Decode every tile's small art up front so fast flicks never wait on it,
+            // below the visible tiles' own loads.
             await NanoImageMemoryCache.shared.prewarmThumbnails(store.catalog.creatureStages, maxPixel: Self.tilePixels)
         }
         .onAppear {
@@ -263,6 +264,10 @@ struct DexView: View {
 
     @ViewBuilder
     private var familiesContent: some View {
+        // Computed once per render rather than once per row.
+        let chartedFamilies = self.chartedFamilies
+        let unchartedFamilies = self.unchartedFamilies
+        let tourAnchorID = (chartedFamilies.first ?? unchartedFamilies.first)?.id
         if !chartedFamilies.isEmpty {
             StatsSectionHeader(number: 1, title: "YOUR FAMILIES") {
                 Text("\(chartedFamilies.count)")
@@ -314,6 +319,9 @@ struct DexView: View {
 
     @ViewBuilder
     private var galleryContent: some View {
+        // Computed once per render rather than once per tile.
+        let gridStages = self.gridStages
+        let tourAnchorID = gridStages.first?.id
         if gridStages.isEmpty {
             DexEmptyFilter(message: foundOnly ? "Hatch your first Nanobeast to start your collection." : "No Nanobeasts of this type yet.")
         } else {

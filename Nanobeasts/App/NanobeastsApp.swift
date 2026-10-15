@@ -48,6 +48,7 @@ struct NanobeastsApp: App {
     @State private var goldiePresentation: GoldieCapturePresentation?
 
     init() {
+        PerfProbe.mark("app.init")
         let revenueCatAPIKey =
             Bundle.main.object(forInfoDictionaryKey: "RevenueCatAPIKey") as? String
         let isSupportedRevenueCatKey: Bool

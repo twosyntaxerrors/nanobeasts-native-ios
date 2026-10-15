@@ -291,6 +291,7 @@ final class AppStore {
         defaults: UserDefaults = .standard,
         isOnboardingReplay: Bool = false
     ) {
+        PerfProbe.mark("store.init")
         self.catalog = catalog
         self.healthClient = healthClient
         self.pedometerClient = pedometerClient

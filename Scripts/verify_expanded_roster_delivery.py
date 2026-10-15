@@ -14,7 +14,9 @@ assets = json.loads((DELIVERY / 'upload-manifest.json').read_text())
 assert len({a['key'] for a in assets}) == 105
 model = (ROOT / 'Nanobeasts/Models/CreatureModels.swift').read_text()
 art = (ROOT / 'Nanobeasts/Services/RemoteArtwork.swift').read_text()
-manifest = art[art.index('enum R2AssetManifest {'):art.index('actor R2ArtworkCache {')]
+# The manifests end where the artwork cache (and its doc comment) begins.
+cache = art.rindex('\n\n', 0, art.index('class R2ArtworkCache'))
+manifest = art[art.index('enum R2AssetManifest {'):cache]
 expanded = art[art.index('enum ExpandedRosterAssets {'):]
 harness = r'''
 let root = URL(fileURLWithPath: CommandLine.arguments[1])

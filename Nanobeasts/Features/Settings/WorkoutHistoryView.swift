@@ -174,24 +174,46 @@ enum WorkoutHistoryReconciler {
         var result: [WorkoutHistoryRecord] = []
         // Local records always win, regardless of import order. In their
         // absence, prefer our exported copy so future imports stay stable.
-        let ordered = records.sorted {
-            if priority($0) != priority($1) { return priority($0) < priority($1) }
-            if $0.startedAt != $1.startedAt { return $0.startedAt > $1.startedAt }
-            return $0.id.uuidString < $1.id.uuidString
+        let ordered = records
+            .map { (record: $0, priority: priority($0), id: $0.id.uuidString) }
+            .sorted {
+                if $0.priority != $1.priority { return $0.priority < $1.priority }
+                if $0.record.startedAt != $1.record.startedAt { return $0.record.startedAt > $1.record.startedAt }
+                return $0.id < $1.id
+            }
+            .map(\.record)
+        // Runs at every history load, so avoid comparing every pair: the first
+        // row holding each identity is indexed, and a session can only match a
+        // row that started within three minutes of it.
+        var firstRowWithIdentity: [UUID: Int] = [:]
+        var rowStarts: [Date] = []
+        func register(_ identities: Set<UUID>, row: Int) {
+            for identity in identities where firstRowWithIdentity[identity].map({ $0 > row }) ?? true {
+                firstRowWithIdentity[identity] = row
+            }
         }
         for record in ordered {
-            let exact = result.indices.first {
-                !identities(result[$0]).isDisjoint(with: identities(record))
-            }
-            let matching = exact ?? result.indices.filter {
-                isSameSession(result[$0], record)
-            }.min {
-                timeDifference(result[$0], record) < timeDifference(result[$1], record)
+            let exact = identities(record).compactMap { firstRowWithIdentity[$0] }.min()
+            var matching = exact
+            if exact == nil {
+                var closest: TimeInterval?
+                for row in result.indices
+                where abs(rowStarts[row].timeIntervalSince(record.startedAt)) <= sessionStartTolerance
+                    && isSameSession(result[row], record) {
+                    let difference = timeDifference(result[row], record)
+                    if closest.map({ difference < $0 }) ?? true {
+                        closest = difference
+                        matching = row
+                    }
+                }
             }
             guard let index = matching else {
                 result.append(record)
+                rowStarts.append(record.startedAt)
+                register(identities(record), row: result.count - 1)
                 continue
             }
+            defer { register(identities(result[index]), row: index) }
             if let totals = record.healthTotals,
                result[index].healthTotals.map({ $0.checkedAt <= totals.checkedAt }) ?? true {
                 result[index].applyHealthTotals(totals)
@@ -238,6 +260,9 @@ enum WorkoutHistoryReconciler {
         abs(lhs.startedAt.timeIntervalSince(rhs.startedAt)) + abs(lhs.endedAt.timeIntervalSince(rhs.endedAt))
     }
 
+    /// No two recordings of one session start further apart than this.
+    private static let sessionStartTolerance: TimeInterval = 180
+
     private static func isSameSession(_ lhs: WorkoutHistoryRecord, _ rhs: WorkoutHistoryRecord) -> Bool {
         guard activity(for: lhs.workoutID) == activity(for: rhs.workoutID), lhs.indoor == rhs.indoor else { return false }
         // Two independent sessions recorded by one source remain separate.
@@ -250,7 +275,7 @@ enum WorkoutHistoryReconciler {
         let lhsSpan = lhs.endedAt.timeIntervalSince(lhs.startedAt)
         let rhsSpan = rhs.endedAt.timeIntervalSince(rhs.startedAt)
         guard lhsSpan > 0, rhsSpan > 0,
-              abs(lhs.startedAt.timeIntervalSince(rhs.startedAt)) <= 180,
+              abs(lhs.startedAt.timeIntervalSince(rhs.startedAt)) <= sessionStartTolerance,
               abs(lhs.endedAt.timeIntervalSince(rhs.endedAt)) <= 180 else { return false }
         let overlap = min(lhs.endedAt, rhs.endedAt).timeIntervalSince(max(lhs.startedAt, rhs.startedAt))
         // Both recordings must cover substantially the same interval. Merely
@@ -289,21 +314,32 @@ final class WorkoutHistoryStore: ObservableObject {
             }
     }
 
+    /// The last saved history and its reconciled rows, keyed by the saved bytes.
+    /// Every store instance reloads after any save; only the first one decodes.
+    private static var lastDecoded: (data: Data, reconciled: [WorkoutHistoryRecord], needsRepair: Bool)?
+
     func reload() {
         guard let data = defaults.data(forKey: storageKey) else {
             loadedSavedHistory = UIApplication.shared.isProtectedDataAvailable
             workouts = []
             return
         }
-        guard let saved = try? JSONDecoder().decode([WorkoutHistoryRecord].self, from: data) else {
-            loadedSavedHistory = false
-            workouts = []
-            return
+        let decoded: (data: Data, reconciled: [WorkoutHistoryRecord], needsRepair: Bool)
+        if let cached = Self.lastDecoded, cached.data == data {
+            decoded = cached
+        } else {
+            guard let saved = try? JSONDecoder().decode([WorkoutHistoryRecord].self, from: data) else {
+                loadedSavedHistory = false
+                workouts = []
+                return
+            }
+            let reconciled = Self.sortedAndLimited(saved)
+            decoded = (data, reconciled, reconciled != saved)
+            Self.lastDecoded = decoded
         }
         loadedSavedHistory = true
-        let reconciled = Self.sortedAndLimited(saved)
-        if workouts != reconciled { workouts = reconciled }
-        if workouts != saved {
+        if workouts != decoded.reconciled { workouts = decoded.reconciled }
+        if decoded.needsRepair {
             let backupKey = storageKey + ".before-reconciliation"
             if defaults.data(forKey: backupKey) == nil { defaults.set(data, forKey: backupKey) }
             persist()
@@ -420,27 +456,36 @@ final class WorkoutHistoryStore: ObservableObject {
             if force { return true }
             return record.healthTotals.map { Date().timeIntervalSince($0.checkedAt) > 60 } ?? true
         }
+        // Read every total first, then save once: a save per workout re-encoded
+        // the whole history and made every open history view reload with it.
+        var results: [(id: UUID, result: WorkoutHealthTotalsReader.Result)] = []
         for record in candidates {
-            if Task.isCancelled { return }
+            if Task.isCancelled { break }
             do {
                 let result = try await WorkoutHealthTotalsReader.shared.read(record)
                 guard result.totals.hasValues else { continue }
-                reload()
-                guard let index = workouts.firstIndex(where: { $0.id == record.id }) else { continue }
-                let backupKey = storageKey + ".before-health-totals." + record.id.uuidString
-                if defaults.data(forKey: backupKey) == nil,
-                   let backup = try? JSONEncoder().encode(workouts[index]) { defaults.set(backup, forKey: backupKey) }
-                var updated = workouts[index]
-                updated.applyHealthTotals(result.totals)
-                if let intervals = result.intervals { updated.activeIntervals = intervals }
-                workouts[index] = updated
-                persist()
+                results.append((record.id, result))
             } catch {
                 // Locked Health data, missing permissions or an interrupted sync
                 // never becomes a fabricated zero or erases a confirmed total.
                 continue
             }
         }
+        guard !results.isEmpty else { return }
+        reload()
+        var changed = false
+        for (id, result) in results {
+            guard let index = workouts.firstIndex(where: { $0.id == id }) else { continue }
+            let backupKey = storageKey + ".before-health-totals." + id.uuidString
+            if defaults.data(forKey: backupKey) == nil,
+               let backup = try? JSONEncoder().encode(workouts[index]) { defaults.set(backup, forKey: backupKey) }
+            var updated = workouts[index]
+            updated.applyHealthTotals(result.totals)
+            if let intervals = result.intervals { updated.activeIntervals = intervals }
+            workouts[index] = updated
+            changed = true
+        }
+        if changed { persist() }
     }
 
     func updateDiscoveries(_ discoveries: [CreatureDiscoveryEvent], for workoutID: UUID) {
@@ -464,6 +509,7 @@ final class WorkoutHistoryStore: ObservableObject {
         let state = result.snapshot
         guard !state.isActive, state.hasRecordedActivity else { return }
         reload()
+        let saved = workouts
         // A final metrics snapshot arrives immediately; the full route follows
         // by durable file transfer. Neither retries nor empty snapshots erase it.
         if !result.locations.isEmpty,
@@ -491,7 +537,8 @@ final class WorkoutHistoryStore: ObservableObject {
             workouts[index].activeIntervals = existing?.activeIntervals
         }
         workouts = Self.sortedAndLimited(workouts)
-        persist()
+        // The Watch re-sends its last finished walk at every launch.
+        if workouts != saved { persist() }
         Task { await self.refreshHealthTotals(for: state.id) }
     }
 
@@ -521,8 +568,12 @@ final class WorkoutHistoryStore: ObservableObject {
             let previous = WorkoutHistoryReconciler.reconcile(workouts)
             let reconciled = Self.sortedAndLimited(previous + imported)
             lastImportCount = max(0, reconciled.count - previous.count)
-            workouts = Array(reconciled.prefix(300))
-            persist()
+            let updated = Array(reconciled.prefix(300))
+            // Health observers fire this at every launch; most runs find nothing new.
+            if updated != workouts {
+                workouts = updated
+                persist()
+            }
             await refreshHealthTotals(force: forceHealthTotals)
         } catch {
             importError = error.localizedDescription
@@ -838,8 +889,11 @@ struct WorkoutHistoryScreen: View {
     }
 
     var body: some View {
+        let monthGroups = self.monthGroups
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: 18) {
+            // Every month header and row is its own lazy item (spacing is padding),
+            // so scrolling into an older month builds only the rows coming on screen.
+            LazyVStack(alignment: .leading, spacing: 0) {
                 VStack(alignment: .leading, spacing: 5) {
                     Text("WORKOUT LOG")
                         .font(NanoFont.aldrich(12))
@@ -851,29 +905,35 @@ struct WorkoutHistoryScreen: View {
                 }
 
                 weekSummary
-                if !monthGroups.isEmpty { compactImportAction }
+                    .padding(.top, 18)
+                if !monthGroups.isEmpty {
+                    compactImportAction
+                        .padding(.top, 18)
+                }
 
                 if monthGroups.isEmpty {
                     importCard
+                        .padding(.top, 18)
                     emptyState
+                        .padding(.top, 18)
                 } else {
                     ForEach(monthGroups) { group in
-                        VStack(alignment: .leading, spacing: 10) {
-                            Text(group.month.formatted(.dateTime.month(.wide).year()))
-                                .font(NanoFont.aldrich(13))
-                                .foregroundStyle(NanoTheme.text)
+                        Text(group.month.formatted(.dateTime.month(.wide).year()))
+                            .font(NanoFont.aldrich(13))
+                            .foregroundStyle(NanoTheme.text)
+                            .padding(.top, 18)
 
-                            ForEach(group.workouts) { workout in
-                                Button {
-                                    selectWorkout(workout)
-                                } label: {
-                                    WorkoutHistoryRow(
-                                        workout: workout,
-                                        distanceUnit: distanceUnit
-                                    )
-                                }
-                                .buttonStyle(WorkoutHistoryPressStyle())
+                        ForEach(group.workouts) { workout in
+                            Button {
+                                selectWorkout(workout)
+                            } label: {
+                                WorkoutHistoryRow(
+                                    workout: workout,
+                                    distanceUnit: distanceUnit
+                                )
                             }
+                            .buttonStyle(WorkoutHistoryPressStyle())
+                            .padding(.top, 10)
                         }
                     }
                 }
@@ -883,10 +943,21 @@ struct WorkoutHistoryScreen: View {
             .padding(.bottom, 34)
         }
         .scrollIndicators(.hidden)
+        .task(id: historyStore.workouts.count, priority: .utility) {
+            // Row art is small; decode it up front at its displayed size, below
+            // the visible rows' own loads.
+            let companions = Dictionary(
+                historyStore.workouts.compactMap(\.companion).map { ($0.imageKey, $0.creatureStage) },
+                uniquingKeysWith: { first, _ in first }
+            ).values
+            await NanoImageMemoryCache.shared.prewarmThumbnails(Array(companions),
+                                                                maxPixel: WorkoutHistoryLeadingArtwork.artworkPixels)
+        }
     }
 
     private var weekSummary: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        let thisWeek = self.thisWeek
+        return VStack(alignment: .leading, spacing: 16) {
             HStack {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("THIS WEEK")
@@ -1626,12 +1697,14 @@ private struct WorkoutHistoryRow: View {
 
 private struct WorkoutHistoryLeadingArtwork: View {
     let workout: WorkoutHistoryRecord
+    /// 44pt of art at 3x: a small thumbnail instead of the full 1024px image.
+    static let artworkPixels = 132
 
     var body: some View {
         ZStack(alignment: .bottomTrailing) {
             Group {
                 if let companion = workout.companion {
-                    CreatureArtworkView(stage: companion.creatureStage)
+                    CreatureArtworkView(stage: companion.creatureStage, maxPixel: Self.artworkPixels)
                         .padding(4)
                 } else {
                     Image(systemName: workout.symbol)

@@ -61,6 +61,11 @@ struct AppRootView: View {
     private var hasAppAccess: Bool {
         subscriptionIsReady && store.onboardingCompleted
     }
+    /// Launch work is done and what sits under the splash can be shown: Home
+    /// with a resolved subscription, or onboarding.
+    private var launchContentIsReady: Bool {
+        finishedLaunchBootstrap && (hasAppAccess || !store.onboardingCompleted)
+    }
     @State private var activeEvolutionEvent: CreatureDiscoveryEvent?
     @State private var presentedLifecycleEventID: UUID?
     @State private var presentedLifecycleEventKind: CreatureDiscoveryKind?
@@ -74,6 +79,7 @@ struct AppRootView: View {
     @State private var appTourPendingAfterHealth = false
     @State private var onboardingContinuationPending = false
     @State private var showsLaunchSplash = true
+    @State private var finishedLaunchBootstrap = false
     @State private var reviewRequestPending = false
     @State private var showsScreenshotBadgeCollection =
         AppScreenshotScenario.active == .badges
@@ -129,7 +135,7 @@ struct AppRootView: View {
             }
 
             if showsLaunchSplash {
-                NanobeastsLaunchSplash {
+                NanobeastsLaunchSplash(isAppReady: launchContentIsReady) {
                     withAnimation(.timingCurve(0.23, 1, 0.32, 1, duration: 0.18)) {
                         showsLaunchSplash = false
                     }
@@ -139,11 +145,20 @@ struct AppRootView: View {
             }
         }
         .animation(.easeInOut(duration: 0.28), value: store.onboardingCompleted)
+        .perfBenchmarkHost(
+            isInteractive: hasAppAccess && !showsLaunchSplash,
+            host: PerfHost(selectTab: { selectedTab = $0 },
+                           showWorkouts: { workoutPresentation = $0 ? .new : nil })
+        )
         .task {
             // Repair older Watch/Health routes before opening any workout UI.
             // This also makes the recovered territory durable on first launch.
+            PerfProbe.mark("territory.begin")
             WorkoutLocationTracker.shared.restoreSavedTerritory(await WorkoutHistoryStore().loadSavedTerritoryRoutes())
+            PerfProbe.mark("bootstrap.begin")
             await bootstrap()
+            PerfProbe.mark("bootstrap.end")
+            finishedLaunchBootstrap = true
             WorkoutHistoryStore().repairCompanions(events: store.discoveryEvents, catalog: store.catalog)
             WorkoutWatchBridge.shared.updateCompanion(store.workoutCompanionStage, dailyGoal: store.dailyGoal, evolution: store.workoutCompanionProgress)
             presentPendingWorkoutNotificationIfNeeded()
@@ -153,9 +168,10 @@ struct AppRootView: View {
             await WorkoutHistoryStore().refreshHealthTotals()
         }
         .task { await store.observeSubscriptionUpdates() }
-        .task(id: store.discoveryEvents.count) {
+        .task(id: store.discoveryEvents.count, priority: .utility) {
             // Decode Stats/Dex artwork in the background shortly after launch, so
             // badges and creatures are already on screen when those tabs open.
+            // Utility priority: anything this awaits runs at the task's priority.
             try? await Task.sleep(for: .seconds(1.5))
             guard !Task.isCancelled else { return }
             let badgeURLs = StatsBadge.recentUnlocked(in: currentBadgeSections).prefix(6).compactMap(\.artworkURL)
@@ -163,6 +179,9 @@ struct AppRootView: View {
             await StatsView.prewarm(store)
             await BadgeArtworkImageCache.shared.prefetch(urls: badgeURLs)
             await NanoImageMemoryCache.shared.prewarm(stages)
+            // Tile saved walks now, so the workout map opens without doing it.
+            let explored = WorkoutLocationTracker.shared.exploredRoutes
+            await Task.detached(priority: .utility) { _ = WorkoutHexGrid.tiles(routes: explored) }.value
         }
         .task(id: rewardPresentationState) {
             guard rewardPresentationState.isReady else { return }
@@ -1020,18 +1039,24 @@ struct AppTourOverlay: View {
 }
 
 private struct NanobeastsLaunchSplash: View {
+    let isAppReady: Bool
     let onFinished: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var accessibilityReduceMotion
     @Environment(\.scenePhase) private var scenePhase
     @State private var hasFinished = false
+    /// The walk's first frame; cycle boundaries are counted from here.
+    @State private var walkStart = Date.now
+    /// Mirrors `isAppReady` so the running completion task reads the current value.
+    @State private var appReady = false
 
     var body: some View {
         ZStack {
             Color.black
             LabGridBackground()
             VStack(spacing: 24) {
-                LaunchGlitchletWalker(isPlaying: scenePhase == .active && !accessibilityReduceMotion)
+                LaunchGlitchletWalker(isPlaying: scenePhase == .active && !accessibilityReduceMotion,
+                                      startDate: walkStart)
                 LaunchNanobeastsWordmark(isPlaying: scenePhase == .active)
             }
             .padding(.horizontal, 24)
@@ -1042,14 +1067,25 @@ private struct NanobeastsLaunchSplash: View {
         .accessibilityLabel("Nanobeasts")
         .accessibilityAddTraits(.isImage)
         .accessibilityIdentifier("launch-splash")
+        .onChange(of: isAppReady, initial: true) { appReady = isAppReady }
         .task(id: scenePhase) {
             guard scenePhase == .active else { return }
             do {
-                // Three walk cycles; reduced motion shows a still pose.
-                let duration: Duration = accessibilityReduceMotion
-                    ? .milliseconds(350)
-                    : .milliseconds(Int(LaunchGlitchletWalker.cycleDuration * 3 * 1000))
-                try await Task.sleep(for: duration)
+                if accessibilityReduceMotion {
+                    // Reduced motion shows a still pose.
+                    try await Task.sleep(for: .milliseconds(350))
+                } else {
+                    // At least one full walk cycle, then the first cycle boundary at
+                    // which launch is done; never more than three cycles. The walk is
+                    // paused (on its first frame) until now, so it restarts here.
+                    let start = Date.now
+                    walkStart = start
+                    for cycle in 1...Self.maximumCycles {
+                        let boundary = start.addingTimeInterval(LaunchGlitchletWalker.cycleDuration * Double(cycle))
+                        try await Task.sleep(for: .seconds(max(boundary.timeIntervalSinceNow, 0)))
+                        if appReady { break }
+                    }
+                }
                 try Task.checkCancellation()
                 finish()
             } catch {
@@ -1058,9 +1094,12 @@ private struct NanobeastsLaunchSplash: View {
         }
     }
 
+    private static let maximumCycles = 3
+
     private func finish() {
         guard !hasFinished else { return }
         hasFinished = true
+        PerfProbe.mark("splash.end")
         #if DEBUG
         print("[LaunchSplash] pixel Glitchlet completed")
         #endif
@@ -1112,6 +1151,7 @@ private struct LaunchNanobeastsWordmark: View {
 /// 8-frame stride half a cycle apart, so the feet genuinely pass each other.
 private struct LaunchGlitchletWalker: View {
     let isPlaying: Bool
+    let startDate: Date
     var pixel: CGFloat = 2
 
     static let frameDuration = 0.1
@@ -1132,8 +1172,6 @@ private struct LaunchGlitchletWalker: View {
     ]
     // The body rises a pixel while the feet pass each other.
     private static let bob: [CGFloat] = [0, -1, -1, 0, 0, -1, -1, 0]
-
-    @State private var startDate = Date.now
 
     var body: some View {
         TimelineView(.animation(minimumInterval: Self.frameDuration, paused: !isPlaying)) { timeline in

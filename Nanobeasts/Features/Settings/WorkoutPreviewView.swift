@@ -344,6 +344,7 @@ struct WorkoutView: View {
         .toolbar(.hidden, for: .navigationBar)
 
         .interactiveDismissDisabled(phase.isSessionInProgress)
+        .perfBenchmarkHubSection($hubSection)
         .task(id: phase) {
             await runPhaseLoop()
         }
@@ -1545,9 +1546,7 @@ final class WorkoutExplorationProgress: ObservableObject {
 
     func update(route: [CLLocationCoordinate2D], breaks: [Int], explored: [[CLLocationCoordinate2D]], location: CLLocation?) {
         lastInputs = (route, breaks, explored, location)
-        if !explored.elementsEqual(overlay.exploredRoutes, by: { a, b in
-            a.elementsEqual(b, by: { $0.latitude == $1.latitude && $0.longitude == $1.longitude })
-        }) { overlay.exploredRoutes = explored }
+        if !WorkoutRouteComparison.same(explored, overlay.exploredRoutes) { overlay.exploredRoutes = explored }
         overlay.updateRoute(route, breakIndices: breaks)
         let snapshot = overlay.snapshot
         recap.newTiles = snapshot.newTileCount
@@ -2934,12 +2933,7 @@ struct WorkoutTerritoryMap: UIViewRepresentable {
         private func updateExploredRoutes(
             _ routes: [[CLLocationCoordinate2D]]
         ) {
-            guard !routes.elementsEqual(territoryOverlay.exploredRoutes, by: { lhs, rhs in
-                lhs.elementsEqual(rhs, by: { $0.latitude == $1.latitude && $0.longitude == $1.longitude })
-            })
-            else {
-                return
-            }
+            guard !WorkoutRouteComparison.same(routes, territoryOverlay.exploredRoutes) else { return }
 
             territoryOverlay.exploredRoutes = routes
             redrawVisibleMap()
@@ -3322,7 +3316,70 @@ enum WorkoutHexGrid {
         return Array(found)
     }
     static func tiles(routes: [[CLLocationCoordinate2D]]) -> Set<WorkoutHexKey> {
-        routes.reduce(into: []) { $0.formUnion(tiles(route: $1)) }
+        WorkoutRouteTileCache.shared.tiles(routes: routes)
+    }
+}
+
+/// Compares routes by their bytes: these lists hold every saved walk, and are
+/// checked on each map update, where a per-coordinate Swift loop was costly.
+enum WorkoutRouteComparison {
+    static func same(_ lhs: [[CLLocationCoordinate2D]], _ rhs: [[CLLocationCoordinate2D]]) -> Bool {
+        lhs.count == rhs.count && zip(lhs, rhs).allSatisfy { same($0, $1) }
+    }
+
+    static func same(_ lhs: [CLLocationCoordinate2D], _ rhs: [CLLocationCoordinate2D]) -> Bool {
+        guard lhs.count == rhs.count else { return false }
+        return lhs.withUnsafeBytes { a in
+            rhs.withUnsafeBytes { b in
+                guard let left = a.baseAddress, let right = b.baseAddress, left != right else { return true }
+                return memcmp(left, right, a.count) == 0
+            }
+        }
+    }
+}
+
+/// Saved walks never change, but every map and zone badge tiles all of them
+/// again when the workout screen opens. Each route's tiles are kept instead.
+final class WorkoutRouteTileCache: @unchecked Sendable {
+    static let shared = WorkoutRouteTileCache()
+
+    private struct RouteKey: Hashable {
+        let points: [CLLocationCoordinate2D]
+        let hash: Int
+
+        init(_ points: [CLLocationCoordinate2D]) {
+            var hasher = Hasher()
+            hasher.combine(points.count)
+            points.withUnsafeBytes { hasher.combine(bytes: $0) }
+            self.points = points
+            hash = hasher.finalize()
+        }
+
+        func hash(into hasher: inout Hasher) { hasher.combine(hash) }
+
+        static func == (lhs: RouteKey, rhs: RouteKey) -> Bool {
+            lhs.hash == rhs.hash && WorkoutRouteComparison.same(lhs.points, rhs.points)
+        }
+    }
+
+    private let lock = NSLock()
+    private var byRoute: [RouteKey: Set<WorkoutHexKey>] = [:]
+    private var lastUnion: (routes: [RouteKey], tiles: Set<WorkoutHexKey>)?
+
+    func tiles(routes: [[CLLocationCoordinate2D]]) -> Set<WorkoutHexKey> {
+        let keys = routes.map(RouteKey.init)
+        if let last = lock.withLock({ lastUnion }), last.routes == keys { return last.tiles }
+        var result: Set<WorkoutHexKey> = []
+        for key in keys {
+            let tiles = lock.withLock { byRoute[key] } ?? {
+                let tiles = WorkoutHexGrid.tiles(route: key.points)
+                lock.withLock { byRoute[key] = tiles }
+                return tiles
+            }()
+            result.formUnion(tiles)
+        }
+        lock.withLock { lastUnion = (keys, result) }
+        return result
     }
 }
 

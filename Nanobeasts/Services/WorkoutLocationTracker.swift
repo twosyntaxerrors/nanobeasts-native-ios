@@ -77,12 +77,14 @@ final class WorkoutLocationTracker: NSObject, ObservableObject {
     override init() {
         authorizationStatus = manager.authorizationStatus
         hasPreciseLocation = manager.accuracyAuthorization == .fullAccuracy
-        let legacyRoutes = Self.loadExploredRoutes()
+        // One read of the archive serves both its legacy routes and its history routes.
+        let savedArchive = Self.territoryArchiveURL
+            .flatMap { try? Data(contentsOf: $0) }
+            .flatMap { try? JSONDecoder().decode(TerritoryArchive.self, from: $0) }
+        let legacyRoutes = savedArchive.map(Self.exploredRoutes(in:)) ?? []
         exploredRoutes = legacyRoutes
         legacyExploredRoutes = legacyRoutes
-        if let url = Self.territoryArchiveURL,
-           let data = try? Data(contentsOf: url),
-           let archive = try? JSONDecoder().decode(TerritoryArchive.self, from: data) {
+        if let archive = savedArchive {
             importedWatchSessionIDs = Set(archive.watchSessionIDs ?? [])
             let historyRoutes = archive.historyRoutes ?? [:]
             savedHistoryRoutes = historyRoutes
@@ -869,15 +871,8 @@ extension WorkoutLocationTracker: CLLocationManagerDelegate {
         return result
     }
 
-    private static func loadExploredRoutes() -> [[CLLocationCoordinate2D]] {
-        guard
-            let url = territoryArchiveURL,
-            let data = try? Data(contentsOf: url),
-            let archive = try? JSONDecoder().decode(TerritoryArchive.self, from: data),
-            archive.version == TerritoryArchive.currentVersion
-        else {
-            return []
-        }
+    private static func exploredRoutes(in archive: TerritoryArchive) -> [[CLLocationCoordinate2D]] {
+        guard archive.version == TerritoryArchive.currentVersion else { return [] }
 
         return archive.routes.compactMap { storedRoute in
             let route = storedRoute.points.compactMap { point -> CLLocationCoordinate2D? in

@@ -2,13 +2,37 @@ import Foundation
 
 struct CreatureCatalog: Decodable, Sendable {
     let families: [CreatureFamily]
+    /// Every hatched form in Dex order. Stored, since screens read it on every render.
+    let creatureStages: [CreatureStage]
+    private let dexIndexByID: [String: Int]
+    private let familyIndexByID: [String: Int]
 
     enum CodingKeys: String, CodingKey {
         case families = "evolution_families"
     }
 
-    var creatureStages: [CreatureStage] {
-        families.flatMap(\.stages).filter { $0.stage > 0 }
+    init(families: [CreatureFamily]) {
+        self.families = families
+        creatureStages = families.flatMap(\.stages).filter { $0.stage > 0 }
+        dexIndexByID = Dictionary(creatureStages.enumerated().map { ($1.id, $0) }, uniquingKeysWith: { first, _ in first })
+        familyIndexByID = Dictionary(families.enumerated().map { ($1.id, $0) }, uniquingKeysWith: { first, _ in first })
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(families: try container.decode([CreatureFamily].self, forKey: .families))
+    }
+
+    /// The form's 1-based position in the Dex.
+    func dexNumber(of stage: CreatureStage) -> Int? {
+        guard let index = dexIndexByID[stage.id], creatureStages[index] == stage else {
+            return creatureStages.firstIndex(of: stage).map { $0 + 1 }
+        }
+        return index + 1
+    }
+
+    func family(id: String) -> CreatureFamily? {
+        familyIndexByID[id].map { families[$0] }
     }
 
     /// Full lifecycle cost per true evolution across species that can evolve.
@@ -142,6 +166,8 @@ private struct RawCreatureStage: Decodable {
 }
 
 struct CreatureStage: Identifiable, Hashable, Sendable {
+    /// Stored, not computed: discovery checks and lists compare it constantly.
+    let id: String
     let familyID: String
     let name: String
     let imageKey: String
@@ -149,8 +175,14 @@ struct CreatureStage: Identifiable, Hashable, Sendable {
     let types: [String]
     let description: String
 
-    var id: String {
-        "\(familyID)-\(stage)-\(imageKey)"
+    init(familyID: String, name: String, imageKey: String, stage: Int, types: [String], description: String) {
+        id = "\(familyID)-\(stage)-\(imageKey)"
+        self.familyID = familyID
+        self.name = name
+        self.imageKey = imageKey
+        self.stage = stage
+        self.types = types
+        self.description = description
     }
 
     var isEgg: Bool {
