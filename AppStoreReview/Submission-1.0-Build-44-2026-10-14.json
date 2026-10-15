@@ -1,0 +1,28 @@
+{
+  "submittedAt": "2026-10-15T02:18:11.694Z",
+  "reviewSubmissionId": "ca7b13a4-0f7f-427b-8b9a-e1d02e397f5e",
+  "state": "WAITING_FOR_REVIEW",
+  "appStoreVersion": {
+    "id": "32278c73-aaf4-41a9-b5c4-d168047ab1d1",
+    "version": "1.0",
+    "build": "44",
+    "buildId": "d89d70ee-9dc0-4750-bba0-ad8123f854ff",
+    "release": "manual"
+  },
+  "items": [
+    "iOS App 1.0 (44)",
+    "Subscription group: Nanobeasts Premium",
+    "Subscription: nanobeasts_native_premium_monthly",
+    "In-app purchase: nanobeasts_native_premium_lifetime",
+    "In-app purchase: nanobeasts_native_premium_lifetime_winback"
+  ],
+  "notSubmitted": [
+    "nanobeasts_native_premium_yearly (retired, restore only)"
+  ],
+  "verifiedBeforeSubmitting": [
+    "App Privacy published: Name, User ID, Fitness linked; Purchase History not linked; no tracking",
+    "Sign-in not required",
+    "Review notes, contact info and walkthrough video attached",
+    "Scripts/presubmit_check.py: all automated checks passed"
+  ]
+}
