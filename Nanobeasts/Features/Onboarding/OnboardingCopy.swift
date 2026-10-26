@@ -10,13 +10,13 @@ struct OnboardingCopy {
     var motivation: WalkingMotivation? = nil
     var secondaryMotivations: [WalkingMotivation] = []
 
-    static let transition = "That’s everything. Let’s put your walking plan together."
-    static let seePlan = "Build my plan"
-    static let meetStarter = "Commit to your goal"
-    static let eggDetail = "Press and hold the egg to make your promise."
-    static let eggInstruction = "Hold the egg for 2 seconds"
-    static let eggConfirmed = "Your goal. Your commitment."
-    static let targetNote = "Adjust anytime in Settings."
+    static let transition = String(localized: "That’s everything. Let’s put your walking plan together.")
+    static let seePlan = String(localized: "Build my plan")
+    static let meetStarter = String(localized: "Commit to your goal")
+    static let eggDetail = String(localized: "Press and hold the egg to make your promise.")
+    static let eggInstruction = String(localized: "Hold the egg for 2 seconds")
+    static let eggConfirmed = String(localized: "Your goal. Your commitment.")
+    static let targetNote = String(localized: "Adjust anytime in Settings.")
 
     struct Benefit: Identifiable {
         let symbol: String
@@ -29,8 +29,8 @@ struct OnboardingCopy {
     func planOpening(blockers: Set<String>) -> (headline: String, detail: String) {
         if blockers.contains("Walking feels boring") {
             let detail = motivation == .weight || motivation == .fitness
-                ? "Here’s how we’ll help you add calorie-burning walks and turn them into a creature-collection adventure."
-                : "Here’s how we’ll turn everyday walking into a creature-collection adventure you want to keep playing."
+                ? String(localized: "Here’s how we’ll help you add calorie-burning walks and turn them into a creature-collection adventure.")
+                : String(localized: "Here’s how we’ll turn everyday walking into a creature-collection adventure you want to keep playing.")
             return (planHeadline, detail)
         }
         return (planHeadline, planDetail)
@@ -39,56 +39,56 @@ struct OnboardingCopy {
     func commitmentPromise(name: String) -> String {
         let firstName = name.split(whereSeparator: \.isWhitespace).first.map(String.init) ?? ""
         let opening = firstName.isEmpty || firstName.caseInsensitiveCompare("Researcher") == .orderedSame
-            ? "I promise" : "I, \(firstName), promise"
+            ? String(localized: "I promise") : String(localized: "I, \(firstName), promise")
         let goal: String = switch motivation {
-        case .weight: "lose weight"
-        case .fitness: "lose fat and keep muscle"
-        case .habit: "build a daily walking habit"
-        case .collection: "grow my Nanobeasts collection"
-        case nil: "work toward my goals"
+        case .weight: String(localized: "lose weight")
+        case .fitness: String(localized: "lose fat and keep muscle")
+        case .habit: String(localized: "build a daily walking habit")
+        case .collection: String(localized: "grow my Nanobeasts collection")
+        case nil: String(localized: "work toward my goals")
         }
-        return "\(opening) to walk more to \(goal)."
+        return String(localized: "\(opening) to walk more to \(goal).")
     }
 
     /// Connect the user's chosen outcome to Nano's Field Dex research.
     var researchInvitation: String {
         let purpose: String = switch motivation {
         case .weight:
-            "You want to walk more to lose weight."
+            String(localized: "You want to walk more to lose weight.")
         case .fitness:
-            "You want to walk more to lose fat and keep muscle."
+            String(localized: "You want to walk more to lose fat and keep muscle.")
         case .habit:
-            "You want to make walking a daily habit."
+            String(localized: "You want to make walking a daily habit.")
         case .collection:
-            "You want to walk more and collect Nanobeasts."
+            String(localized: "You want to walk more and collect Nanobeasts.")
         case nil:
-            "You want to walk more toward your goals."
+            String(localized: "You want to walk more toward your goals.")
         }
-        return "\(purpose) As your Nanobeasts evolve, you’ll unlock Field Dex entries that help my research."
+        return String(localized: "\(purpose) As your Nanobeasts evolve, you’ll unlock Field Dex entries that help my research.")
     }
 
     var comparisonTitle: String {
         switch motivation {
-        case .weight: "Here’s you in 30 days"
-        case .fitness: "Your next 30 days"
-        case .habit: "Watch walking become routine"
-        case .collection: "Your first month of discoveries"
-        case nil: "Here’s you in 30 days"
+        case .weight: String(localized: "Here’s you in 30 days")
+        case .fitness: String(localized: "Your next 30 days")
+        case .habit: String(localized: "Watch walking become routine")
+        case .collection: String(localized: "Your first month of discoveries")
+        case nil: String(localized: "Here’s you in 30 days")
         }
     }
 
-    var comparisonDetail: String { "Within weeks, you’ll see and feel the difference." }
+    var comparisonDetail: String { String(localized: "Within weeks, you’ll see and feel the difference.") }
 
     /// Body-focused goals lead the long-term projection with the energy estimate.
     var emphasizesBody: Bool { motivation == .weight || motivation == .fitness }
 
     var paywallAccent: String {
         switch motivation {
-        case .weight: "your weight goal"
-        case .fitness: "your momentum"
-        case .habit: "your everyday"
-        case .collection: "new discoveries"
-        case nil: "come to life"
+        case .weight: String(localized: "your weight goal")
+        case .fitness: String(localized: "your momentum")
+        case .habit: String(localized: "your everyday")
+        case .collection: String(localized: "new discoveries")
+        case nil: String(localized: "come to life")
         }
     }
 
@@ -97,7 +97,7 @@ struct OnboardingCopy {
         guard !firstName.isEmpty, firstName.caseInsensitiveCompare("Researcher") != .orderedSame else {
             return paywallHeadline
         }
-        return "\(firstName), \(paywallHeadline.prefix(1).lowercased())\(paywallHeadline.dropFirst())"
+        return String(localized: "\(firstName), \(paywallHeadline.prefix(1).lowercased())\(paywallHeadline.dropFirst())")
     }
 
     static func forGoals(_ goals: Set<String>, primaryGoal: String? = nil,
@@ -106,50 +106,50 @@ struct OnboardingCopy {
         // Only the user's explicit main goal can lead a multi-goal selection.
         var copy: Self = switch selection.primary {
         case .weight:
-            Self(paywallHeadline: "Evolve your habits. Walk toward your weight goal.",
-                paywallDetail: "Make each walk a step toward your weight goal. Keep hatching and evolving creatures as you go.",
-                planHeadline: "Small walks. A step toward the body you want.",
-                planDetail: "Build a walking routine that supports your weight goal, with visible progress and a reason to keep going.",
+            Self(paywallHeadline: String(localized: "Evolve your habits. Walk toward your weight goal."),
+                paywallDetail: String(localized: "Make each walk a step toward your weight goal. Keep hatching and evolving creatures as you go."),
+                planHeadline: String(localized: "Small walks. A step toward the body you want."),
+                planDetail: String(localized: "Build a walking routine that supports your weight goal, with visible progress and a reason to keep going."),
                 paywallBenefits: [
-                    .init(symbol: "figure.walk", title: "Burn more calories with daily walks", detail: "A personal step target helps you add movement to each day."),
-                    .init(symbol: "chart.xyaxis.line", title: "Track progress beyond the scale", detail: "See your steps and estimated calories burned on recorded walks."),
-                    .init(symbol: "pawprint.fill", title: "Make it easier to keep going", detail: "Grow creatures with every walk you take toward your weight-loss goal.")])
+                    .init(symbol: "figure.walk", title: String(localized: "Burn more calories with daily walks"), detail: String(localized: "A personal step target helps you add movement to each day.")),
+                    .init(symbol: "chart.xyaxis.line", title: String(localized: "Track progress beyond the scale"), detail: String(localized: "See your steps and estimated calories burned on recorded walks.")),
+                    .init(symbol: "pawprint.fill", title: String(localized: "Make it easier to keep going"), detail: String(localized: "Grow creatures with every walk you take toward your weight-loss goal."))])
         case .fitness:
-            Self(paywallHeadline: "Evolve your routine. Find your momentum.",
-                paywallDetail: "Keep walking alongside your strength training, and turn those steps into new hatches and evolutions.",
-                planHeadline: "Make walking part of a stronger routine.",
-                planDetail: "Keep your strength routine and add walks toward your body-composition goal. Your daily target gives you a place to start.",
+            Self(paywallHeadline: String(localized: "Evolve your routine. Find your momentum."),
+                paywallDetail: String(localized: "Keep walking alongside your strength training, and turn those steps into new hatches and evolutions."),
+                planHeadline: String(localized: "Make walking part of a stronger routine."),
+                planDetail: String(localized: "Keep your strength routine and add walks toward your body-composition goal. Your daily target gives you a place to start."),
                 paywallBenefits: [
-                    .init(symbol: "figure.walk", title: "Add calorie-burning walks between workouts", detail: "Your adjustable step target fits alongside your existing strength training."),
-                    .init(symbol: "chart.xyaxis.line", title: "See what your walks burn", detail: "Record time, distance, and estimated active calories with each workout."),
-                    .init(symbol: "pawprint.fill", title: "Build your routine toward a leaner body", detail: "Your steps grow creatures as you work toward the body you want.")])
+                    .init(symbol: "figure.walk", title: String(localized: "Add calorie-burning walks between workouts"), detail: String(localized: "Your adjustable step target fits alongside your existing strength training.")),
+                    .init(symbol: "chart.xyaxis.line", title: String(localized: "See what your walks burn"), detail: String(localized: "Record time, distance, and estimated active calories with each workout.")),
+                    .init(symbol: "pawprint.fill", title: String(localized: "Build your routine toward a leaner body"), detail: String(localized: "Your steps grow creatures as you work toward the body you want."))])
         case .habit:
-            Self(paywallHeadline: "Evolve your habits. Change your everyday.",
-                paywallDetail: "Keep your walking habit growing, with new creatures and evolutions to look forward to.",
-                planHeadline: "Make tomorrow’s walk something to look forward to.",
-                planDetail: "Start with a target that fits your routine. See your consistency grow, one day and one creature at a time.",
+            Self(paywallHeadline: String(localized: "Evolve your habits. Change your everyday."),
+                paywallDetail: String(localized: "Keep your walking habit growing, with new creatures and evolutions to look forward to."),
+                planHeadline: String(localized: "Make tomorrow’s walk something to look forward to."),
+                planDetail: String(localized: "Start with a target that fits your routine. See your consistency grow, one day and one creature at a time."),
                 paywallBenefits: [
-                    .init(symbol: "figure.walk", title: "Build from your current routine", detail: "Your personal daily step target starts from your current activity."),
-                    .init(symbol: "chart.xyaxis.line", title: "See the days you show up", detail: "A weekly calendar and streaks make your consistency visible."),
-                    .init(symbol: "pawprint.fill", title: "Look forward to tomorrow’s walk", detail: "Your steps hatch and evolve creatures as your walking habit grows.")])
+                    .init(symbol: "figure.walk", title: String(localized: "Build from your current routine"), detail: String(localized: "Your personal daily step target starts from your current activity.")),
+                    .init(symbol: "chart.xyaxis.line", title: String(localized: "See the days you show up"), detail: String(localized: "A weekly calendar and streaks make your consistency visible.")),
+                    .init(symbol: "pawprint.fill", title: String(localized: "Look forward to tomorrow’s walk"), detail: String(localized: "Your steps hatch and evolve creatures as your walking habit grows."))])
         case .collection:
-            Self(paywallHeadline: "Real steps. A world of new discoveries.",
-                paywallDetail: "Keep hatching, evolving, and discovering new creatures as your daily steps add up.",
-                planHeadline: "Your next discovery starts with a walk.",
-                planDetail: "We’ll turn your daily steps into hatching, evolution, and new entries in your Field Dex.",
+            Self(paywallHeadline: String(localized: "Real steps. A world of new discoveries."),
+                paywallDetail: String(localized: "Keep hatching, evolving, and discovering new creatures as your daily steps add up."),
+                planHeadline: String(localized: "Your next discovery starts with a walk."),
+                planDetail: String(localized: "We’ll turn your daily steps into hatching, evolution, and new entries in your Field Dex."),
                 paywallBenefits: [
-                    .init(symbol: "figure.walk", title: "Walk your way to new creatures", detail: "Reach step milestones to hatch eggs and evolve your Nanobeasts."),
-                    .init(symbol: "chart.xyaxis.line", title: "See your collection fill up", detail: "Your Field Dex records each species you unlock through walking."),
-                    .init(symbol: "pawprint.fill", title: "Take your creature on an adventure", detail: "Paint your streets together, then share your route replay and stats.")])
+                    .init(symbol: "figure.walk", title: String(localized: "Walk your way to new creatures"), detail: String(localized: "Reach step milestones to hatch eggs and evolve your Nanobeasts.")),
+                    .init(symbol: "chart.xyaxis.line", title: String(localized: "See your collection fill up"), detail: String(localized: "Your Field Dex records each species you unlock through walking.")),
+                    .init(symbol: "pawprint.fill", title: String(localized: "Take your creature on an adventure"), detail: String(localized: "Paint your streets together, then share your route replay and stats."))])
         case nil:
-            Self(paywallHeadline: "Evolve your habits. Watch progress come to life.",
-                paywallDetail: "Keep the adventure going. Turn your daily steps into new hatches and evolutions.",
-                planHeadline: "Small steps. Something to look forward to.",
-                planDetail: "We’ll set a daily target, track your walks, and turn your steps into a creature-collection adventure.",
+            Self(paywallHeadline: String(localized: "Evolve your habits. Watch progress come to life."),
+                paywallDetail: String(localized: "Keep the adventure going. Turn your daily steps into new hatches and evolutions."),
+                planHeadline: String(localized: "Small steps. Something to look forward to."),
+                planDetail: String(localized: "We’ll set a daily target, track your walks, and turn your steps into a creature-collection adventure."),
                 paywallBenefits: [
-                    .init(symbol: "figure.walk", title: "Start with a target built for you", detail: "Your daily step goal starts from your current walking routine."),
-                    .init(symbol: "chart.xyaxis.line", title: "See the walking you’re getting done", detail: "Track daily steps, workout distance, and estimated calories burned."),
-                    .init(symbol: "pawprint.fill", title: "Give tomorrow’s walk a purpose", detail: "Hatch and evolve creatures as your daily steps add up.")])
+                    .init(symbol: "figure.walk", title: String(localized: "Start with a target built for you"), detail: String(localized: "Your daily step goal starts from your current walking routine.")),
+                    .init(symbol: "chart.xyaxis.line", title: String(localized: "See the walking you’re getting done"), detail: String(localized: "Track daily steps, workout distance, and estimated calories burned.")),
+                    .init(symbol: "pawprint.fill", title: String(localized: "Give tomorrow’s walk a purpose"), detail: String(localized: "Hatch and evolve creatures as your daily steps add up."))])
         }
         copy.motivation = selection.primary
         copy.secondaryMotivations = selection.secondary
@@ -160,11 +160,11 @@ struct OnboardingCopy {
 
     private mutating func includeSecondaryGoals() {
         if motivation == .weight, secondaryMotivations.contains(.fitness) {
-            planDetail = "Keep your strength training. We’ll help you add calorie-burning walks and make them easier to repeat."
-            paywallBenefits[0].detail = "An adjustable walking target adds movement alongside your strength training."
+            planDetail = String(localized: "Keep your strength training. We’ll help you add calorie-burning walks and make them easier to repeat.")
+            paywallBenefits[0].detail = String(localized: "An adjustable walking target adds movement alongside your strength training.")
         }
         if motivation == .collection, secondaryMotivations.contains(.habit) {
-            paywallBenefits[2] = .init(symbol: "pawprint.fill", title: "Make adventure a daily habit", detail: "Grow creatures with your steps and build streaks for daily goals.")
+            paywallBenefits[2] = .init(symbol: "pawprint.fill", title: String(localized: "Make adventure a daily habit"), detail: String(localized: "Grow creatures with your steps and build streaks for daily goals."))
         }
     }
 
@@ -175,28 +175,28 @@ struct OnboardingCopy {
         let impatient = blockers.contains("Don’t see results fast enough")
         let forgets = blockers.contains("Forget to move")
         if missesProgress || impatient {
-            let title = motivation == .weight ? "Track progress beyond the scale"
-                : impatient ? "See the effort you put in today" : "Know whether you’re walking more"
+            let title = motivation == .weight ? String(localized: "Track progress beyond the scale")
+                : impatient ? String(localized: "See the effort you put in today") : String(localized: "Know whether you’re walking more")
             paywallBenefits[1] = .init(symbol: "chart.xyaxis.line", title: title,
-                detail: "Daily steps and weekly trends make your effort visible from day one.")
+                detail: String(localized: "Daily steps and weekly trends make your effort visible from day one."))
         } else if forgets {
-            paywallBenefits[1] = .init(symbol: "chart.xyaxis.line", title: "Keep your steps on your Home Screen",
-                detail: "Add a Nanobeasts widget to check your steps without opening the app.")
+            paywallBenefits[1] = .init(symbol: "chart.xyaxis.line", title: String(localized: "Keep your steps on your Home Screen"),
+                detail: String(localized: "Add a Nanobeasts widget to check your steps without opening the app."))
         }
         if blockers.contains("Walking feels boring") {
             let gameIndex = motivation == .collection ? 0 : 2
             paywallBenefits[gameIndex] = .init(symbol: paywallBenefits[gameIndex].symbol,
-                title: "Turn boring walks into an adventure",
+                title: String(localized: "Turn boring walks into an adventure"),
                 detail: motivation == .weight || motivation == .fitness
-                    ? "Grow Nanobeasts while you walk toward the body you want."
-                    : "Hatch and evolve Nanobeasts with your steps, so walking feels like playing.")
+                    ? String(localized: "Grow Nanobeasts while you walk toward the body you want.")
+                    : String(localized: "Hatch and evolve Nanobeasts with your steps, so walking feels like playing."))
         } else if blockers.contains("Hard to stay consistent") {
-            paywallBenefits[2] = .init(symbol: "pawprint.fill", title: "Keep going when motivation fades",
+            paywallBenefits[2] = .init(symbol: "pawprint.fill", title: String(localized: "Keep going when motivation fades"),
                 detail: motivation == .fitness
-                    ? "Grow creatures as you build a walking routine for a leaner body."
+                    ? String(localized: "Grow creatures as you build a walking routine for a leaner body.")
                     : motivation == .weight
-                    ? "Grow creatures as you build the walking habit behind your weight-loss goal."
-                    : "Daily-goal streaks and creature milestones give repeat walks something to earn.")
+                    ? String(localized: "Grow creatures as you build the walking habit behind your weight-loss goal.")
+                    : String(localized: "Daily-goal streaks and creature milestones give repeat walks something to earn."))
         }
     }
 }

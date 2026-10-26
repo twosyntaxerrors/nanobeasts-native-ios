@@ -33,7 +33,7 @@ struct StatsView: View {
                     VStack(alignment: .leading, spacing: 16) {
                         StatsScreenHeader()
 
-                        StatsSectionHeader(number: 1, title: "ACTIVITY LOG")
+                        StatsSectionHeader(number: 1, title: String(localized: "ACTIVITY LOG"))
                         ActivityCalendarCard(
                             monthOffset: $monthOffset,
                             records: store.analyticsHistory,
@@ -47,14 +47,14 @@ struct StatsView: View {
                         .appTourTarget(.stats)
                         .id(AppTourTarget.stats)
 
-                        StatsSectionHeader(number: 2, title: "TRENDS")
+                        StatsSectionHeader(number: 2, title: String(localized: "TRENDS"))
                         StatsTrendsCard(trends: insights.trends, dailyGoal: store.dailyGoal)
                             .id("trends")
 
-                        StatsSectionHeader(number: 3, title: "RHYTHM")
+                        StatsSectionHeader(number: 3, title: String(localized: "RHYTHM"))
                         StatsRhythmCard(rhythm: insights.rhythm)
 
-                        StatsSectionHeader(number: 4, title: "PERSONAL RECORDS")
+                        StatsSectionHeader(number: 4, title: String(localized: "PERSONAL RECORDS"))
                         StatsRecordsGrid(records: insights.records)
 
                         RecentAchievementsRow(
@@ -66,7 +66,7 @@ struct StatsView: View {
                             .appTourTarget(.badges)
                             .id(AppTourTarget.badges)
 
-                        StatsSectionHeader(number: 6, title: "MONTHLY RECAP")
+                        StatsSectionHeader(number: 6, title: String(localized: "MONTHLY RECAP"))
                         if let recap = insights.recap {
                             StatsRecapCard(recap: recap, fallbackStage: store.currentStage) {
                                 showsRecap = true

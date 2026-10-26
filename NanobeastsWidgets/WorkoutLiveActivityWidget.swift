@@ -25,7 +25,7 @@ struct NanobeastsWorkoutLiveActivity: Widget {
 
                 DynamicIslandExpandedRegion(.center) {
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(context.attributes.workoutName.uppercased())
+                        Text(context.attributes.workoutName.localizedForDisplay.uppercased())
                             .lineLimit(1).minimumScaleFactor(0.75)
                             .font(.system(size: 12, weight: .bold, design: .monospaced))
                             .foregroundStyle(.white)
@@ -37,9 +37,9 @@ struct NanobeastsWorkoutLiveActivity: Widget {
 
                 DynamicIslandExpandedRegion(.bottom) {
                     HStack(spacing: 8) {
-                        WorkoutLiveMetric(value: context.state.steps.formatted(), label: "STEPS")
+                        WorkoutLiveMetric(value: context.state.steps.formatted(), label: String(localized: "STEPS"))
                         WorkoutLiveMetric(value: String(format: "%.2f", context.state.distanceMiles), label: "MI")
-                        WorkoutLiveMetric(value: "\(context.state.calories)", label: "KCAL")
+                        WorkoutLiveMetric(value: "\(context.state.calories)", label: String(localized: "KCAL"))
 
                         if context.attributes.workoutSource == "watch", !context.state.isComplete {
                             Link(destination: WorkoutLiveLink.session(context.attributes.sessionID)) {
@@ -98,7 +98,7 @@ private struct WorkoutLockScreenView: View {
                 WorkoutCompanionBadge(context: context, size: 60)
 
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(context.attributes.workoutName.uppercased())
+                    Text(context.attributes.workoutName.localizedForDisplay.uppercased())
                         .lineLimit(1).minimumScaleFactor(0.75)
                         .font(.system(size: 13, weight: .bold, design: .monospaced))
                         .foregroundStyle(.white)
@@ -123,9 +123,9 @@ private struct WorkoutLockScreenView: View {
                 .frame(height: 1)
 
             HStack(spacing: 8) {
-                WorkoutLiveMetric(value: context.state.steps.formatted(), label: "STEPS")
-                WorkoutLiveMetric(value: String(format: "%.2f", context.state.distanceMiles), label: "MILES")
-                WorkoutLiveMetric(value: "\(context.state.calories)", label: "KCAL")
+                WorkoutLiveMetric(value: context.state.steps.formatted(), label: String(localized: "STEPS"))
+                WorkoutLiveMetric(value: String(format: "%.2f", context.state.distanceMiles), label: String(localized: "MILES"))
+                WorkoutLiveMetric(value: "\(context.state.calories)", label: String(localized: "KCAL"))
 
                 if context.attributes.workoutSource == "watch", !context.state.isComplete {
                     Link(destination: WorkoutLiveLink.session(context.attributes.sessionID)) {
@@ -171,10 +171,10 @@ private struct WorkoutLockScreenView: View {
     }
 
     private var statusText: String {
-        if context.state.isComplete { return "WORKOUT COMPLETE" }
-        if context.isStale { return "WAITING FOR UPDATE" }
-        if context.state.isPaused { return "PAUSED" }
-        if context.attributes.workoutSource == "watch" { return "TRACKING ON APPLE WATCH" }
+        if context.state.isComplete { return String(localized: "WORKOUT COMPLETE") }
+        if context.isStale { return String(localized: "WAITING FOR UPDATE") }
+        if context.state.isPaused { return String(localized: "PAUSED") }
+        if context.attributes.workoutSource == "watch" { return String(localized: "TRACKING ON APPLE WATCH") }
         return context.attributes.goalDescription.uppercased()
     }
 }
@@ -262,7 +262,7 @@ private struct WorkoutCompanionLine: View {
     }
 
     private var text: String {
-        let name = (context.attributes.companionName ?? "Your Nanobeast").uppercased()
+        let name = (context.attributes.companionName ?? String(localized: "Your Nanobeast")).uppercased()
         guard let caption = context.state.evolutionCaption, !caption.isEmpty else { return name }
         return "\(name) · \(caption.uppercased())"
     }

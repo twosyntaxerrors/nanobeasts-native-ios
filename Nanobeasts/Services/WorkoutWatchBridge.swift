@@ -293,7 +293,7 @@ final class WorkoutWatchBridge: NSObject, ObservableObject {
         guard !isActive else { return }
         refreshAvailability()
         guard isInstalled else {
-            connectionMessage = "Install Nanobeasts from the Watch app on your iPhone, then try again."
+            connectionMessage = String(localized: "Install Nanobeasts from the Watch app on your iPhone, then try again.")
             return
         }
         isStarting = true
@@ -321,11 +321,11 @@ final class WorkoutWatchBridge: NSObject, ObservableObject {
             }
             if isStarting {
                 isStarting = false
-                connectionMessage = "Check your Watch to approve Health and Location access. If it is already recording, it will sync when connected."
+                connectionMessage = String(localized: "Check your Watch to approve Health and Location access. If it is already recording, it will sync when connected.")
             }
         } catch {
             isStarting = false
-            connectionMessage = "Could not start on Apple Watch: \(error.localizedDescription)"
+            connectionMessage = String(localized: "Could not start on Apple Watch: \(error.localizedDescription)")
         }
     }
 
@@ -358,10 +358,10 @@ final class WorkoutWatchBridge: NSObject, ObservableObject {
             guard !Task.isCancelled, let self, let state = self.snapshot,
                   state.id == request.sessionID, state.isActive else { return }
             if state.phase == .saving {
-                self.finishError = "Your workout stopped. Saving is taking longer than expected. Retry to check your Watch."
+                self.finishError = String(localized: "Your workout stopped. Saving is taking longer than expected. Retry to check your Watch.")
             } else {
                 self.finishRequest = nil
-                self.finishError = "Could not confirm the finish on your Watch. Try again, or finish from your Watch."
+                self.finishError = String(localized: "Could not confirm the finish on your Watch. Try again, or finish from your Watch.")
             }
         }
     }
@@ -440,7 +440,7 @@ final class WorkoutWatchBridge: NSObject, ObservableObject {
                     await self.liveActivityController.start(
                         workoutID: state.workoutID, workoutName: state.name,
                         symbolName: workout?.symbol ?? "figure.walk", indoor: state.indoor,
-                        goalDescription: "Apple Watch workout", goalKind: "Open Goal", goalTarget: nil,
+                        goalDescription: String(localized: "Apple Watch workout"), goalKind: "Open Goal", goalTarget: nil,
                         companionID: self.companion?.creatureStage.id ?? "",
                         companionName: self.companion?.name, companionStage: self.companion?.stage,
                         companionImageKey: self.companion?.imageKey,
@@ -480,7 +480,7 @@ final class WorkoutWatchBridge: NSObject, ObservableObject {
                 if FileManager.default.fileExists(atPath: destination.path) {
                     try FileManager.default.removeItem(at: file)
                 } else { try FileManager.default.moveItem(at: file, to: destination) }
-            } catch { connectionMessage = "A Watch workout is waiting to sync: \(error.localizedDescription)" }
+            } catch { connectionMessage = String(localized: "A Watch workout is waiting to sync: \(error.localizedDescription)") }
         }
     }
 }
@@ -532,9 +532,9 @@ extension WorkoutWatchBridge: HKWorkoutSessionDelegate, WCSessionDelegate {
             guard self.mirroredSession === workoutSession else { return }
             self.mirroredSession = nil
             if self.snapshot?.phase == .saving {
-                self.connectionMessage = "Your workout stopped. Waiting for the saved result from your Watch."
+                self.connectionMessage = String(localized: "Your workout stopped. Waiting for the saved result from your Watch.")
             } else if self.snapshot?.isActive == true {
-                self.connectionMessage = "Reconnect to update the live display, or finish on your Watch."
+                self.connectionMessage = String(localized: "Reconnect to update the live display, or finish on your Watch.")
             }
         }
     }
@@ -574,7 +574,7 @@ extension WorkoutWatchBridge: HKWorkoutSessionDelegate, WCSessionDelegate {
             try FileManager.default.copyItem(at: file.fileURL, to: destination)
             Task { @MainActor in self.processInbox() }
         } catch {
-            Task { @MainActor in self.connectionMessage = "Could not receive the Watch workout: \(error.localizedDescription)" }
+            Task { @MainActor in self.connectionMessage = String(localized: "Could not receive the Watch workout: \(error.localizedDescription)") }
         }
     }
 }

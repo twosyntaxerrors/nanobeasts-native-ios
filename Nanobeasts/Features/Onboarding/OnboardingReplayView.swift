@@ -9,9 +9,9 @@ struct TutorialPaywallJourney {
         var id: Self { self }
         var detail: String {
             switch self {
-            case .beforeNextEvolution: "Hatch and mature your tutorial companion, choose a new egg, and hatch its stage-one creature. Its next evolution begins, then pauses before the stage-two reveal for the paywall."
-            case .afterReveal: "Meet your first creature, then see the paywall."
-            case .beforeReveal: "The video begins, then pauses before your creature appears. Subscribe to reveal it."
+            case .beforeNextEvolution: String(localized: "Hatch and mature your tutorial companion, choose a new egg, and hatch its stage-one creature. Its next evolution begins, then pauses before the stage-two reveal for the paywall.")
+            case .afterReveal: String(localized: "Meet your first creature, then see the paywall.")
+            case .beforeReveal: String(localized: "The video begins, then pauses before your creature appears. Subscribe to reveal it.")
             }
         }
     }
@@ -323,7 +323,7 @@ struct OnboardingReplayView: View {
                             Image(systemName: timing == option ? "largecircle.fill.circle" : "circle")
                                 .foregroundStyle(NanoTheme.teal).font(.title2)
                             VStack(alignment: .leading, spacing: 6) {
-                                Text(option.rawValue).font(.headline)
+                                Text(option.rawValue.localizedForDisplay).font(.headline)
                                 Text(option.detail).font(.subheadline)
                                     .foregroundStyle(NanoTheme.secondaryText)
                             }
@@ -392,8 +392,8 @@ struct OnboardingReplayView: View {
                 onPreviewPurchase: { journey.purchase(); syncProfile() },
                 onPreviewClose: closePaywall,
                 previewMilestone: journey.hasRevealed
-                    ? "YOU BROUGHT \(creature.name.uppercased()) TO LIFE"
-                    : "YOUR FIRST COMPANION IS READY TO HATCH")
+                    ? String(localized: "YOU BROUGHT \(creature.name.uppercased()) TO LIFE")
+                    : String(localized: "YOUR FIRST COMPANION IS READY TO HATCH"))
         case .complete:
             if timing == .afterReveal {
                 EvolutionLifecycleExperience(catalog: replayStore.catalog,
@@ -440,7 +440,7 @@ struct OnboardingReplayView: View {
             EvolutionLifecycleExperience(catalog: replayStore.catalog,
                 event: CreatureDiscoveryEvent(stage: creature, kind: .maturity),
                 nextEggs: replayEggs, allowsDismissal: false, onChooseEgg: chooseNextEgg,
-                previewEggSelectionDetail: "Choose your next specimen and walk to hatch a new creature. Its identity stays a mystery until it hatches.",
+                previewEggSelectionDetail: String(localized: "Choose your next specimen and walk to hatch a new creature. Its identity stays a mystery until it hatches."),
                 dismissesOnCompletion: false,
                 onCompleted: {
                     journey.finishEggArrival()
@@ -456,8 +456,8 @@ struct OnboardingReplayView: View {
                 onPreviewPurchase: { journey.purchase(); syncProfile() },
                 onPreviewClose: closePaywall,
                 previewMilestone: journey.uncountedSteps > 0
-                    ? "TODAY’S \(journey.uncountedSteps.formatted()) STEPS CAN STILL COUNT"
-                    : "\(replayFamily.stages[1].name.uppercased()) IS READY TO EVOLVE")
+                    ? String(localized: "TODAY’S \(journey.uncountedSteps.formatted()) STEPS CAN STILL COUNT")
+                    : String(localized: "\(replayFamily.stages[1].name.uppercased()) IS READY TO EVOLVE"))
         case .walking, .charging, .complete, .lockedWalking:
             Color.clear
         }

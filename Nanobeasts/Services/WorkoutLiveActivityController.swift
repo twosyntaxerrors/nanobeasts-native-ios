@@ -58,11 +58,11 @@ enum WorkoutInactivityNotifications {
     static func registerCategories() {
         let keepTracking = UNNotificationAction(
             identifier: continueActionIdentifier,
-            title: "Keep Tracking"
+            title: String(localized: "Keep Tracking")
         )
         let endWorkout = UNNotificationAction(
             identifier: endActionIdentifier,
-            title: "End Workout",
+            title: String(localized: "End Workout"),
             options: [.foreground]
         )
         let category = UNNotificationCategory(
@@ -112,8 +112,8 @@ enum WorkoutInactivityNotifications {
         center.removeDeliveredNotifications(withIdentifiers: [identifier])
 
         let content = UNMutableNotificationContent()
-        content.title = "Are you still \(activityPrompt)?"
-        content.body = "No movement detected recently. Keep tracking or end this workout."
+        content.title = String(localized: "Are you still \(activityPrompt)?")
+        content.body = String(localized: "No movement detected recently. Keep tracking or end this workout.")
         content.sound = .default
         content.categoryIdentifier = categoryIdentifier
         content.userInfo = [
@@ -307,13 +307,13 @@ final class WorkoutLiveActivityController: ObservableObject {
         guard activity == nil, resolvedActivity == nil, let attributes = pendingAttributes,
               let state = latestState, !state.isComplete else { return }
         guard isAvailable else {
-            startFailure = "Live Activities are disabled for Nanobeasts in iPhone Settings."
+            startFailure = String(localized: "Live Activities are disabled for Nanobeasts in iPhone Settings.")
             return
         }
         // Watch mirroring grants background execution, not permission to start
         // an Activity. Retain this request for the next foreground activation.
         guard UIApplication.shared.applicationState == .active else {
-            startFailure = "Open Nanobeasts on your iPhone to show this workout on the Lock Screen."
+            startFailure = String(localized: "Open Nanobeasts on your iPhone to show this workout on the Lock Screen.")
             return
         }
 
@@ -329,7 +329,7 @@ final class WorkoutLiveActivityController: ObservableObject {
             self.activity = activity
             startFailure = nil
         } catch {
-            startFailure = "Could not show the Lock Screen workout: \(error.localizedDescription)"
+            startFailure = String(localized: "Could not show the Lock Screen workout: \(error.localizedDescription)")
             logger.error("Unable to start workout Live Activity: \(error.localizedDescription, privacy: .public)")
         }
     }

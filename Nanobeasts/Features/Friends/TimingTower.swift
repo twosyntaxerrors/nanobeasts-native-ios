@@ -73,7 +73,7 @@ struct RaceHeader: View {
         let minutes = max(Int(end.timeIntervalSince(now) / 60), 0)
         let days = minutes / 1440
         let hours = (minutes % 1440) / 60
-        return days > 0 ? "\(days)D \(hours)H" : "\(hours)H \(minutes % 60)M"
+        return days > 0 ? String(localized: "\(days)D \(hours)H") : String(localized: "\(hours)H \(minutes % 60)M")
     }
 }
 
@@ -187,7 +187,7 @@ struct TimingTower: View {
                             .accessibilityLabel("Best day")
                     }
                 }
-                Text(stage?.name ?? "No creature yet")
+                Text(stage?.name ?? String(localized: "No creature yet"))
                     .font(.system(size: 11))
                     .foregroundStyle(NanoTheme.secondaryText)
                     .lineLimit(1)
@@ -274,10 +274,10 @@ struct TimingTower: View {
     }
 
     private func accessibilityText(_ entry: LeaderboardEntry, position: Int, steps: Int, gap: Int) -> String {
-        let name = entry.isMe ? "You" : entry.displayName
-        guard steps > 0 else { return "\(name), no steps yet" }
-        let gapText = position == 1 ? "leader" : "\(gap.formatted()) behind the leader"
-        return "Position \(position), \(name), \(steps.formatted()) steps, \(gapText)"
+        let name = entry.isMe ? String(localized: "You") : entry.displayName
+        guard steps > 0 else { return String(localized: "\(name), no steps yet") }
+        let gapText = position == 1 ? String(localized: "leader") : String(localized: "\(gap.formatted()) behind the leader")
+        return String(localized: "Position \(position), \(name), \(steps.formatted()) steps, \(gapText)")
     }
 }
 
@@ -296,7 +296,7 @@ struct BestDayCard: View {
                 .padding(.vertical, 5)
                 .background(TimingTower.bestDayPurple, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
             VStack(alignment: .leading, spacing: 2) {
-                (Text(holder.isMe ? "You" : holder.displayName)
+                (Text(holder.isMe ? String(localized: "You") : holder.displayName)
                     + Text(" · ")
                     + Text(day.steps.formatted()).font(NanoFont.spaceMono(13, bold: true))
                     + Text(" on \(FriendsStore.weekdayName(day.date))"))

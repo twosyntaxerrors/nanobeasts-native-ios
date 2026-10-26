@@ -16,21 +16,21 @@ struct WatchLocationAccess {
     var notice: String? {
         switch status {
         case .denied:
-            return "Location access is off. Enable it for Nano in Watch Settings → Privacy & Security → Location Services. Your GPS routes choice is still saved."
+            return String(localized: "Location access is off. Enable it for Nano in Watch Settings → Privacy & Security → Location Services. Your GPS routes choice is still saved.")
         case .restricted:
-            return "Location access is restricted by this device. Your GPS routes choice is still saved."
+            return String(localized: "Location access is restricted by this device. Your GPS routes choice is still saved.")
         case .notDetermined:
-            return "Choose Allow While Using App when asked to keep location access for future walks."
+            return String(localized: "Choose Allow While Using App when asked to keep location access for future walks.")
         case .authorizedAlways, .authorizedWhenInUse:
             return accuracy == .fullAccuracy ? nil
-                : "Precise Location is off. Enable it for Nano in Location Services to record an accurate route."
+                : String(localized: "Precise Location is off. Enable it for Nano in Location Services to record an accurate route.")
         @unknown default:
-            return "Location status is unavailable. Your workout can continue without a route."
+            return String(localized: "Location status is unavailable. Your workout can continue without a route.")
         }
     }
 
     var settingsDescription: String {
-        if canRecordRoute { return "Location is enabled. Routes start automatically with outdoor workouts." }
-        return notice ?? "Location is unavailable."
+        if canRecordRoute { return String(localized: "Location is enabled. Routes start automatically with outdoor workouts.") }
+        return notice ?? String(localized: "Location is unavailable.")
     }
 }

@@ -182,7 +182,7 @@ final class WorkoutLocationTracker: NSObject, ObservableObject {
             requestPreciseLocationIfNeeded()
             manager.requestLocation()
         case .denied, .restricted:
-            locationError = "Location access is off. Enable it in iPhone Settings to center the workout map."
+            locationError = String(localized: "Location access is off. Enable it in iPhone Settings to center the workout map.")
         @unknown default:
             break
         }
@@ -508,7 +508,7 @@ final class WorkoutLocationTracker: NSObject, ObservableObject {
     private func beginUpdates() {
         guard !workoutIsPaused else { return }
         guard CLLocationManager.locationServicesEnabled() else {
-            locationError = "Location Services are unavailable."
+            locationError = String(localized: "Location Services are unavailable.")
             return
         }
         requestPreciseLocationIfNeeded()
@@ -536,7 +536,7 @@ final class WorkoutLocationTracker: NSObject, ObservableObject {
                                 "serviceSessionRequired": diagnostic.serviceSessionRequired
                             ], forKey: "nanobeasts.workout.background-location-diagnostic")
                             if blocked {
-                                self.locationError = "Route recording is interrupted. Open Nanobeasts and check Location access."
+                                self.locationError = String(localized: "Route recording is interrupted. Open Nanobeasts and check Location access.")
                             }
                         }
                     } catch { /* A cancelled session is expected at pause/finish. */ }
@@ -577,7 +577,7 @@ extension WorkoutLocationTracker: CLLocationManagerDelegate {
             } else if isPreparingForWorkout, isAuthorized {
                 prepareForWorkout()
             } else if isDenied {
-                locationError = "Location access is off. Enable it in iPhone Settings to record your route."
+                locationError = String(localized: "Location access is off. Enable it in iPhone Settings to record your route.")
             }
         }
     }

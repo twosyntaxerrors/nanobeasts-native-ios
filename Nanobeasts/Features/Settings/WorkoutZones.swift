@@ -249,9 +249,9 @@ enum WorkoutZoneNames {
             found = try? await CLGeocoder().reverseGeocodeLocation(
                 CLLocation(latitude: center.latitude, longitude: center.longitude)).first
         }
-        guard let mark = found else { return ("This zone", "") }
+        guard let mark = found else { return (String(localized: "This zone"), "") }
         let area = mark.subLocality ?? mark.locality ?? ""
-        let name = mark.thoroughfare ?? (area.isEmpty ? "This zone" : area)
+        let name = mark.thoroughfare ?? (area.isEmpty ? String(localized: "This zone") : area)
         let result = (name, name == area ? "" : area)
         cache[zone] = result
         return result
@@ -698,11 +698,11 @@ private struct WorkoutZoneCard: View {
             }
             .padding(.top, 4)
             HStack(spacing: 0) {
-                stat(completion.walkedTiles.count.formatted(), "TILES PAINTED")
+                stat(completion.walkedTiles.count.formatted(), String(localized: "TILES PAINTED"))
                 divider
-                stat("#\(completion.ordinal)", "ZONE")
+                stat("#\(completion.ordinal)", String(localized: "ZONE"))
                 divider
-                stat(completion.completedAt.formatted(.dateTime.month(.abbreviated).day()).uppercased(), "MASTERED")
+                stat(completion.completedAt.formatted(.dateTime.month(.abbreviated).day()).uppercased(), String(localized: "MASTERED"))
             }
             .padding(.vertical, 12)
             .background(RoundedRectangle(cornerRadius: 14).fill(.white.opacity(0.05)))

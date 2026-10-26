@@ -55,8 +55,8 @@ struct WatchMilestonePolicy {
         let newStepMark = max(0, steps) / 1_000
         if newStepMark > stepMark {
             stepMark = newStepMark
-            events.append(.init(id: "steps-\(stepMark)", title: "\((stepMark * 1_000).formatted()) steps!",
-                                detail: "Keep going!", symbol: "shoeprints.fill"))
+            events.append(.init(id: "steps-\(stepMark)", title: String(localized: "\((stepMark * 1_000).formatted()) steps!"),
+                                detail: String(localized: "Keep going!"), symbol: "shoeprints.fill"))
         }
         let newMileMark = Int(miles.rounded(.down))
         if newMileMark > mileMark {
@@ -71,8 +71,8 @@ struct WatchMilestonePolicy {
                 lastMileElapsed = crossing
             }
             mileMark = newMileMark
-            events.append(.init(id: "mile-\(mileMark)", title: "Mile \(mileMark)!",
-                                detail: "Split \(WorkoutMetricsFormat.time(latestSplit)) /mi", symbol: "flag.checkered"))
+            events.append(.init(id: "mile-\(mileMark)", title: String(localized: "Mile \(mileMark)!"),
+                                detail: String(localized: "Split \(WorkoutMetricsFormat.time(latestSplit)) /mi"), symbol: "flag.checkered"))
         }
         if miles >= previousMiles {
             previousMiles = miles

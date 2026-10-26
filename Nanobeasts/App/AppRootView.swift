@@ -867,33 +867,33 @@ struct AppTourOverlay: View {
     }
 
     private let pages: [Page] = [
-        .init(tab: .lab, targets: [.ring], label: "YOUR NANOBEAST",
-              title: "Your steps help it grow.",
-              copy: "This ring fills as you walk toward your Nanobeast’s next hatch or evolution."),
-        .init(tab: .lab, targets: [.expBadge], label: "EXP & NEXT MILESTONE",
-              title: "See how close you are.",
-              copy: "This badge alternates between EXP and steps remaining. Try tapping the highlighted badge to switch it."),
-        .init(tab: .lab, targets: [.streak, .week], label: "GOALS & STREAKS",
-              title: "Build your daily streak.",
-              copy: "Reach today’s step goal to earn a checkmark in this week’s circles and keep your streak going."),
-        .init(tab: .lab, targets: [.todaySteps, .metrics], label: "TODAY’S MOVEMENT",
-              title: "Your day, at a glance.",
-              copy: "Your steps and daily goal are here, with distance, calories, and active time just below."),
-        .init(tab: .lab, targets: [.workout], label: "WORKOUT TRACKER",
-              title: "Take your Nanobeast outside.",
-              copy: "Use this walking button to start a workout. Your steps power growth while outdoor sessions uncover your map."),
-        .init(tab: .stats, targets: [.stats], label: "ACTIVITY LOG",
-              title: "Every day you walked, at a glance.",
-              copy: "Days you hit your goal light up, with your current and best streak above. Tap any day for its field report. Trends, your walking rhythm, and personal records are just below."),
-        .init(tab: .stats, targets: [.badges], label: "ACHIEVEMENTS",
-              title: "Find your next badge.",
-              copy: "Earn badges for walking milestones, streaks, and discoveries. Tap View All to see every badge and how to earn it. Your monthly recap appears at the end of each month."),
-        .init(tab: .dex, targets: [.dex], label: "FIELD DEX",
-              title: "Collect every Nanobeast.",
-              copy: "Discovered creatures appear in color, and the next form you can unlock shows as a silhouette. Tap any entry for its profile, or switch to Families to see each creature’s evolutions."),
-        .init(tab: .settings, targets: [.settingsGoal], label: "YOUR DAILY GOAL",
-              title: "Choose a goal that fits you.",
-              copy: "Set your daily step goal here. Changes start tomorrow. Appearance, notifications, Apple Health, and units are just below.")
+        .init(tab: .lab, targets: [.ring], label: String(localized: "YOUR NANOBEAST"),
+              title: String(localized: "Your steps help it grow."),
+              copy: String(localized: "This ring fills as you walk toward your Nanobeast’s next hatch or evolution.")),
+        .init(tab: .lab, targets: [.expBadge], label: String(localized: "EXP & NEXT MILESTONE"),
+              title: String(localized: "See how close you are."),
+              copy: String(localized: "This badge alternates between EXP and steps remaining. Try tapping the highlighted badge to switch it.")),
+        .init(tab: .lab, targets: [.streak, .week], label: String(localized: "GOALS & STREAKS"),
+              title: String(localized: "Build your daily streak."),
+              copy: String(localized: "Reach today’s step goal to earn a checkmark in this week’s circles and keep your streak going.")),
+        .init(tab: .lab, targets: [.todaySteps, .metrics], label: String(localized: "TODAY’S MOVEMENT"),
+              title: String(localized: "Your day, at a glance."),
+              copy: String(localized: "Your steps and daily goal are here, with distance, calories, and active time just below.")),
+        .init(tab: .lab, targets: [.workout], label: String(localized: "WORKOUT TRACKER"),
+              title: String(localized: "Take your Nanobeast outside."),
+              copy: String(localized: "Use this walking button to start a workout. Your steps power growth while outdoor sessions uncover your map.")),
+        .init(tab: .stats, targets: [.stats], label: String(localized: "ACTIVITY LOG"),
+              title: String(localized: "Every day you walked, at a glance."),
+              copy: String(localized: "Days you hit your goal light up, with your current and best streak above. Tap any day for its field report. Trends, your walking rhythm, and personal records are just below.")),
+        .init(tab: .stats, targets: [.badges], label: String(localized: "ACHIEVEMENTS"),
+              title: String(localized: "Find your next badge."),
+              copy: String(localized: "Earn badges for walking milestones, streaks, and discoveries. Tap View All to see every badge and how to earn it. Your monthly recap appears at the end of each month.")),
+        .init(tab: .dex, targets: [.dex], label: String(localized: "FIELD DEX"),
+              title: String(localized: "Collect every Nanobeast."),
+              copy: String(localized: "Discovered creatures appear in color, and the next form you can unlock shows as a silhouette. Tap any entry for its profile, or switch to Families to see each creature’s evolutions.")),
+        .init(tab: .settings, targets: [.settingsGoal], label: String(localized: "YOUR DAILY GOAL"),
+              title: String(localized: "Choose a goal that fits you."),
+              copy: String(localized: "Set your daily step goal here. Changes start tomorrow. Appearance, notifications, Apple Health, and units are just below."))
     ]
 
     var body: some View {
@@ -1340,17 +1340,17 @@ struct NanobeastsTabBar: View {
                 .padding(.top, 12)
 
             HStack(spacing: 0) {
-                tabButton(.lab, title: "Home", imageName: homeIconName)
-                tabButton(.stats, title: "Stats", systemImage: "chart.bar.fill")
+                tabButton(.lab, title: String(localized: "Home"), imageName: homeIconName)
+                tabButton(.stats, title: String(localized: "Stats"), systemImage: "chart.bar.fill")
                     .appTourTarget(.statsTab)
 
                 Color.clear
                     .frame(width: 64, height: railHeight)
                     .accessibilityHidden(true)
 
-                tabButton(.dex, title: "Dex", systemImage: "square.grid.2x2.fill")
+                tabButton(.dex, title: String(localized: "Dex"), systemImage: "square.grid.2x2.fill")
                     .appTourTarget(.dexTab)
-                tabButton(.settings, title: "Settings", systemImage: "gearshape.fill")
+                tabButton(.settings, title: String(localized: "Settings"), systemImage: "gearshape.fill")
                     .appTourTarget(.settingsTab)
             }
             .frame(height: railHeight)

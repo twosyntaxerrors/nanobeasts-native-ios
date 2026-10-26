@@ -16,19 +16,19 @@ enum WalkingMotivation: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .habit: "Build a daily walking habit"
-        case .weight: "Lose weight"
-        case .fitness: "Lose body fat, keep muscle"
-        case .collection: "Collect Nanobeasts"
+        case .habit: String(localized: "Build a daily walking habit")
+        case .weight: String(localized: "Lose weight")
+        case .fitness: String(localized: "Lose body fat, keep muscle")
+        case .collection: String(localized: "Collect Nanobeasts")
         }
     }
 
     var detail: String {
         switch self {
-        case .habit: "Make movement part of my everyday routine"
-        case .weight: "Support my weight-loss goal with more movement"
-        case .fitness: "Add walking alongside my strength training"
-        case .collection: "Turn every walk into an adventure of new creatures"
+        case .habit: String(localized: "Make movement part of my everyday routine")
+        case .weight: String(localized: "Support my weight-loss goal with more movement")
+        case .fitness: String(localized: "Add walking alongside my strength training")
+        case .collection: String(localized: "Turn every walk into an adventure of new creatures")
         }
     }
 
@@ -135,22 +135,22 @@ enum WalkingRoutine: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .starting: "I’m mostly sitting"
-        case .occasional: "I take occasional walks"
-        case .regular: "I walk regularly"
-        case .daily: "Walking is a daily habit"
-        case .longWalks: "I take long walks most days"
-        case .alwaysMoving: "I’m on my feet all day"
+        case .starting: String(localized: "I’m mostly sitting")
+        case .occasional: String(localized: "I take occasional walks")
+        case .regular: String(localized: "I walk regularly")
+        case .daily: String(localized: "Walking is a daily habit")
+        case .longWalks: String(localized: "I take long walks most days")
+        case .alwaysMoving: String(localized: "I’m on my feet all day")
         }
     }
-    var detail: String { "\(rawValue) steps a day" }
+    var detail: String { String(localized: "\(rawValue) steps a day") }
     var activity: String {
         switch self {
-        case .starting: "Sedentary"
-        case .occasional: "Lightly Active"
-        case .regular: "Moderately Active"
-        case .daily: "Very Active"
-        case .longWalks, .alwaysMoving: "Everyday Walker"
+        case .starting: String(localized: "Sedentary")
+        case .occasional: String(localized: "Lightly Active")
+        case .regular: String(localized: "Moderately Active")
+        case .daily: String(localized: "Very Active")
+        case .longWalks, .alwaysMoving: String(localized: "Everyday Walker")
         }
     }
 }
@@ -163,7 +163,7 @@ struct WalkingEvolutionChallenge {
     var daysPerEvolution: Int { max(2, Int(ceil(Double(max(1, averageStepsPerEvolution)) / Double(max(1, dailyTarget))))) }
     var evolutionsIn30Days: Int { WalkingPlanComparison.days / daysPerEvolution }
     var cadence: String {
-        daysPerEvolution == 2 ? "Aim for an evolution every other day" : "Aim for an evolution every \(daysPerEvolution) days"
+        daysPerEvolution == 2 ? String(localized: "Aim for an evolution every other day") : String(localized: "Aim for an evolution every \(daysPerEvolution) days")
     }
 }
 
@@ -387,30 +387,30 @@ enum ChatStep: Int, CaseIterable, Codable {
 
     var chapter: String {
         switch self {
-        case .welcome: "MEET NANOBEASTS"
-        case .specimen, .evolution, .research: "PROFESSOR NANO’S RESEARCH"
-        case .goal, .focus, .blocker, .activity, .steps: "YOUR WALKING LIFE"
-        case .name, .plan: "MADE FOR YOU"
-        case .health, .location, .reminders: "READY FOR YOUR FIRST WALK"
+        case .welcome: String(localized: "MEET NANOBEASTS")
+        case .specimen, .evolution, .research: String(localized: "PROFESSOR NANO’S RESEARCH")
+        case .goal, .focus, .blocker, .activity, .steps: String(localized: "YOUR WALKING LIFE")
+        case .name, .plan: String(localized: "MADE FOR YOU")
+        case .health, .location, .reminders: String(localized: "READY FOR YOUR FIRST WALK")
         }
     }
 
     var title: String {
         switch self {
-        case .welcome: "WELCOME"
-        case .name: "NAME"
-        case .goal: "GOAL"
-        case .focus: "YOUR MAIN GOAL"
-        case .blocker: "BLOCKER"
-        case .activity: "ACTIVITY"
-        case .steps: "STEPS"
-        case .health: "HEALTH"
-        case .reminders: "REMINDERS"
-        case .plan: "PLAN"
+        case .welcome: String(localized: "WELCOME")
+        case .name: String(localized: "NAME")
+        case .goal: String(localized: "GOAL")
+        case .focus: String(localized: "YOUR MAIN GOAL")
+        case .blocker: String(localized: "BLOCKER")
+        case .activity: String(localized: "ACTIVITY")
+        case .steps: String(localized: "STEPS")
+        case .health: String(localized: "HEALTH")
+        case .reminders: String(localized: "REMINDERS")
+        case .plan: String(localized: "PLAN")
         case .specimen: "NANOBEASTS"
-        case .evolution: "EVOLUTION"
-        case .research: "FIELD RESEARCH"
-        case .location: "OUTDOOR WORKOUTS"
+        case .evolution: String(localized: "EVOLUTION")
+        case .research: String(localized: "FIELD RESEARCH")
+        case .location: String(localized: "OUTDOOR WORKOUTS")
         }
     }
 
@@ -549,13 +549,13 @@ enum OnboardingReminderPolicy {
         let clean = String(name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(30))
         let greeting = clean.isEmpty || clean == "Researcher" ? "" : "\(clean), "
         return [
-            ("\(greeting)your adventure is waiting", planReady
-                ? "Your evolution plan is saved. Come back and take the next step."
-                : "Pick up where you left off and find your starting step target."),
-            ("\(greeting)give your next walk a little purpose", "Hatch an egg, grow a Nanobeast, and see what your everyday steps can become."),
-            ("\(greeting)meet your next walking companion", "Your first egg is waiting in Nanobeasts. Finish setting up to begin your collection."),
-            ("\(greeting)take the scenic route", "Track your walks and reveal the map as you go. Your saved setup is ready when you are."),
-            ("\(greeting)your field journey is still here", "Return to your saved setup whenever you’re ready. This is your last setup reminder.")
+            (String(localized: "\(greeting)your adventure is waiting"), planReady
+                ? String(localized: "Your evolution plan is saved. Come back and take the next step.")
+                : String(localized: "Pick up where you left off and find your starting step target.")),
+            (String(localized: "\(greeting)give your next walk a little purpose"), String(localized: "Hatch an egg, grow a Nanobeast, and see what your everyday steps can become.")),
+            (String(localized: "\(greeting)meet your next walking companion"), String(localized: "Your first egg is waiting in Nanobeasts. Finish setting up to begin your collection.")),
+            (String(localized: "\(greeting)take the scenic route"), String(localized: "Track your walks and reveal the map as you go. Your saved setup is ready when you are.")),
+            (String(localized: "\(greeting)your field journey is still here"), String(localized: "Return to your saved setup whenever you’re ready. This is your last setup reminder."))
         ]
     }
 }

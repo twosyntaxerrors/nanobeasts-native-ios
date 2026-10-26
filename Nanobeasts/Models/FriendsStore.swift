@@ -88,9 +88,9 @@ final class FriendsStore {
 
     /// "Sep 27 – Oct 3" for the week that just ended.
     var lastWeekLabel: String {
-        guard let board else { return "Last week" }
+        guard let board else { return String(localized: "Last week") }
         return Self.rangeLabel(from: Self.addDays(board.weekStart, -7), to: Self.addDays(board.weekStart, -1))
-            ?? "Last week"
+            ?? String(localized: "Last week")
     }
 
     // MARK: - Race details
@@ -205,7 +205,7 @@ final class FriendsStore {
         switch result {
         case let .failure(error):
             if (error as? ASAuthorizationError)?.code != .canceled {
-                errorMessage = "Sign in with Apple didn't go through. Try again."
+                errorMessage = String(localized: "Sign in with Apple didn't go through. Try again.")
             }
         case let .success(authorization):
             guard
@@ -213,7 +213,7 @@ final class FriendsStore {
                 let identityToken = credential.identityToken.flatMap({ String(data: $0, encoding: .utf8) }),
                 let nonce = currentNonce
             else {
-                errorMessage = "Sign in with Apple didn't go through. Try again."
+                errorMessage = String(localized: "Sign in with Apple didn't go through. Try again.")
                 return
             }
             await perform {

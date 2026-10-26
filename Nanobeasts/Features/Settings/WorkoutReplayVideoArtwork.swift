@@ -31,7 +31,7 @@ private struct WorkoutReplayVideoChrome: View {
         ZStack(alignment: .topLeading) {
             VStack(alignment: .leading, spacing: 14) {
                 Text("NANOBEASTS").font(NanoFont.aldrich(30)).tracking(4).foregroundStyle(NanoTheme.teal)
-                Text(payload.workoutName).font(NanoFont.aldrich(54)).foregroundStyle(.white)
+                Text(payload.workoutName.localizedForDisplay).font(NanoFont.aldrich(54)).foregroundStyle(.white)
                     .lineLimit(1).minimumScaleFactor(0.65)
             }
             .frame(width: 960, alignment: .leading).offset(x: 60, y: 75)
@@ -90,13 +90,13 @@ private struct ReplayShareMetrics: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 25) {
             HStack(alignment: .top, spacing: 24) {
-                metric("STEPS", payload.steps.formatted())
-                metric("DISTANCE", Self.distance(payload.distanceMiles, unit: unit))
-                metric("ACTIVE TIME", WorkoutMetricsFormat.time(TimeInterval(payload.elapsedSeconds)))
+                metric(String(localized: "STEPS"), payload.steps.formatted())
+                metric(String(localized: "DISTANCE"), Self.distance(payload.distanceMiles, unit: unit))
+                metric(String(localized: "ACTIVE TIME"), WorkoutMetricsFormat.time(TimeInterval(payload.elapsedSeconds)))
             }
             HStack(alignment: .top, spacing: 24) {
-                metric("AVG PACE", Self.pace(payload, unit: unit))
-                metric("ENERGY", "\(Int(payload.calories)) kcal")
+                metric(String(localized: "AVG PACE"), Self.pace(payload, unit: unit))
+                metric(String(localized: "ENERGY"), String(localized: "\(Int(payload.calories)) kcal"))
                 Color.clear.frame(maxWidth: .infinity, maxHeight: 1)
             }
         }

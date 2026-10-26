@@ -25,7 +25,7 @@ final class WatchDailyActivityStore: ObservableObject {
             }
         }
         guard HKHealthStore.isHealthDataAvailable() else {
-            notice = "Apple Health is unavailable. You can still choose a workout below."
+            notice = String(localized: "Apple Health is unavailable. You can still choose a workout below.")
             return
         }
         let types = [HKQuantityType(.stepCount), HKQuantityType(.distanceWalkingRunning),
@@ -61,7 +61,7 @@ final class WatchDailyActivityStore: ObservableObject {
         } catch is CancellationError {
             // Leaving Home stops its queries; the workout recorder has its own lifecycle.
         } catch {
-            if generation == token { notice = "Couldn't load today's activity. Reopen Nano to retry." }
+            if generation == token { notice = String(localized: "Couldn't load today's activity. Reopen Nano to retry.") }
         }
     }
 
@@ -91,10 +91,10 @@ final class WatchDailyActivityStore: ObservableObject {
                 weeklySteps: totals.4, hourlySteps: totals.5)
             // HealthKit does not disclose denied read permissions. Missing samples remain unknown.
             notice = totals.0 == nil && totals.1 == nil && totals.2 == nil
-                ? "No activity available yet. Check Nano's access to Steps, Walking + Running Distance, and Active Energy in Health."
+                ? String(localized: "No activity available yet. Check Nano's access to Steps, Walking + Running Distance, and Active Energy in Health.")
                 : nil
         } catch {
-            if generation == token { notice = "Couldn't refresh today's activity. Reopen Nano to retry." }
+            if generation == token { notice = String(localized: "Couldn't refresh today's activity. Reopen Nano to retry.") }
         }
     }
 

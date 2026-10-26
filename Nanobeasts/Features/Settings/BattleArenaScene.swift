@@ -12,7 +12,7 @@ struct BattlePreviewTelemetry: Equatable {
     var phase: BattlePreviewPhase = .ready
     var secondsRemaining = 40
     var combatantsRemaining = 4
-    var event = "Arena initialized. Choose your contender."
+    var event = String(localized: "Arena initialized. Choose your contender.")
     var winner: String?
     var winnerID: String?
 }
@@ -34,9 +34,9 @@ struct BattleFighterDefinition: Identifiable {
         BattleFighterDefinition(
             id: "ampaw",
             name: "Ampaw",
-            className: "Arc",
+            className: String(localized: "Arc"),
             assetName: "AmpawBattleSprite",
-            moveName: "Arc Punch",
+            moveName: String(localized: "Arc Punch"),
             maxHealth: 174,
             attackPower: 25,
             movementSpeed: 76,
@@ -47,9 +47,9 @@ struct BattleFighterDefinition: Identifiable {
         BattleFighterDefinition(
             id: "aquablossom",
             name: "Aquablossom",
-            className: "Bloom",
+            className: String(localized: "Bloom"),
             assetName: "AquablossomBattleSprite",
-            moveName: "Lotus Wave",
+            moveName: String(localized: "Lotus Wave"),
             maxHealth: 188,
             attackPower: 19,
             movementSpeed: 67,
@@ -60,9 +60,9 @@ struct BattleFighterDefinition: Identifiable {
         BattleFighterDefinition(
             id: "flarva",
             name: "Flarva",
-            className: "Ember",
+            className: String(localized: "Ember"),
             assetName: "FlarvaBattleSprite",
-            moveName: "Ember Rush",
+            moveName: String(localized: "Ember Rush"),
             maxHealth: 156,
             attackPower: 23,
             movementSpeed: 82,
@@ -73,9 +73,9 @@ struct BattleFighterDefinition: Identifiable {
         BattleFighterDefinition(
             id: "sproutomb",
             name: "Sproutomb",
-            className: "Spore",
+            className: String(localized: "Spore"),
             assetName: "SproutombBattleSprite",
-            moveName: "Wither Pop",
+            moveName: String(localized: "Wither Pop"),
             maxHealth: 206,
             attackPower: 18,
             movementSpeed: 58,
@@ -100,7 +100,7 @@ final class BattleArenaScene: SKScene {
     private var lastUpdateTime: TimeInterval = 0
     private var accumulator: TimeInterval = 0
     private var lastPublishedSecond = -1
-    private var lastEvent = "Arena initialized. Choose your contender."
+    private var lastEvent = String(localized: "Arena initialized. Choose your contender.")
     private var winner: String?
     private var winnerID: String?
     private var enteredSuddenDeath = false
@@ -139,8 +139,8 @@ final class BattleArenaScene: SKScene {
         lastPublishedSecond = -1
         let featuredName = lineup.first(where: { $0.id == featuredFighterID })?.name
             ?? lineup.first?.name
-            ?? "Contender"
-        lastEvent = "Four-way free-for-all ready. Your pick: \(featuredName)."
+            ?? String(localized: "Contender")
+        lastEvent = String(localized: "Four-way free-for-all ready. Your pick: \(featuredName).")
         winner = nil
         winnerID = nil
         enteredSuddenDeath = false
@@ -155,8 +155,8 @@ final class BattleArenaScene: SKScene {
         speed = playbackRate
         guard phase == .running || phase == .paused else { return }
         lastEvent = playbackRate == 2
-            ? "2× SPEED — arena clock accelerated."
-            : "1× SPEED — standard arena clock."
+            ? String(localized: "2× SPEED — arena clock accelerated.")
+            : String(localized: "1× SPEED — standard arena clock.")
         publishTelemetry(force: true)
     }
 
@@ -164,14 +164,14 @@ final class BattleArenaScene: SKScene {
         guard phase == .ready else { return }
         phase = .running
         lastUpdateTime = 0
-        lastEvent = "BATTLE START — autonomous targeting online."
+        lastEvent = String(localized: "BATTLE START — autonomous targeting online.")
         publishTelemetry(force: true)
     }
 
     func pauseBattle() {
         guard phase == .running else { return }
         phase = .paused
-        lastEvent = "Simulation paused."
+        lastEvent = String(localized: "Simulation paused.")
         publishTelemetry(force: true)
         isPaused = true
     }
@@ -181,7 +181,7 @@ final class BattleArenaScene: SKScene {
         isPaused = false
         phase = .running
         lastUpdateTime = 0
-        lastEvent = "Simulation resumed."
+        lastEvent = String(localized: "Simulation resumed.")
         publishTelemetry(force: true)
     }
 
@@ -207,7 +207,7 @@ final class BattleArenaScene: SKScene {
 
         if elapsed >= suddenDeathTime, !enteredSuddenDeath {
             enteredSuddenDeath = true
-            lastEvent = "OVERCHARGE FIELD — all damage amplified."
+            lastEvent = String(localized: "OVERCHARGE FIELD — all damage amplified.")
             flashArena(color: UIColor(red: 0.98, green: 0.81, blue: 0.20, alpha: 1))
             publishTelemetry(force: true)
         }
@@ -315,12 +315,12 @@ final class BattleArenaScene: SKScene {
 
         let damageValue = Int(damage.rounded())
         lastEvent = isCritical
-            ? "CRITICAL \(attacker.moveName)! \(target.name) -\(damageValue)"
-            : "\(attacker.name) used \(attacker.moveName). \(target.name) -\(damageValue)"
+            ? String(localized: "CRITICAL \(attacker.moveName)! \(target.name) -\(damageValue)")
+            : String(localized: "\(attacker.name) used \(attacker.moveName). \(target.name) -\(damageValue)")
 
         if !target.isAlive {
             eliminate(target)
-            lastEvent = "\(target.name) was knocked out by \(attacker.name)."
+            lastEvent = String(localized: "\(target.name) was knocked out by \(attacker.name).")
         }
 
         publishTelemetry(force: true)
@@ -376,7 +376,7 @@ final class BattleArenaScene: SKScene {
         target.flash(color: attackColor)
 
         let damageLabel = SKLabelNode(fontNamed: "Menlo-Bold")
-        damageLabel.text = critical ? "CRIT!" : "HIT"
+        damageLabel.text = critical ? String(localized: "CRIT!") : "HIT"
         damageLabel.fontSize = critical ? 15 : 11
         damageLabel.fontColor = critical ? .white : attackColor
         damageLabel.position = destination + CGPoint(x: 0, y: 48)
@@ -456,10 +456,10 @@ final class BattleArenaScene: SKScene {
         winnerID = survivor?.id
         if let survivor {
             lastEvent = survivor.isPlayer
-                ? "\(survivor.name.uppercased()) WINS — your pick survived."
-                : "\(survivor.name) wins the simulation."
+                ? String(localized: "\(survivor.name.uppercased()) WINS — your pick survived.")
+                : String(localized: "\(survivor.name) wins the simulation.")
         } else {
-            lastEvent = "DRAW — no combatants remain."
+            lastEvent = String(localized: "DRAW — no combatants remain.")
         }
         publishTelemetry(force: true)
     }

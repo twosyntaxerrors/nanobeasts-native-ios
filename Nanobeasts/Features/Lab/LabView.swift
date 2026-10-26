@@ -339,9 +339,9 @@ struct LabView: View {
     private var greeting: String {
         let hour = Calendar.autoupdatingCurrent.component(.hour, from: Date())
         switch hour {
-        case 5..<12: return "Good morning"
-        case 12..<17: return "Good afternoon"
-        default: return "Good evening"
+        case 5..<12: return String(localized: "Good morning")
+        case 12..<17: return String(localized: "Good afternoon")
+        default: return String(localized: "Good evening")
         }
     }
 
@@ -413,7 +413,7 @@ struct LabView: View {
         }
         UIAccessibility.post(
             notification: .announcement,
-            argument: "Daily step goal complete. \(store.dailyGoal.formatted()) steps."
+            argument: String(localized: "Daily step goal complete. \(store.dailyGoal.formatted()) steps.")
         )
         Task { @MainActor in
             try? await Task.sleep(for: .seconds(2))
@@ -566,7 +566,7 @@ struct LabHeader: View {
                             .monospacedDigit()
                             .foregroundStyle(NanoTheme.text)
 
-                        Text(streak == 1 ? "DAY" : "DAYS")
+                        Text(streak == 1 ? String(localized: "DAY") : String(localized: "DAYS"))
                             .font(NanoFont.aldrich(8))
                             .tracking(0.8)
                             .foregroundStyle(NanoTheme.secondaryText)
@@ -587,7 +587,7 @@ struct LabHeader: View {
             .buttonStyle(StreakReadoutButtonStyle())
             .appTourTarget(.streak)
             .accessibilityLabel(
-                "\(streak) \(streak == 1 ? "day" : "days") streak. Show weekly streak details."
+                "\(streak) days streak. Show weekly streak details."
             )
         }
         .onAppear {
@@ -599,7 +599,7 @@ struct LabHeader: View {
     }
 
     private var researcherName: some View {
-        Text(playerName.isEmpty ? "RESEARCHER" : playerName.uppercased())
+        Text(playerName.isEmpty ? String(localized: "RESEARCHER") : playerName.localizedForDisplay.uppercased())
             .font(.system(size: 25, weight: .bold))
             .tracking(2.2)
             .lineLimit(1)
@@ -617,9 +617,9 @@ enum FriendsReadout: Equatable {
 
     var accessibilityLabel: String {
         switch self {
-        case .race: "Walk with friends. Open the leaderboard."
-        case .invite: "Invite friends to your leaderboard."
-        case let .rank(rank): "Ranked number \(rank) this week. Open the leaderboard."
+        case .race: String(localized: "Walk with friends. Open the leaderboard.")
+        case .invite: String(localized: "Invite friends to your leaderboard.")
+        case let .rank(rank): String(localized: "Ranked number \(rank) this week. Open the leaderboard.")
         }
     }
 }
@@ -675,8 +675,8 @@ private struct FriendsReadoutLabel: View {
     }
 
     private var title: String {
-        if case .rank = readout { return "RANK" }
-        return "FRIENDS"
+        if case .rank = readout { return String(localized: "RANK") }
+        return String(localized: "FRIENDS")
     }
 }
 
@@ -883,7 +883,7 @@ struct CreatureResearchHero: View {
                                     : isEvolutionLocked
                                         ? "UPGRADE TO EVOLVE"
                                     : showStepsRemaining
-                                        ? "\(stepsRemaining.formatted()) TO \(nextMilestone.rawValue)"
+                                        ? "\(stepsRemaining.formatted()) TO \(nextMilestone.rawValue.localizedForDisplay)"
                                         : "\(Int(progress * 100))% EXP"
                             )
                             .font(
@@ -1060,15 +1060,15 @@ struct DailyMetricsPanel: View {
                 value: distanceUnit.value(fromKilometers: distanceKilometers)
                     .formatted(.number.precision(.fractionLength(1))),
                 unit: distanceUnit.abbreviation,
-                title: "DISTANCE",
+                title: String(localized: "DISTANCE"),
                 color: NanoTheme.teal
             )
             Divider().overlay(NanoTheme.teal.opacity(0.22)).frame(height: 62)
             MetricColumn(
                 icon: "flame.fill",
                 value: calories.formatted(),
-                unit: "KCAL",
-                title: "CALORIES",
+                unit: String(localized: "KCAL"),
+                title: String(localized: "CALORIES"),
                 color: NanoTheme.orange
             )
             Divider().overlay(NanoTheme.teal.opacity(0.22)).frame(height: 62)
@@ -1076,7 +1076,7 @@ struct DailyMetricsPanel: View {
                 icon: "timer",
                 value: activeMinutes.formatted(),
                 unit: "MIN",
-                title: "ACTIVE TIME",
+                title: String(localized: "ACTIVE TIME"),
                 color: NanoTheme.green
             )
         }
@@ -1224,7 +1224,7 @@ struct HomeRedesignPreview: View {
                     .font(.system(size: 13, weight: .regular))
                     .tracking(1.4)
                     .foregroundStyle(NanoTheme.secondaryText)
-                Text(store.playerName.isEmpty ? "RESEARCHER" : store.playerName.uppercased())
+                Text(store.playerName.isEmpty ? String(localized: "RESEARCHER") : store.playerName.localizedForDisplay.uppercased())
                     .font(.system(size: 23, weight: .bold))
                     .tracking(2)
                     .lineLimit(1)
@@ -1274,9 +1274,9 @@ struct HomeRedesignPreview: View {
 
     private var greeting: String {
         switch Calendar.autoupdatingCurrent.component(.hour, from: Date()) {
-        case 5..<12: "Good morning"
-        case 12..<17: "Good afternoon"
-        default: "Good evening"
+        case 5..<12: String(localized: "Good morning")
+        case 12..<17: String(localized: "Good afternoon")
+        default: String(localized: "Good evening")
         }
     }
 }
@@ -1329,12 +1329,12 @@ private struct HomePreviewEvolutionPlatform: View {
     private var clamped: Double { min(max(progress, 0), 1) }
 
     private var label: String {
-        if isLocked { return "EVOLUTION LOCKED" }
+        if isLocked { return String(localized: "EVOLUTION LOCKED") }
         let percent = "\(Int(clamped * 100))%"
         switch milestone {
-        case .hatch: return "HATCHING \(percent)"
-        case .evolve: return "EVOLUTION \(percent)"
-        case .mature: return "MATURITY \(percent)"
+        case .hatch: return String(localized: "HATCHING \(percent)")
+        case .evolve: return String(localized: "EVOLUTION \(percent)")
+        case .mature: return String(localized: "MATURITY \(percent)")
         }
     }
 
@@ -1496,7 +1496,7 @@ private struct HomePreviewFriendsCard: View {
 
     private var rows: [Row] {
         guard let friends, friends.isSignedIn, friends.hasFriends else {
-            return [Row(id: "me", rank: 1, name: "You", stage: myStage, steps: myWeekSteps, isMe: true),
+            return [Row(id: "me", rank: 1, name: String(localized: "You"), stage: myStage, steps: myWeekSteps, isMe: true),
                     Row(id: "add-2", rank: 2, name: nil, stage: nil, steps: nil, isMe: false),
                     Row(id: "add-3", rank: 3, name: nil, stage: nil, steps: nil, isMe: false)]
         }
@@ -1507,7 +1507,7 @@ private struct HomePreviewFriendsCard: View {
             shown = Array(ranking.prefix(2)) + [me]
         }
         var result = shown.map { index, entry in
-            Row(id: entry.id, rank: index + 1, name: entry.isMe ? "You" : entry.displayName,
+            Row(id: entry.id, rank: index + 1, name: entry.isMe ? String(localized: "You") : entry.displayName,
                 stage: catalog.stage(forImageKey: entry.avatarKey), steps: entry.week, isMe: entry.isMe)
         }
         while result.count < 3 {

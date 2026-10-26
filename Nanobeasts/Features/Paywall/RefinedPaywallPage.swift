@@ -4,8 +4,8 @@ enum PaywallDesign: String, Identifiable, CaseIterable {
     case original, refined
 
     var id: String { rawValue }
-    var title: String { self == .original ? "OG paywall" : "New paywall" }
-    var previewTitle: String { self == .original ? "OG PREVIEW" : "NEW PREVIEW" }
+    var title: String { self == .original ? String(localized: "OG paywall") : String(localized: "New paywall") }
+    var previewTitle: String { self == .original ? String(localized: "OG PREVIEW") : String(localized: "NEW PREVIEW") }
 }
 
 /// The comparison layout reuses checkout and offers from the existing screen.
@@ -33,9 +33,9 @@ struct RefinedPaywallPage<Header: View, Offers: View, Checkout: View>: View {
                     PaywallEvolutionArtwork(family: family, tint: tint)
 
                     VStack(alignment: .leading, spacing: 8) {
-                        benefit("Keep hatching and evolving")
-                        benefit("Turn daily steps into progress")
-                        benefit("Build your creature collection")
+                        benefit(String(localized: "Keep hatching and evolving"))
+                        benefit(String(localized: "Turn daily steps into progress"))
+                        benefit(String(localized: "Build your creature collection"))
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
 
@@ -80,12 +80,12 @@ private struct PaywallEvolutionArtwork: View {
     var body: some View {
         HStack(alignment: .center, spacing: 18) {
             if let first = stages.first {
-                specimen(first, label: "HATCH", size: 72)
+                specimen(first, label: String(localized: "HATCH"), size: 72)
             }
             if stages.count > 1 {
                 Image(systemName: "arrow.right").font(.title3.weight(.semibold))
                     .foregroundStyle(tint.opacity(0.75)).accessibilityHidden(true)
-                specimen(stages[1], label: "EVOLVE", size: 92)
+                specimen(stages[1], label: String(localized: "EVOLVE"), size: 92)
             }
         }
         .frame(maxWidth: .infinity).frame(height: 90)

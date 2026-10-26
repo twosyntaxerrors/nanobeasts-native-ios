@@ -25,10 +25,10 @@ enum WorkoutReplayVideoError: LocalizedError {
     case unavailableRoute, artwork, image, encoding(String)
     var errorDescription: String? {
         switch self {
-        case .unavailableRoute: "This workout has no recorded route to share."
-        case .artwork: "Your companion’s artwork isn’t available yet. Connect to the internet and try again."
-        case .image: "The video artwork couldn’t be prepared. Please try again."
-        case .encoding(let detail): "The video couldn’t be saved. \(detail)"
+        case .unavailableRoute: String(localized: "This workout has no recorded route to share.")
+        case .artwork: String(localized: "Your companion’s artwork isn’t available yet. Connect to the internet and try again.")
+        case .image: String(localized: "The video artwork couldn’t be prepared. Please try again.")
+        case .encoding(let detail): String(localized: "The video couldn’t be saved. \(detail)")
         }
     }
 }
@@ -114,7 +114,7 @@ enum WorkoutReplayVideoExporter {
             kCVPixelBufferCGImageCompatibilityKey as String: true,
             kCVPixelBufferCGBitmapContextCompatibilityKey as String: true
         ])
-        guard writer.canAdd(input) else { throw WorkoutReplayVideoError.encoding("Video encoding is unavailable.") }
+        guard writer.canAdd(input) else { throw WorkoutReplayVideoError.encoding(String(localized: "Video encoding is unavailable.")) }
         writer.add(input)
         writer.shouldOptimizeForNetworkUse = true
         var succeeded = false
@@ -124,7 +124,7 @@ enum WorkoutReplayVideoExporter {
                 try? FileManager.default.removeItem(at: url)
             }
         }
-        guard writer.startWriting() else { throw writer.error ?? WorkoutReplayVideoError.encoding("Please try again.") }
+        guard writer.startWriting() else { throw writer.error ?? WorkoutReplayVideoError.encoding(String(localized: "Please try again.")) }
         writer.startSession(atSourceTime: .zero)
         let preparationStarted = Date()
         let prepared = try WorkoutReplayPreparedFrames(snapshot: snapshot.image, chrome: chrome,
@@ -138,10 +138,10 @@ enum WorkoutReplayVideoExporter {
             while !input.isReadyForMoreMediaData {
                 try Task.checkCancellation()
                 guard writer.status == .writing else {
-                    throw writer.error ?? WorkoutReplayVideoError.encoding("The encoder stopped unexpectedly.")
+                    throw writer.error ?? WorkoutReplayVideoError.encoding(String(localized: "The encoder stopped unexpectedly."))
                 }
                 guard waitStarted.duration(to: .now) < .seconds(20) else {
-                    throw WorkoutReplayVideoError.encoding("The encoder stopped responding. Please try again.")
+                    throw WorkoutReplayVideoError.encoding(String(localized: "The encoder stopped responding. Please try again."))
                 }
                 try await Task.sleep(for: .milliseconds(4))
             }
@@ -154,7 +154,7 @@ enum WorkoutReplayVideoExporter {
                     // The complete closing card is static. Retain this immutable buffer
                     // and encode it at each timestamp without drawing it again.
                     guard adaptor.append(closingFrame, withPresentationTime: time) else {
-                        throw writer.error ?? WorkoutReplayVideoError.encoding("A video frame couldn’t be written.")
+                        throw writer.error ?? WorkoutReplayVideoError.encoding(String(localized: "A video frame couldn’t be written."))
                     }
                     return
                 }
@@ -176,7 +176,7 @@ enum WorkoutReplayVideoExporter {
                 try drawFrame(context, track: track, projected: projected, snapshot: snapshot, prepared: prepared, accent: accent,
                           routeProgress: timing.routeProgress(frame: index), endingOpacity: timing.endingOpacity(frame: index), profile: &profile)
                 guard adaptor.append(buffer, withPresentationTime: time) else {
-                    throw writer.error ?? WorkoutReplayVideoError.encoding("A video frame couldn’t be written.")
+                    throw writer.error ?? WorkoutReplayVideoError.encoding(String(localized: "A video frame couldn’t be written."))
                 }
                 if timing.endingOpacity(frame: index) >= 1 { closingFrame = buffer }
             }
@@ -188,7 +188,7 @@ enum WorkoutReplayVideoExporter {
         await writer.finishWriting()
         try Task.checkCancellation()
         guard writer.status == .completed else {
-            throw writer.error ?? WorkoutReplayVideoError.encoding("Please check free storage and try again.")
+            throw writer.error ?? WorkoutReplayVideoError.encoding(String(localized: "Please check free storage and try again."))
         }
         succeeded = true
         profile["encode"] = Date().timeIntervalSince(encodeStarted)

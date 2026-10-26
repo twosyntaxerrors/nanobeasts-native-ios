@@ -66,7 +66,7 @@ struct StreakSummaryView: View {
             }
             .sheet(isPresented: $presentsShareSheet) {
                 if let shareImage {
-                    StreakActivityShareSheet(items: [shareImage, "\(summary.current)-day step streak on Nanobeasts 🔥"])
+                    StreakActivityShareSheet(items: [shareImage, String(localized: "\(summary.current)-day step streak on Nanobeasts 🔥")])
                         .presentationDetents([.medium, .large])
                 }
             }
@@ -224,7 +224,7 @@ private struct StreakShareCard: View {
                                              startPoint: .top, endPoint: .bottom), lineWidth: 1)
         }
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("Current streak, \(summary.current) \(summary.current == 1 ? "day" : "days"). Personal best \(summary.best).")
+        .accessibilityLabel("Current streak, \(summary.current) days. Personal best \(summary.best).")
     }
 
     private var weekStrip: some View {
@@ -279,18 +279,18 @@ private struct StreakShareCard: View {
         let day = summary.week.first { $0.id == selectedID } ?? summary.today
         return HStack(spacing: 0) {
             if day.isToday {
-                stat("BEST", "\(summary.best.formatted())d")
+                stat(String(localized: "BEST"), "\(summary.best.formatted())d")
                 divider
-                stat("THIS WEEK", "\(summary.week.filter(\.metGoal).count)/7")
+                stat(String(localized: "THIS WEEK"), String(localized: "\(summary.week.filter(\.metGoal).count)/7"))
                 divider
-                stat("TODAY", day.steps.formatted(), tint: day.metGoal ? NanoTheme.orange : NanoTheme.text)
+                stat(String(localized: "TODAY"), day.steps.formatted(), tint: day.metGoal ? NanoTheme.orange : NanoTheme.text)
             } else {
                 stat(day.date.formatted(.dateTime.weekday(.abbreviated)).uppercased(),
                      day.isFuture ? "—" : day.steps.formatted(), tint: day.metGoal ? NanoTheme.orange : NanoTheme.text)
                 divider
-                stat("GOAL", day.goal.formatted())
+                stat(String(localized: "GOAL"), day.goal.formatted())
                 divider
-                stat("STATUS", day.isFuture ? "Ahead" : day.metGoal ? "Met" : "Missed",
+                stat(String(localized: "STATUS"), day.isFuture ? String(localized: "Ahead") : day.metGoal ? String(localized: "Met") : String(localized: "Missed"),
                      tint: day.metGoal ? NanoTheme.orange : NanoTheme.secondaryText)
             }
         }
@@ -315,20 +315,22 @@ private struct StreakShareCard: View {
 
     static func headline(for streak: Int) -> String {
         switch streak {
-        case 0: "Strike a spark"
-        case 1: "Day one. Lit."
-        case 2..<7: "Heating up"
-        case 7..<14: "On fire"
-        case 14..<30: "Unstoppable"
-        case 30..<100: "Blazing"
-        default: "Legendary"
+        case 0: String(localized: "Strike a spark")
+        case 1: String(localized: "Day one. Lit.")
+        case 2..<7: String(localized: "Heating up")
+        case 7..<14: String(localized: "On fire")
+        case 14..<30: String(localized: "Unstoppable")
+        case 30..<100: String(localized: "Blazing")
+        default: String(localized: "Legendary")
         }
     }
 
     static func dayLabel(_ day: StreakHistorySummary.Day) -> String {
         let date = day.date.formatted(.dateTime.weekday(.wide).month().day())
-        if day.isFuture { return "\(date), upcoming, show goal" }
-        return "\(date)\(day.isToday ? ", today" : ""), \(day.steps.formatted()) of \(day.goal.formatted()) steps, \(day.metGoal ? "goal met" : "goal not met"). Show details."
+        if day.isFuture { return String(localized: "\(date), upcoming, show goal") }
+        let when = day.isToday ? String(localized: "\(date), today") : date
+        let result = day.metGoal ? String(localized: "goal met") : String(localized: "goal not met")
+        return String(localized: "\(when), \(day.steps.formatted()) of \(day.goal.formatted()) steps, \(result). Show details.")
     }
 }
 

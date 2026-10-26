@@ -47,7 +47,7 @@ struct WorkoutCompanionSnapshot: Codable, Hashable {
     }
 
     var roleTitle: String {
-        stage == 0 ? "HATCHING" : "WALKED WITH"
+        stage == 0 ? String(localized: "HATCHING") : String(localized: "WALKED WITH")
     }
 }
 
@@ -81,9 +81,9 @@ struct WorkoutHistoryRecord: Codable, Hashable, Identifiable {
     var healthTotals: WorkoutHealthTotals? = nil
 
     var totalsSourceLabel: String {
-        guard let healthTotals else { return "Device estimates · awaiting Apple Health" }
+        guard let healthTotals else { return String(localized: "Device estimates · awaiting Apple Health") }
         return healthTotals.steps != nil && healthTotals.distanceMiles != nil && healthTotals.calories != nil
-            ? "Totals from Apple Health" : "Apple Health · some device estimates"
+            ? String(localized: "Totals from Apple Health") : String(localized: "Apple Health · some device estimates")
     }
 
     mutating func applyHealthTotals(_ totals: WorkoutHealthTotals) {
@@ -544,7 +544,7 @@ final class WorkoutHistoryStore: ObservableObject {
 
     func importFromAppleHealth(requestAccess: Bool = true, forceHealthTotals: Bool = false) async {
         guard HKHealthStore.isHealthDataAvailable() else {
-            importError = "Apple Health is not available on this device."
+            importError = String(localized: "Apple Health is not available on this device.")
             return
         }
 
@@ -696,7 +696,7 @@ private enum WorkoutHistoryError: LocalizedError {
     case authorizationFailed
 
     var errorDescription: String? {
-        "Nanobeasts could not access workout history in Apple Health."
+        String(localized: "Nanobeasts could not access workout history in Apple Health.")
     }
 }
 
@@ -1001,7 +1001,7 @@ struct WorkoutHistoryScreen: View {
 
             HStack(spacing: 10) {
                 WorkoutHistorySummaryMetric(
-                    label: "DISTANCE",
+                    label: String(localized: "DISTANCE"),
                     value: formattedDistance(
                         thisWeek.reduce(0) { $0 + $1.distanceMiles },
                         unit: distanceUnit
@@ -1009,8 +1009,8 @@ struct WorkoutHistoryScreen: View {
                     symbol: "arrow.right"
                 )
                 WorkoutHistorySummaryMetric(
-                    label: "ENERGY",
-                    value: "\(Int(thisWeek.reduce(0) { $0 + $1.calories })) kcal",
+                    label: String(localized: "ENERGY"),
+                    value: String(localized: "\(Int(thisWeek.reduce(0) { $0 + $1.calories })) kcal"),
                     symbol: "flame.fill"
                 )
             }
@@ -1139,10 +1139,10 @@ struct WorkoutHistoryScreen: View {
         if let error = historyStore.importError { return error }
         if let count = historyStore.lastImportCount {
             return count == 0
-                ? "Everything from the last year is already here."
-                : "Added \(count) workout\(count == 1 ? "" : "s") from the last year."
+                ? String(localized: "Everything from the last year is already here.")
+                : String(localized: "Added \(count) workouts from the last year.")
         }
-        return "Bring in walks, runs, hikes, and other sessions from the last year."
+        return String(localized: "Bring in walks, runs, hikes, and other sessions from the last year.")
     }
 }
 
@@ -1321,7 +1321,7 @@ struct WorkoutHistoryDetailView: View {
                 .accessibilityLabel("Close workout details")
             }
             VStack(alignment: .leading, spacing: 8) {
-                Text(workout.name)
+                Text(workout.name.localizedForDisplay)
                     .font(NanoFont.aldrich(28))
                     .foregroundStyle(NanoTheme.text)
                     .fixedSize(horizontal: false, vertical: true)
@@ -1363,12 +1363,12 @@ struct WorkoutHistoryDetailView: View {
             }
             Rectangle().fill(NanoTheme.elevated).frame(height: 1)
             LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], alignment: .leading, spacing: 20) {
-                summaryMetric("ACTIVE TIME", WorkoutMetricsFormat.time(workout.duration))
-                summaryMetric(workout.steps > 0 ? "DISTANCE" : "STEPS", workout.steps > 0
+                summaryMetric(String(localized: "ACTIVE TIME"), WorkoutMetricsFormat.time(workout.duration))
+                summaryMetric(workout.steps > 0 ? String(localized: "DISTANCE") : String(localized: "STEPS"), workout.steps > 0
                     ? formattedDistance(workout.distanceMiles, unit: distanceUnit)
                     : workout.source == .appleHealth ? "—" : "0")
-                summaryMetric("AVG PACE", formattedPace(workout.paceMinutesPerMile, unit: distanceUnit))
-                summaryMetric("ACTIVE ENERGY", "\(Int(workout.calories)) kcal")
+                summaryMetric(String(localized: "AVG PACE"), formattedPace(workout.paceMinutesPerMile, unit: distanceUnit))
+                summaryMetric(String(localized: "ACTIVE ENERGY"), String(localized: "\(Int(workout.calories)) kcal"))
             }
         }
         .padding(20)
@@ -1417,7 +1417,7 @@ struct WorkoutHistoryDetailView: View {
         VStack(spacing: 12) {
             Label(isLoadingHealthRoute ? "Finding your route" : "No saved route", systemImage: "location.slash")
                 .font(NanoFont.aldrich(14))
-            Text(isLoadingHealthRoute ? "Checking Apple Health for this workout’s recorded path." : routeMessage ?? "A GPS route wasn’t saved for this workout. Your activity is still recorded here.")
+            Text(isLoadingHealthRoute ? String(localized: "Checking Apple Health for this workout’s recorded path.") : routeMessage ?? String(localized: "A GPS route wasn’t saved for this workout. Your activity is still recorded here."))
                 .font(NanoFont.aldrich(11))
                 .foregroundStyle(NanoTheme.secondaryText)
                 .multilineTextAlignment(.center)
@@ -1427,7 +1427,7 @@ struct WorkoutHistoryDetailView: View {
                 } label: {
                     HStack {
                         if isLoadingHealthRoute { ProgressView() }
-                        Text(isLoadingHealthRoute ? "Loading route…" : "Load route from Apple Health")
+                        Text(isLoadingHealthRoute ? String(localized: "Loading route…") : String(localized: "Load route from Apple Health"))
                     }
                 }
                 .disabled(isLoadingHealthRoute)
@@ -1453,7 +1453,7 @@ struct WorkoutHistoryDetailView: View {
         do {
             let recorded = try await WorkoutHealthRouteReader.load(for: workout)
             guard !recorded.coordinates.isEmpty else {
-                routeMessage = "No route is available from Apple Health yet. Allow Workout Routes access, let your Watch sync with your iPhone, then try again."
+                routeMessage = String(localized: "No route is available from Apple Health yet. Allow Workout Routes access, let your Watch sync with your iPhone, then try again.")
                 return
             }
             WorkoutHistoryRouteArchive.save(recorded.coordinates, breakIndices: recorded.breakIndices, for: workout.id)
@@ -1461,7 +1461,7 @@ struct WorkoutHistoryDetailView: View {
             routeBreakIndices = recorded.breakIndices
             routeMessage = nil
         } catch {
-            routeMessage = "The route could not be loaded: \(error.localizedDescription)"
+            routeMessage = String(localized: "The route could not be loaded: \(error.localizedDescription)")
         }
     }
 }
@@ -1562,10 +1562,10 @@ private struct WorkoutHistoryRouteMap: UIViewRepresentable {
             if let first = route.first, let last = route.last {
                 let start = MKPointAnnotation()
                 start.coordinate = first
-                start.title = "Start"
+                start.title = String(localized: "Start")
                 let finish = MKPointAnnotation()
                 finish.coordinate = last
-                finish.title = "Finish"
+                finish.title = String(localized: "Finish")
                 mapView.addAnnotations([start, finish])
             }
 
@@ -1649,7 +1649,7 @@ private struct WorkoutHistoryRow: View {
 
             VStack(alignment: .leading, spacing: 5) {
                 HStack {
-                    Text(workout.name)
+                    Text(workout.name.localizedForDisplay)
                         .lineLimit(1).minimumScaleFactor(0.8)
                         .font(NanoFont.aldrich(13))
                         .foregroundStyle(NanoTheme.text)
@@ -1811,8 +1811,8 @@ private func historyDuration(_ duration: TimeInterval) -> String {
     let totalMinutes = max(0, Int(duration.rounded()) / 60)
     let hours = totalMinutes / 60
     let minutes = totalMinutes % 60
-    if hours > 0 { return "\(hours)h \(minutes)m" }
-    if minutes > 0 { return "\(minutes)m" }
+    if hours > 0 { return String(localized: "\(hours)h \(minutes)m") }
+    if minutes > 0 { return String(localized: "\(minutes)m") }
     return "<1m"
 }
 

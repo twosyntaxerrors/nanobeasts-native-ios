@@ -108,7 +108,7 @@ struct StatsRangePicker: View {
                 Button {
                     withAnimation(.snappy(duration: 0.25)) { range = option }
                 } label: {
-                    Text(option.rawValue)
+                    Text(option.rawValue.localizedForDisplay)
                         .font(NanoFont.aldrich(12))
                         .foregroundStyle(range == option ? NanoTheme.onAccent : NanoTheme.secondaryText)
                         .frame(width: 38, height: 30)
@@ -184,16 +184,16 @@ struct StatsTrendsCard: View {
             chart(snapshot)
 
             HStack(spacing: 0) {
-                metric("GOAL DAYS", "\(snapshot.goalDays)/\(snapshot.dayCount)", tint: NanoTheme.text)
+                metric(String(localized: "GOAL DAYS"), "\(snapshot.goalDays)/\(snapshot.dayCount)", tint: NanoTheme.text)
                 divider
-                metric("\(range.dayCount)-DAY TOTAL", snapshot.totalSteps.formatted(.number.notation(.compactName)),
+                metric(String(localized: "\(range.dayCount)-DAY TOTAL"), snapshot.totalSteps.formatted(.number.notation(.compactName)),
                        tint: NanoTheme.text)
                 divider
                 if let delta = snapshot.deltaPercent {
-                    metric("VS PREV", "\(delta >= 0 ? "▲" : "▼") \(abs(delta))%",
+                    metric(String(localized: "VS PREV"), "\(delta >= 0 ? "▲" : "▼") \(abs(delta))%",
                            tint: delta >= 0 ? NanoTheme.green : NanoTheme.orange)
                 } else {
-                    metric("VS PREV", "—", tint: NanoTheme.secondaryText)
+                    metric(String(localized: "VS PREV"), "—", tint: NanoTheme.secondaryText)
                 }
             }
             .padding(.vertical, 12)
@@ -530,8 +530,8 @@ struct StatsRecapCard: View {
 
     private var subtitle: String {
         let entries = recap.newForms.count
-        let discoveries = entries == 0 ? "" : " · \(entries) new Dex \(entries == 1 ? "entry" : "entries")"
-        return "\(recap.totalSteps.formatted(.number.notation(.compactName))) steps\(discoveries)"
+        let discoveries = entries == 0 ? "" : String(localized: " · \(entries) new Dex entries")
+        return String(localized: "\(recap.totalSteps.formatted(.number.notation(.compactName))) steps\(discoveries)")
     }
 
     var body: some View {
@@ -641,7 +641,7 @@ struct StatsRecapTeaser: View {
                             }
                     }
                     .frame(height: 6)
-                    Text("\(daysLeft) \(daysLeft == 1 ? "day" : "days") to go")
+                    Text("\(daysLeft) days to go")
                         .font(NanoFont.spaceMono(10))
                         .foregroundStyle(NanoTheme.mutedText)
                 }

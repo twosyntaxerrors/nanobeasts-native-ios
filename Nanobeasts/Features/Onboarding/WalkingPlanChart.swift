@@ -170,7 +170,7 @@ struct WalkingPlanComparisonContent: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
             if showsHeadline {
-                Text(headline ?? "Your next 30 days")
+                Text(headline ?? String(localized: "Your next 30 days"))
                     .font(.headline).fixedSize(horizontal: false, vertical: true)
             }
             WalkingPlanChart(comparison: comparison, tint: tint, elapsed: elapsed)
@@ -355,16 +355,16 @@ struct WalkingJourneyContent: View {
     }
 
     private func title(for checkpoint: WalkingJourneyProjection.Checkpoint, progress: Double) -> String {
-        if checkpoint.day == 1 { return "First Nanobeast hatches" }
+        if checkpoint.day == 1 { return String(localized: "First Nanobeast hatches") }
         let shown = max(1, Int((Double(checkpoint.creatures) * progress).rounded()))
-        return "\(shown) Nanobeasts"
+        return String(localized: "\(shown) Nanobeasts")
     }
 
     private func detail(for checkpoint: WalkingJourneyProjection.Checkpoint, progress: Double) -> String? {
         guard checkpoint.day > 1 else { return nil }
-        let miles = "\(Int((Double(checkpoint.miles) * progress).rounded())) mi"
+        let miles = String(localized: "\(Int((Double(checkpoint.miles) * progress).rounded())) mi")
         guard checkpoint.calories >= 50 else { return miles }
-        let calories = "\((Int((Double(checkpoint.calories) * progress / 50).rounded()) * 50).formatted()) cal burned"
+        let calories = String(localized: "\((Int((Double(checkpoint.calories) * progress / 50).rounded()) * 50).formatted()) cal burned")
         return emphasizesBody ? "\(calories) · \(miles)" : "\(miles) · \(calories)"
     }
 
@@ -428,7 +428,7 @@ struct WalkingJourneyContent: View {
             Rectangle().fill(.white.opacity(0.1)).frame(height: 1)
             HStack(alignment: .top, spacing: 12) {
                 statView(Stat(value: miles.formatted(),
-                              label: marathons >= 1 ? "miles, about \(marathons) marathon\(marathons == 1 ? "" : "s")" : "miles"),
+                              label: marathons >= 1 ? String(localized: "miles, about \(marathons) marathons") : String(localized: "miles")),
                          accent: false)
                 divider
                 statView(Stat(value: "\(creatures)", label: "Nanobeasts"), accent: false)
@@ -630,12 +630,12 @@ struct WalkingPlanPreparationContent: View {
             }
 
             VStack(spacing: 20) {
-                calculationRow(index: 0, title: "Your starting point",
-                    detail: "Reviewing your walking routine")
-                calculationRow(index: 1, title: "Your daily challenge",
-                    detail: "Personalizing your step target")
-                calculationRow(index: 2, title: "Your evolution challenge",
-                    detail: "Setting your creature milestones")
+                calculationRow(index: 0, title: String(localized: "Your starting point"),
+                    detail: String(localized: "Reviewing your walking routine"))
+                calculationRow(index: 1, title: String(localized: "Your daily challenge"),
+                    detail: String(localized: "Personalizing your step target"))
+                calculationRow(index: 2, title: String(localized: "Your evolution challenge"),
+                    detail: String(localized: "Setting your creature milestones"))
             }
             .padding(20).frame(maxWidth: .infinity, alignment: .leading)
             .background(tint.opacity(0.055), in: RoundedRectangle(cornerRadius: 22))
@@ -651,7 +651,7 @@ struct WalkingPlanPreparationContent: View {
                 .frame(width: 22, height: 22).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 5) {
                 Text(title).font(.subheadline.weight(.semibold))
-                Text(calculation.stage > index ? "Ready to reveal" : calculation.stage == index ? detail : "Up next")
+                Text(calculation.stage > index ? String(localized: "Ready to reveal") : calculation.stage == index ? detail : String(localized: "Up next"))
                     .font(.caption).foregroundStyle(.white.opacity(0.55))
             }.fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)

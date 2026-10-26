@@ -88,11 +88,11 @@ private struct WatchLayoutPreview: View {
                         weeklySteps: Self.weeklySteps, hourlySteps: Self.hourlySteps), image: image, creatureName: "Ampaw",
                         dailyGoal: page == "home-syncing" ? nil : 10_000,
                         startsAtHourlyActivity: page == "home-hourly",
-                        notice: page == "home-empty" ? "No activity available yet. Check Nano's Health access." : nil,
+                        notice: page == "home-empty" ? String(localized: "No activity available yet. Check Nano's Health access.") : nil,
                         startWalk: {}, moreWorkouts: { homePage = 1 }).tag(0)
                     ScrollView {
                         VStack(spacing: 10) {
-                            WatchWorkoutStartButton(title: "Strolling", symbol: "figure.walk", action: {})
+                            WatchWorkoutStartButton(title: String(localized: "Strolling"), symbol: "figure.walk", action: {})
                             WatchWorkoutStartButton(title: "Outdoor Walk", symbol: "figure.walk", action: {})
                             WatchWorkoutStartButton(title: "Outdoor Run", symbol: "figure.run", action: {})
                         }
@@ -101,7 +101,7 @@ private struct WatchLayoutPreview: View {
                     }.tabViewStyle(.page(indexDisplayMode: .always))
                         .onAppear { if page == "home-workouts" { homePage = 1 } }
                 } else if page == "milestone" {
-                    WatchMilestoneView(milestone: .init(id: "steps-1", title: "1,000 steps!", detail: "Keep going!", symbol: "shoeprints.fill"),
+                    WatchMilestoneView(milestone: .init(id: "steps-1", title: String(localized: "1,000 steps!"), detail: String(localized: "Keep going!"), symbol: "shoeprints.fill"),
                         image: image,
                         dismiss: {})
                 } else {
@@ -114,7 +114,7 @@ private struct WatchLayoutPreview: View {
                     .tabViewStyle(.page(indexDisplayMode: .automatic))
                 }
             }
-            .navigationTitle(page.hasPrefix("home") ? "" : page == "paused" ? "Paused" : "Nanobeasts")
+            .navigationTitle(page.hasPrefix("home") ? "" : page == "paused" ? String(localized: "Paused") : "Nanobeasts")
             .toolbarTitleDisplayMode(.inline)
         }
         .environment(\.dynamicTypeSize, page == "large" || page == "home-large" ? .xxxLarge : .large)

@@ -157,7 +157,7 @@ struct OnboardingFlowView: View {
                 }
                 Spacer()
                 Menu {
-                    Button(restoring ? "Restoring…" : "Restore purchases") {
+                    Button(restoring ? String(localized: "Restoring…") : String(localized: "Restore purchases")) {
                         Task { await restorePurchases() }
                     }.disabled(restoring)
                     Link("Privacy policy", destination: URL(string: "https://nanobeasts.app/privacy")!)
@@ -178,7 +178,7 @@ struct OnboardingFlowView: View {
 
     private func restorePurchases() async {
         guard !isPreview else {
-            restoreMessage = "Restore is simulated in this preview. Your existing subscription is unchanged."
+            restoreMessage = String(localized: "Restore is simulated in this preview. Your existing subscription is unchanged.")
             return
         }
         guard !restoring, Purchases.isConfigured else { return }
@@ -187,9 +187,9 @@ struct OnboardingFlowView: View {
         do {
             await store.applyRevenueCatCustomerInfo(try await Purchases.shared.restorePurchases())
             restoreMessage = store.isPremium
-                ? "Pro is restored. Finish personalizing your journey; you won’t need to subscribe again."
-                : "No active subscription was found for this Apple Account."
-        } catch { restoreMessage = "Couldn’t restore right now. Check your connection and try again." }
+                ? String(localized: "Pro is restored. Finish personalizing your journey; you won’t need to subscribe again.")
+                : String(localized: "No active subscription was found for this Apple Account.")
+        } catch { restoreMessage = String(localized: "Couldn’t restore right now. Check your connection and try again.") }
     }
 
     private var displayName: String { draft.displayName }
@@ -242,11 +242,11 @@ private let goalOptions = WalkingMotivation.allCases.map {
 }
 
 private let blockerOptions = [
-    OnboardingOption(title: "Hard to stay consistent", detail: "Starting strong but fading fast"),
-    OnboardingOption(title: "Walking feels boring", detail: "Nothing to look forward to"),
-    OnboardingOption(title: "No way to track progress", detail: "Can’t see if it’s actually working"),
-    OnboardingOption(title: "Forget to move", detail: "The day slips by without steps"),
-    OnboardingOption(title: "Don’t see results fast enough", detail: "Motivation drops when progress feels invisible")
+    OnboardingOption(title: String(localized: "Hard to stay consistent"), detail: String(localized: "Starting strong but fading fast"), value: "Hard to stay consistent"),
+    OnboardingOption(title: String(localized: "Walking feels boring"), detail: String(localized: "Nothing to look forward to"), value: "Walking feels boring"),
+    OnboardingOption(title: String(localized: "No way to track progress"), detail: String(localized: "Can’t see if it’s actually working"), value: "No way to track progress"),
+    OnboardingOption(title: String(localized: "Forget to move"), detail: String(localized: "The day slips by without steps"), value: "Forget to move"),
+    OnboardingOption(title: String(localized: "Don’t see results fast enough"), detail: String(localized: "Motivation drops when progress feels invisible"), value: "Don’t see results fast enough")
 ]
 
 private let walkingRoutineOptions = WalkingRoutine.allCases.map {
@@ -635,25 +635,25 @@ private struct ProfessorChatView: View {
         let lines: [String]
         switch step {
         case .welcome:
-            lines = ["Welcome! I’m Nano, the Nanobeast Professor.", "I study creatures that grow with your steps. Let’s answer a few quick questions and build a walking plan around you."]
+            lines = [String(localized: "Welcome! I’m Nano, the Nanobeast Professor."), String(localized: "I study creatures that grow with your steps. Let’s answer a few quick questions and build a walking plan around you.")]
         case .specimen:
-            lines = ["This is a Nanobeast.", "Meet Glitchlet. Every Nanobeast has its own story, and your steps help it grow."]
+            lines = [String(localized: "This is a Nanobeast."), String(localized: "Meet Glitchlet. Every Nanobeast has its own story, and your steps help it grow.")]
         case .evolution:
-            lines = ["When you reach your step milestones, they evolve.", "Watch Glitchlet become Devicore. The steps you take bring each evolution closer."]
+            lines = [String(localized: "When you reach your step milestones, they evolve."), String(localized: "Watch Glitchlet become Devicore. The steps you take bring each evolution closer.")]
         case .research:
-            lines = ["Your steps bring this world to life.", "Here’s how it works. Every Field Dex discovery helps my research."]
+            lines = [String(localized: "Your steps bring this world to life."), String(localized: "Here’s how it works. Every Field Dex discovery helps my research.")]
         case .goal:
-            lines = ["Why do you want to walk more?", "Choose all the reasons that matter to you."]
+            lines = [String(localized: "Why do you want to walk more?"), String(localized: "Choose all the reasons that matter to you.")]
         case .focus:
-            lines = ["Which matters most to you right now?", "We’ll build around this goal and keep your other reasons in mind."]
+            lines = [String(localized: "Which matters most to you right now?"), String(localized: "We’ll build around this goal and keep your other reasons in mind.")]
         case .blocker:
-            lines = ["What gets in the way?", "Choose what sounds like you."]
+            lines = [String(localized: "What gets in the way?"), String(localized: "Choose what sounds like you.")]
         case .activity, .steps:
-            lines = ["How much do you walk on a typical day?", "Choose the closest match. An estimate is fine."]
+            lines = [String(localized: "How much do you walk on a typical day?"), String(localized: "Choose the closest match. An estimate is fine.")]
         case .name:
-            lines = ["One last thing. What should I call you?", "Optional. Add your name, or we’ll call you Researcher. You can change it anytime in Settings."]
+            lines = [String(localized: "One last thing. What should I call you?"), String(localized: "Optional. Add your name, or we’ll call you Researcher. You can change it anytime in Settings.")]
         case .health, .location, .reminders:
-            lines = ["Let your everyday steps count.", "Count steps from your iPhone and Apple Watch, even when the app is closed. You choose what to share."]
+            lines = [String(localized: "Let your everyday steps count."), String(localized: "Count steps from your iPhone and Apple Watch, even when the app is closed. You choose what to share.")]
         case .plan:
             lines = [OnboardingCopy.transition]
         }
@@ -788,7 +788,7 @@ private struct ProfessorChatView: View {
                         .accessibilityHidden(true)
                 }
 
-                Text(step.isStory ? step.title : "PROFESSOR NANO")
+                Text(step.isStory ? step.title : String(localized: "PROFESSOR NANO"))
                     .font(NanoFont.aldrich(10))
                     .tracking(1.8)
                     .foregroundStyle(NanoTheme.teal)
@@ -925,9 +925,9 @@ private struct ProfessorChatView: View {
     private var questionCounter: String {
         let questions: [ChatStep] = goalSelection.needsChoice ? [.goal, .focus, .blocker, .activity] : ChatStep.questions
         if let index = questions.firstIndex(of: step) { return "\(index + 1) / \(questions.count)" }
-        if step == .welcome { return "WELCOME" }
+        if step == .welcome { return String(localized: "WELCOME") }
         if step.isStory { return "\(storyPage + 1) / \(storyPageCount)" }
-        return step == .name ? "YOUR PLAN" : "CONNECT"
+        return step == .name ? String(localized: "YOUR PLAN") : String(localized: "CONNECT")
     }
 
     private var onboardingProgress: Double {
@@ -986,7 +986,7 @@ private struct ProfessorChatView: View {
             ))
         case .health, .location, .reminders:
             OptionRow(
-                option: OnboardingOption(title: "Continue", detail: "Counts background steps from iPhone and Apple Watch."),
+                option: OnboardingOption(title: String(localized: "Continue"), detail: String(localized: "Counts background steps from iPhone and Apple Watch.")),
                 selected: false,
                 multiple: false
             ) {

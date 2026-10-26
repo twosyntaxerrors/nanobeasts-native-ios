@@ -26,12 +26,12 @@ struct SubscriptionReturnView: View {
                         Text("Explore my options").frame(maxWidth: .infinity, minHeight: 48)
                     }
                     .buttonStyle(.borderedProminent).tint(NanoTheme.teal).foregroundStyle(.black)
-                    Button(restoring ? "Restoring…" : "Restore purchases") {
+                    Button(restoring ? String(localized: "Restoring…") : String(localized: "Restore purchases")) {
                         Task { await restore() }
                     }
                     .disabled(restoring).frame(minHeight: 44)
                     Button("Manage subscription") {
-                        if isPreview { message = "Subscription management is simulated in this replay." }
+                        if isPreview { message = String(localized: "Subscription management is simulated in this replay.") }
                         else { managesSubscription = true }
                     }.frame(minHeight: 44)
                     if let message { Text(message).font(.footnote).foregroundStyle(NanoTheme.secondaryText) }
@@ -61,13 +61,13 @@ struct SubscriptionReturnView: View {
     }
 
     private func restore() async {
-        guard !isPreview else { message = "No purchase to restore for this fresh replay profile."; return }
-        guard Purchases.isConfigured else { message = "Please reconnect and try again."; return }
+        guard !isPreview else { message = String(localized: "No purchase to restore for this fresh replay profile."); return }
+        guard Purchases.isConfigured else { message = String(localized: "Please reconnect and try again."); return }
         restoring = true
         defer { restoring = false }
         do {
             await store.applyRevenueCatCustomerInfo(try await Purchases.shared.restorePurchases())
-            if !store.isPremium { message = "No Nanobeasts Pro purchase was found for this Apple Account." }
-        } catch { message = "Couldn’t restore right now. Check your connection and try again." }
+            if !store.isPremium { message = String(localized: "No Nanobeasts Pro purchase was found for this Apple Account.") }
+        } catch { message = String(localized: "Couldn’t restore right now. Check your connection and try again.") }
     }
 }

@@ -106,13 +106,13 @@ struct RevenueCatPaywallScreen: View {
             let layout = dynamicTypeSize.isAccessibilitySize
                 ? AnyLayout(VStackLayout(spacing: 18)) : AnyLayout(HStackLayout(spacing: 12))
             layout {
-                PaywallPlanCard(title: "MONTHLY", price: monthlyAmount, period: "/month",
-                    detail: "Billed monthly", selected: selectedPlan == .monthly, tint: NanoTheme.teal) {
+                PaywallPlanCard(title: String(localized: "MONTHLY"), price: monthlyAmount, period: String(localized: "/month"),
+                    detail: String(localized: "Billed monthly"), selected: selectedPlan == .monthly, tint: NanoTheme.teal) {
                     withAnimation(.snappy(duration: 0.25)) { selectedPlan = .monthly }
                 }
-                PaywallPlanCard(title: "LIFETIME", price: lifetimeAmount,
-                    period: standardPackage == nil || isLoadingPlans ? "" : " once",
-                    detail: "Yours forever. No renewal.", badge: "BEST VALUE",
+                PaywallPlanCard(title: String(localized: "LIFETIME"), price: lifetimeAmount,
+                    period: standardPackage == nil || isLoadingPlans ? "" : String(localized: " once"),
+                    detail: String(localized: "Yours forever. No renewal."), badge: String(localized: "BEST VALUE"),
                     selected: selectedPlan == .lifetime, tint: NanoTheme.teal) {
                     withAnimation(.snappy(duration: 0.25)) { selectedPlan = .lifetime }
                 }
@@ -140,7 +140,7 @@ struct RevenueCatPaywallScreen: View {
         VStack(spacing: 12) {
             PaywallCheckout(title: purchaseButtonTitle, summary: purchaseSummary,
                 renewalNotice: purchaseDisclosure, tint: NanoTheme.teal,
-                reassurance: selectedPlan == .monthly ? "Cancel anytime" : "One-time purchase",
+                reassurance: selectedPlan == .monthly ? String(localized: "Cancel anytime") : String(localized: "One-time purchase"),
                 isPurchasing: isPurchasing, isRestoring: isRestoring,
                 isDisabled: isPurchasing || isRestoring || isLoadingPlans || selectedPackage == nil,
                 isRestoreDisabled: isPurchasing || isRestoring || isLoadingPlans,
@@ -188,14 +188,14 @@ struct RevenueCatPaywallScreen: View {
     }
 
     private var lifetimeAmount: String {
-        guard !isLoadingPlans else { return "Loading…" }
-        return standardPackage?.storeProduct.localizedPriceString ?? "Unavailable"
+        guard !isLoadingPlans else { return String(localized: "Loading…") }
+        return standardPackage?.storeProduct.localizedPriceString ?? String(localized: "Unavailable")
     }
 
     private var purchaseButtonTitle: String {
-        if isLoadingPlans { return "Loading…" }
-        if selectedPackage == nil { return "Plan unavailable" }
-        return selectedPlan == .monthly ? "Start your journey" : "Unlock Forever"
+        if isLoadingPlans { return String(localized: "Loading…") }
+        if selectedPackage == nil { return String(localized: "Plan unavailable") }
+        return selectedPlan == .monthly ? String(localized: "Start your journey") : String(localized: "Unlock Forever")
     }
 
     private var lifetimeComparison: String? {
@@ -208,29 +208,29 @@ struct RevenueCatPaywallScreen: View {
         formatter.numberStyle = .decimal
         formatter.maximumFractionDigits = 0
         guard let count = formatter.string(from: NSNumber(value: payments.rounded())) else { return nil }
-        return "About \(count) monthly payments. Yours forever."
+        return String(localized: "About \(count) monthly payments. Yours forever.")
     }
 
     private var purchaseSummary: String {
         guard !isLoadingPlans, selectedPackage != nil else { return "" }
         return selectedPlan == .monthly
-            ? "\(monthlyAmount)/month, billed today."
-            : "\(lifetimeAmount), paid once for lifetime access."
+            ? String(localized: "\(monthlyAmount)/month, billed today.")
+            : String(localized: "\(lifetimeAmount), paid once for lifetime access.")
     }
 
     private var purchaseDisclosure: String {
         guard !isLoadingPlans, selectedPackage != nil else { return "" }
         return selectedPlan == .monthly
-            ? "Renews automatically until cancelled."
-            : "Billed today. No recurring payments."
+            ? String(localized: "Renews automatically until cancelled.")
+            : String(localized: "Billed today. No recurring payments.")
     }
 
     private var monthlyAmount: String {
-        monthlyPackage?.storeProduct.localizedPriceString ?? (isLoadingPlans ? "Loading…" : "Unavailable")
+        monthlyPackage?.storeProduct.localizedPriceString ?? (isLoadingPlans ? String(localized: "Loading…") : String(localized: "Unavailable"))
     }
 
     private var winbackAmount: String {
-        winbackPackage?.storeProduct.localizedPriceString ?? "Unavailable"
+        winbackPackage?.storeProduct.localizedPriceString ?? String(localized: "Unavailable")
     }
 
     private var winbackDiscountPercent: Int? {
@@ -299,7 +299,7 @@ struct RevenueCatPaywallScreen: View {
             return
         }
         guard Purchases.isConfigured else {
-            errorMessage = "RevenueCat is not configured for this build."
+            errorMessage = String(localized: "RevenueCat is not configured for this build.")
             return
         }
 
@@ -309,11 +309,11 @@ struct RevenueCatPaywallScreen: View {
             offering = offerings.all[AppStore.lifetimeOfferingID]
             winbackOffering = offerings.all[AppStore.lifetimeWinbackOfferingID]
             if standardPackage == nil || monthlyPackage == nil {
-                errorMessage = "Plans are temporarily unavailable. Please try again shortly."
+                errorMessage = String(localized: "Plans are temporarily unavailable. Please try again shortly.")
             }
         } catch {
             guard !Task.isCancelled else { return }
-            errorMessage = "Couldn’t load plans. Check your connection and try again."
+            errorMessage = String(localized: "Couldn’t load plans. Check your connection and try again.")
         }
     }
 
@@ -323,7 +323,7 @@ struct RevenueCatPaywallScreen: View {
         if isPreview {
             if let onPreviewPurchase { onPreviewPurchase() }
             else {
-                previewNotice = "Preview only: \(purchasePackage.storeProduct.localizedPriceString)\(purchasePackage.storeProduct.productType == .nonConsumable ? " once for lifetime access" : " per month"). No purchase was made."
+                previewNotice = String(localized: "Preview only: \(purchasePackage.storeProduct.localizedPriceString)\(purchasePackage.storeProduct.productType == .nonConsumable ? " once for lifetime access" : " per month"). No purchase was made.")
             }
             return
         }
@@ -339,7 +339,7 @@ struct RevenueCatPaywallScreen: View {
             if store.isPremium {
                 dismiss()
             } else {
-                errorMessage = "Your purchase is still pending confirmation."
+                errorMessage = String(localized: "Your purchase is still pending confirmation.")
             }
         } catch {
             errorMessage = purchaseErrorMessage(for: error, productID: purchasePackage.storeProduct.productIdentifier)
@@ -349,7 +349,7 @@ struct RevenueCatPaywallScreen: View {
     @MainActor
     private func restore() async {
         guard !isPreview else {
-            previewNotice = "Restore is simulated in this preview. Your existing purchases are unchanged."
+            previewNotice = String(localized: "Restore is simulated in this preview. Your existing purchases are unchanged.")
             return
         }
         isRestoring = true
@@ -362,7 +362,7 @@ struct RevenueCatPaywallScreen: View {
             if store.isPremium {
                 dismiss()
             } else {
-                errorMessage = "No Nanobeasts Pro purchase was found for this Apple Account."
+                errorMessage = String(localized: "No Nanobeasts Pro purchase was found for this Apple Account.")
             }
         } catch {
             errorMessage = error.localizedDescription
@@ -374,7 +374,7 @@ struct RevenueCatPaywallScreen: View {
         let nsError = error as NSError
         let underlyingError = nsError.userInfo[NSUnderlyingErrorKey] as? NSError
         print(
-            """
+            String(localized: """
             [Nanobeasts StoreKit] Purchase failed
             product: \(productID)
             error: \(nsError.domain) (\(nsError.code)) \(nsError.localizedDescription)
@@ -382,7 +382,7 @@ struct RevenueCatPaywallScreen: View {
             (\(underlyingError?.code ?? 0)) \
             \(underlyingError?.localizedDescription ?? "none")
             userInfo: \(nsError.userInfo)
-            """
+            """)
         )
 #endif
 
@@ -394,20 +394,20 @@ struct RevenueCatPaywallScreen: View {
         case .productNotAvailableForPurchaseError:
 #if DEBUG
             let diagnostic = purchaseDiagnostic(for: error, productID: productID)
-            return """
+            return String(localized: """
             Apple’s sandbox returned “product unavailable” after loading this plan. \
             Your tester settings are correct; this is an App Store product-state \
             rejection. Diagnostic: \(diagnostic)
-            """
+            """)
 #else
-            return "This plan is temporarily unavailable. Please try again shortly."
+            return String(localized: "This plan is temporarily unavailable. Please try again shortly.")
 #endif
         case .purchaseNotAllowedError:
-            return "Purchases are not allowed for this Apple Account or device."
+            return String(localized: "Purchases are not allowed for this Apple Account or device.")
         case .paymentPendingError:
-            return "Your purchase is pending Apple confirmation. Premium will unlock automatically once approved."
+            return String(localized: "Your purchase is pending Apple confirmation. Premium will unlock automatically once approved.")
         case .storeProblemError, .networkError:
-            return "The App Store could not complete the purchase. Please try again in a moment."
+            return String(localized: "The App Store could not complete the purchase. Please try again in a moment.")
         default:
             return error.localizedDescription
         }
@@ -418,10 +418,10 @@ struct RevenueCatPaywallScreen: View {
         let underlyingError = nsError.userInfo[NSUnderlyingErrorKey] as? NSError
 
         if let underlyingError {
-            return """
+            return String(localized: """
             \(productID) · \(nsError.domain) \(nsError.code) · \
             \(underlyingError.domain) \(underlyingError.code)
-            """
+            """)
         }
 
         return "\(productID) · \(nsError.domain) \(nsError.code)"

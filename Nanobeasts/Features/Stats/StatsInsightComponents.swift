@@ -70,7 +70,7 @@ struct BadgeProgress: Hashable {
             currentText: current.formatted(),
             targetText: target.formatted(),
             unit: target == 1 ? noun.singular : noun.plural,
-            remainingText: "\(remaining.formatted()) more \(remaining == 1 ? noun.singular : noun.plural) \(remainingVerb)",
+            remainingText: String(localized: "\(remaining.formatted()) more \(remaining == 1 ? noun.singular : noun.plural) \(remainingVerb)"),
             note: note
         )
     }
@@ -206,14 +206,14 @@ enum StatsBadgeCatalog {
         ).count
 
         let distanceTargets: [(kilometers: Double, descriptor: String)] = [
-            (1, "First Steps"), (5, "Walked"), (10, "Walked"),
-            (15, "Hiker"), (25, "Explorer"), (50, "Expedition"),
-            (75, "Trekker"), (100, "Journey"),
-            (150, "Adventurer"), (200, "Voyager"),
-            (300, "Wanderer"), (350, "Wayfarer"),
-            (400, "Trailblazer"), (450, "Ranger"),
-            (500, "Pathfinder"), (750, "Pilgrim"),
-            (1_000, "The Proclaimer")
+            (1, String(localized: "First Steps")), (5, String(localized: "Walked")), (10, String(localized: "Walked")),
+            (15, String(localized: "Hiker")), (25, String(localized: "Explorer")), (50, String(localized: "Expedition")),
+            (75, String(localized: "Trekker")), (100, String(localized: "Journey")),
+            (150, String(localized: "Adventurer")), (200, String(localized: "Voyager")),
+            (300, String(localized: "Wanderer")), (350, String(localized: "Wayfarer")),
+            (400, String(localized: "Trailblazer")), (450, String(localized: "Ranger")),
+            (500, String(localized: "Pathfinder")), (750, String(localized: "Pilgrim")),
+            (1_000, String(localized: "The Proclaimer"))
         ]
         var distanceBadges = distanceTargets.map { target in
             let displayDistance = formattedDistance(
@@ -229,7 +229,7 @@ enum StatsBadgeCatalog {
                 symbol: target.kilometers >= 100 ? "figure.hiking" : "figure.walk",
                 title: title,
                 description:
-                    "Walk a total of \(displayDistance) \(distanceUnit.pluralName)",
+                    String(localized: "Walk a total of \(displayDistance) \(distanceUnit.pluralName)"),
                 tint: NanoTheme.purple,
                 unlocked: distanceKilometers >= target.kilometers,
                 completedAt: cumulativeCompletionDate(
@@ -237,12 +237,12 @@ enum StatsBadgeCatalog {
                     targetSteps: Int((target.kilometers / 0.000762).rounded(.up))
                 ),
                 progress: distanceProgress(
-                    caption: "TOTAL DISTANCE",
+                    caption: String(localized: "TOTAL DISTANCE"),
                     current: totalDistance,
                     target: distanceUnit.value(fromKilometers: target.kilometers),
                     targetText: displayDistance,
                     unit: distanceUnitLabel,
-                    remainingSuffix: "to go"
+                    remainingSuffix: String(localized: "to go")
                 )
             )
         }
@@ -251,21 +251,21 @@ enum StatsBadgeCatalog {
             badge(
                 id: "distance-sprint",
                 symbol: "figure.run",
-                title: "Sprint Master",
+                title: String(localized: "Sprint Master"),
                 description:
-                    "Walk \(sprintDistance) \(distanceUnit.pluralName) in a single day",
+                    String(localized: "Walk \(sprintDistance) \(distanceUnit.pluralName) in a single day"),
                 tint: NanoTheme.purple,
                 unlocked: maximumSteps >= 13_124,
                 completedAt: ordered.first(where: { $0.steps >= 13_124 })?.day,
                 progress: distanceProgress(
-                    caption: "BEST SINGLE DAY",
+                    caption: String(localized: "BEST SINGLE DAY"),
                     current: distanceUnit.value(forSteps: maximumSteps),
                     target: distanceUnit.value(forSteps: 13_124),
                     targetText: sprintDistance,
                     unit: distanceUnitLabel,
-                    remainingSuffix: "more in one day",
+                    remainingSuffix: String(localized: "more in one day"),
                     note: todaySteps.map {
-                        "Today: \(formattedProgressDistance(distanceUnit.value(forSteps: $0))) \(distanceUnitLabel)"
+                        String(localized: "Today: \(formattedProgressDistance(distanceUnit.value(forSteps: $0))) \(distanceUnitLabel)")
                     }
                 )
             )
@@ -274,33 +274,33 @@ enum StatsBadgeCatalog {
         typealias CollectionMetric = (
             caption: String, current: Int, noun: (singular: String, plural: String), verb: String
         )
-        let hatched: CollectionMetric = ("CREATURES HATCHED", speciesCount, ("creature", "creatures"), "to hatch")
-        let collected: CollectionMetric = ("SPECIES COLLECTED", speciesCount, ("species", "species"), "to collect")
-        let evolved: CollectionMetric = ("SPECIES EVOLVED", evolvedSpeciesCount, ("species", "species"), "to evolve")
-        let completed: CollectionMetric = ("FAMILIES COMPLETED", finalSpeciesCount, ("family", "families"), "to complete")
+        let hatched: CollectionMetric = (String(localized: "CREATURES HATCHED"), speciesCount, (String(localized: "creature"), String(localized: "creatures")), String(localized: "to hatch"))
+        let collected: CollectionMetric = (String(localized: "SPECIES COLLECTED"), speciesCount, (String(localized: "species"), String(localized: "species")), String(localized: "to collect"))
+        let evolved: CollectionMetric = (String(localized: "SPECIES EVOLVED"), evolvedSpeciesCount, (String(localized: "species"), String(localized: "species")), String(localized: "to evolve"))
+        let completed: CollectionMetric = (String(localized: "FAMILIES COMPLETED"), finalSpeciesCount, (String(localized: "family"), String(localized: "families")), String(localized: "to complete"))
         let collectionDefinitions: [
             (id: String, symbol: String, title: String, description: String, target: Int, metric: CollectionMetric)
         ] = [
-            ("collection-first", "sparkles", "First Hatch", "Hatch your first creature", 1, hatched),
-            ("collection-3", "circle.grid.3x3.fill", "Trio", "Hatch 3 creatures", 3, hatched),
-            ("collection-5", "pawprint.fill", "Handful", "Hatch 5 creatures", 5, hatched),
-            ("collection-10", "shippingbox.fill", "Breeder", "Hatch 10 creatures", 10, hatched),
-            ("collection-15", "bird.fill", "Nest Keeper", "Hatch 15 creatures", 15, hatched),
-            ("collection-25", "crown.fill", "Hatchery Master", "Hatch 25 creatures", 25, hatched),
-            ("species-3", "square.grid.2x2.fill", "Starter Set", "Collect 3 unique species", 3, collected),
-            ("species-5", "square.grid.3x3.fill", "Growing Collection", "Collect 5 unique species", 5, collected),
-            ("species-10", "books.vertical.fill", "Collector", "Collect 10 unique species", 10, collected),
-            ("species-15", "archivebox.fill", "Avid Collector", "Collect 15 unique species", 15, collected),
-            ("species-20", "tray.full.fill", "Field Archivist", "Collect 20 unique species", 20, collected),
-            ("species-25", "medal.fill", "Silver Collector", "Collect 25 unique species", 25, collected),
-            ("species-35", "map.fill", "Dex Cartographer", "Collect 35 unique species", 35, collected),
-            ("species-50", "trophy.fill", "Gold Collector", "Collect 50 unique species", 50, collected),
-            ("evolve-first", "arrow.triangle.2.circlepath", "First Evolution", "Evolve a creature to stage 2", 1, evolved),
-            ("evolve-3", "arrow.3.trianglepath", "Evolving", "Evolve 3 different species", 3, evolved),
-            ("evolve-5", "atom", "Evolution Specialist", "Evolve 5 different species", 5, evolved),
-            ("evolve-10", "flask.fill", "Evolution Researcher", "Evolve 10 different species", 10, evolved),
-            ("final-first", "point.3.connected.trianglepath.dotted", "Family Reunion", "Reach a creature's final stage", 1, completed),
-            ("final-3", "point.3.filled.connected.trianglepath.dotted", "Lineage Scholar", "Complete 3 evolution families", 3, completed)
+            ("collection-first", "sparkles", String(localized: "First Hatch"), String(localized: "Hatch your first creature"), 1, hatched),
+            ("collection-3", "circle.grid.3x3.fill", String(localized: "Trio"), String(localized: "Hatch 3 creatures"), 3, hatched),
+            ("collection-5", "pawprint.fill", String(localized: "Handful"), String(localized: "Hatch 5 creatures"), 5, hatched),
+            ("collection-10", "shippingbox.fill", String(localized: "Breeder"), String(localized: "Hatch 10 creatures"), 10, hatched),
+            ("collection-15", "bird.fill", String(localized: "Nest Keeper"), String(localized: "Hatch 15 creatures"), 15, hatched),
+            ("collection-25", "crown.fill", String(localized: "Hatchery Master"), String(localized: "Hatch 25 creatures"), 25, hatched),
+            ("species-3", "square.grid.2x2.fill", String(localized: "Starter Set"), String(localized: "Collect 3 unique species"), 3, collected),
+            ("species-5", "square.grid.3x3.fill", String(localized: "Growing Collection"), String(localized: "Collect 5 unique species"), 5, collected),
+            ("species-10", "books.vertical.fill", String(localized: "Collector"), String(localized: "Collect 10 unique species"), 10, collected),
+            ("species-15", "archivebox.fill", String(localized: "Avid Collector"), String(localized: "Collect 15 unique species"), 15, collected),
+            ("species-20", "tray.full.fill", String(localized: "Field Archivist"), String(localized: "Collect 20 unique species"), 20, collected),
+            ("species-25", "medal.fill", String(localized: "Silver Collector"), String(localized: "Collect 25 unique species"), 25, collected),
+            ("species-35", "map.fill", String(localized: "Dex Cartographer"), String(localized: "Collect 35 unique species"), 35, collected),
+            ("species-50", "trophy.fill", String(localized: "Gold Collector"), String(localized: "Collect 50 unique species"), 50, collected),
+            ("evolve-first", "arrow.triangle.2.circlepath", String(localized: "First Evolution"), String(localized: "Evolve a creature to stage 2"), 1, evolved),
+            ("evolve-3", "arrow.3.trianglepath", String(localized: "Evolving"), String(localized: "Evolve 3 different species"), 3, evolved),
+            ("evolve-5", "atom", String(localized: "Evolution Specialist"), String(localized: "Evolve 5 different species"), 5, evolved),
+            ("evolve-10", "flask.fill", String(localized: "Evolution Researcher"), String(localized: "Evolve 10 different species"), 10, evolved),
+            ("final-first", "point.3.connected.trianglepath.dotted", String(localized: "Family Reunion"), String(localized: "Reach a creature's final stage"), 1, completed),
+            ("final-3", "point.3.filled.connected.trianglepath.dotted", String(localized: "Lineage Scholar"), String(localized: "Complete 3 evolution families"), 3, completed)
         ]
         let collectionBadges = collectionDefinitions.map { definition in
             badge(
@@ -332,19 +332,19 @@ enum StatsBadgeCatalog {
             return badge(
                 id: "streak-\(target)",
                 symbol: target >= 30 ? "flame.circle.fill" : "flame.fill",
-                title: "\(target) Day Streak",
-                description: "Reach your daily goal for \(target) consecutive days",
+                title: String(localized: "\(target) Day Streak"),
+                description: String(localized: "Reach your daily goal for \(target) consecutive days"),
                 tint: NanoTheme.orange,
                 unlocked: completionDate != nil,
                 completedAt: completionDate,
                 progress: .count(
-                    caption: "CURRENT STREAK",
+                    caption: String(localized: "CURRENT STREAK"),
                     current: streaks.current,
                     target: target,
-                    noun: ("day", "days"),
-                    remainingVerb: "in a row",
+                    noun: (String(localized: "day"), String(localized: "days")),
+                    remainingVerb: String(localized: "in a row"),
                     note: streaks.best > streaks.current
-                        ? "Best streak: \(streaks.best) day\(streaks.best == 1 ? "" : "s")" : nil
+                        ? String(localized: "Best streak: \(streaks.best) days") : nil
                 )
             )
         }
@@ -356,8 +356,8 @@ enum StatsBadgeCatalog {
             badge(
                 id: "weekend-warrior",
                 symbol: "sun.max.fill",
-                title: "Weekend Warrior",
-                description: "Reach your goal on Saturday and Sunday",
+                title: String(localized: "Weekend Warrior"),
+                description: String(localized: "Reach your goal on Saturday and Sunday"),
                 tint: NanoTheme.orange,
                 unlocked: weekendDate != nil,
                 completedAt: weekendDate,
@@ -368,52 +368,52 @@ enum StatsBadgeCatalog {
             badge(
                 id: "monthly-marathon",
                 symbol: "calendar.badge.checkmark",
-                title: "Monthly Marathon",
-                description: "Reach your goal 25 times",
+                title: String(localized: "Monthly Marathon"),
+                description: String(localized: "Reach your goal 25 times"),
                 tint: NanoTheme.orange,
                 unlocked: goalDays.count >= 25,
                 completedAt: goalDays.dropFirst(24).first?.day,
                 progress: .count(
-                    caption: "GOALS REACHED",
+                    caption: String(localized: "GOALS REACHED"),
                     current: goalDays.count,
                     target: 25,
-                    noun: ("goal day", "goal days"),
-                    remainingVerb: "to go"
+                    noun: (String(localized: "goal day"), String(localized: "goal days")),
+                    remainingVerb: String(localized: "to go")
                 )
             )
         )
 
         let goalTargets: [(Int, String)] = [
-            (1, "Goal Getter"), (3, "Triple Threat"), (7, "Week Winner"),
-            (15, "Consistent Walker"), (30, "Monthly Pace"), (50, "Goal Veteran")
+            (1, String(localized: "Goal Getter")), (3, String(localized: "Triple Threat")), (7, String(localized: "Week Winner")),
+            (15, String(localized: "Consistent Walker")), (30, String(localized: "Monthly Pace")), (50, String(localized: "Goal Veteran"))
         ]
         var intensityBadges = goalTargets.map { count, title in
             badge(
                 id: "goal-\(count)",
                 symbol: "flag.checkered",
                 title: title,
-                description: "Reach your daily goal \(count) time\(count == 1 ? "" : "s")",
+                description: String(localized: "Reach your daily goal \(count) times"),
                 tint: NanoTheme.green,
                 unlocked: goalDays.count >= count,
                 completedAt: goalDays.dropFirst(max(count - 1, 0)).first?.day,
                 progress: .count(
-                    caption: "GOALS REACHED",
+                    caption: String(localized: "GOALS REACHED"),
                     current: goalDays.count,
                     target: count,
-                    noun: ("goal day", "goal days"),
-                    remainingVerb: "to go"
+                    noun: (String(localized: "goal day"), String(localized: "goal days")),
+                    remainingVerb: String(localized: "to go")
                 )
             )
         }
         let intensityDefinitions: [
             (id: String, symbol: String, title: String, description: String, threshold: Int)
         ] = [
-            ("double-goal", "bolt.fill", "Double Down", "Double your daily goal in one day", dailyGoal * 2),
-            ("triple-goal", "bolt.circle.fill", "Triple Threat Day", "Triple your daily goal in one day", dailyGoal * 3),
-            ("steps-5k", "figure.walk", "5K Steps", "Walk 5,000 steps in one day", 5_000),
-            ("steps-10k", "figure.walk.motion", "10K Steps", "Walk 10,000 steps in one day", 10_000),
-            ("steps-15k", "figure.run", "15K Steps", "Walk 15,000 steps in one day", 15_000),
-            ("steps-20k", "figure.hiking", "20K Steps", "Walk 20,000 steps in one day", 20_000)
+            ("double-goal", "bolt.fill", String(localized: "Double Down"), String(localized: "Double your daily goal in one day"), dailyGoal * 2),
+            ("triple-goal", "bolt.circle.fill", String(localized: "Triple Threat Day"), String(localized: "Triple your daily goal in one day"), dailyGoal * 3),
+            ("steps-5k", "figure.walk", String(localized: "5K Steps"), String(localized: "Walk 5,000 steps in one day"), 5_000),
+            ("steps-10k", "figure.walk.motion", String(localized: "10K Steps"), String(localized: "Walk 10,000 steps in one day"), 10_000),
+            ("steps-15k", "figure.run", String(localized: "15K Steps"), String(localized: "Walk 15,000 steps in one day"), 15_000),
+            ("steps-20k", "figure.hiking", String(localized: "20K Steps"), String(localized: "Walk 20,000 steps in one day"), 20_000)
         ]
         intensityBadges.append(contentsOf: intensityDefinitions.map { definition in
             badge(
@@ -425,21 +425,21 @@ enum StatsBadgeCatalog {
                 unlocked: maximumSteps >= definition.threshold,
                 completedAt: ordered.first(where: { $0.steps >= definition.threshold })?.day,
                 progress: .count(
-                    caption: "BEST SINGLE DAY",
+                    caption: String(localized: "BEST SINGLE DAY"),
                     current: maximumSteps,
                     target: definition.threshold,
-                    noun: ("step", "steps"),
-                    remainingVerb: "in one day",
-                    note: todaySteps.map { "Today: \($0.formatted()) steps" }
+                    noun: (String(localized: "step"), String(localized: "steps")),
+                    remainingVerb: String(localized: "in one day"),
+                    note: todaySteps.map { String(localized: "Today: \($0.formatted()) steps") }
                 )
             )
         })
 
         let sections = [
-            StatsBadgeSection(id: "distance", title: "Distance", badges: distanceBadges),
-            StatsBadgeSection(id: "collection", title: "Collection", badges: collectionBadges),
-            StatsBadgeSection(id: "consistency", title: "Consistency", badges: consistencyBadges),
-            StatsBadgeSection(id: "intensity", title: "Intensity", badges: intensityBadges)
+            StatsBadgeSection(id: "distance", title: String(localized: "Distance"), badges: distanceBadges),
+            StatsBadgeSection(id: "collection", title: String(localized: "Collection"), badges: collectionBadges),
+            StatsBadgeSection(id: "consistency", title: String(localized: "Consistency"), badges: consistencyBadges),
+            StatsBadgeSection(id: "intensity", title: String(localized: "Intensity"), badges: intensityBadges)
         ]
 
         guard
@@ -603,25 +603,25 @@ enum StatsBadgeCatalog {
         switch weekday {
         case 7:
             current = metGoal(on: today) ? 1 : 0
-            caption = "THIS WEEKEND"
+            caption = String(localized: "THIS WEEKEND")
             remaining = current == 1
-                ? "Hit your goal again tomorrow to unlock"
-                : "Hit your goal today and tomorrow"
+                ? String(localized: "Hit your goal again tomorrow to unlock")
+                : String(localized: "Hit your goal today and tomorrow")
         case 1:
             let saturday = calendar.date(byAdding: .day, value: -1, to: today) ?? today
             if metGoal(on: saturday) {
                 current = 1
-                caption = "THIS WEEKEND"
-                remaining = "Hit your goal today to unlock"
+                caption = String(localized: "THIS WEEKEND")
+                remaining = String(localized: "Hit your goal today to unlock")
             } else {
                 current = 0
-                caption = "NEXT WEEKEND"
-                remaining = "Hit your goal next Saturday and Sunday"
+                caption = String(localized: "NEXT WEEKEND")
+                remaining = String(localized: "Hit your goal next Saturday and Sunday")
             }
         default:
             current = 0
-            caption = "NEXT WEEKEND"
-            remaining = "Hit your goal on Saturday and Sunday"
+            caption = String(localized: "NEXT WEEKEND")
+            remaining = String(localized: "Hit your goal on Saturday and Sunday")
         }
         return BadgeProgress(
             caption: caption,
@@ -629,7 +629,7 @@ enum StatsBadgeCatalog {
             target: 2,
             currentText: "\(current)",
             targetText: "2",
-            unit: "goal days",
+            unit: String(localized: "goal days"),
             remainingText: remaining
         )
     }
@@ -753,7 +753,7 @@ struct RecentAchievementsRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            StatsSectionHeader(number: sectionNumber, title: "ACHIEVEMENTS") {
+            StatsSectionHeader(number: sectionNumber, title: String(localized: "ACHIEVEMENTS")) {
                 Button {
                     destination = BadgeDestination(highlightBadgeID: nil)
                 } label: {
@@ -947,7 +947,7 @@ private struct AchievementCard: View {
                 .lineLimit(badge.title.contains(" ") ? 2 : 1)
                 .minimumScaleFactor(0.75)
                 .multilineTextAlignment(.center)
-            Text(badge.completedAt?.formatted(.dateTime.month(.abbreviated).day()) ?? "UNLOCKED")
+            Text(badge.completedAt?.formatted(.dateTime.month(.abbreviated).day()) ?? String(localized: "UNLOCKED"))
                 .font(NanoFont.aldrich(7))
                 .foregroundStyle(badge.tint)
                 .lineLimit(1)
@@ -1160,8 +1160,8 @@ private struct BadgeGridCell: View {
                 .frame(minHeight: 40, alignment: .top)
             Label(
                 badge.unlocked
-                    ? badge.completedAt?.formatted(.dateTime.month(.abbreviated).day()) ?? "Earned"
-                    : "Locked",
+                    ? badge.completedAt?.formatted(.dateTime.month(.abbreviated).day()) ?? String(localized: "Earned")
+                    : String(localized: "Locked"),
                 systemImage: badge.unlocked ? "checkmark.seal.fill" : "lock.fill"
             )
             .font(.caption)
@@ -1534,7 +1534,7 @@ private struct BadgeShareButton: View {
                 } else {
                     Image(systemName: "square.and.arrow.up")
                 }
-                Text(isPreparing ? "Preparing…" : "Share achievement")
+                Text(isPreparing ? String(localized: "Preparing…") : String(localized: "Share achievement"))
             }
             .font(.system(.subheadline, design: .rounded, weight: .semibold))
             .frame(maxWidth: .infinity, minHeight: 52)
@@ -1545,7 +1545,7 @@ private struct BadgeShareButton: View {
         .disabled(isPreparing)
         .sheet(isPresented: $presentsShareSheet) {
             if let shareImage {
-                BadgeActivityShareSheet(items: [shareImage, "I just unlocked “\(badge.title)” in Nanobeasts!"])
+                BadgeActivityShareSheet(items: [shareImage, String(localized: "I just unlocked “\(badge.title)” in Nanobeasts!")])
                     .presentationDetents([.medium, .large])
             }
         }

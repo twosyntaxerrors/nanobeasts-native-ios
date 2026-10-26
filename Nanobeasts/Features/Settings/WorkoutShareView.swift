@@ -143,17 +143,17 @@ struct WorkoutShareComposer: View {
                     shareItem = nil
 
                     if error != nil {
-                        shareError = "The workout photo couldn’t be shared. Please try again."
+                        shareError = String(localized: "The workout photo couldn’t be shared. Please try again.")
                         return
                     }
                     guard completed else { return }
 
                     let savedToPhotos = activityType == .saveToCameraRoll
                     let confirmation = WorkoutShareConfirmation(
-                        title: savedToPhotos ? "Photo saved to Photos" : "Workout photo shared",
+                        title: savedToPhotos ? String(localized: "Photo saved to Photos") : String(localized: "Workout photo shared"),
                         message: savedToPhotos
-                            ? "Your workout photo is now in the Photos app."
-                            : "Your workout photo was shared successfully."
+                            ? String(localized: "Your workout photo is now in the Photos app.")
+                            : String(localized: "Your workout photo was shared successfully.")
                     )
 
                     // Let the activity sheet finish dismissing before presenting the confirmation.
@@ -166,7 +166,7 @@ struct WorkoutShareComposer: View {
         .alert("Couldn’t prepare your share", isPresented: Binding(
             get: { shareError != nil }, set: { if !$0 { shareError = nil } }
         )) { Button("OK", role: .cancel) { shareError = nil } } message: {
-            Text(shareError ?? "Please try again.")
+            Text(shareError ?? String(localized: "Please try again."))
         }
         .alert(item: $shareConfirmation) { confirmation in
             Alert(
@@ -182,14 +182,14 @@ struct WorkoutShareComposer: View {
             do {
                 guard let data = try await selectedPhoto.loadTransferable(type: Data.self),
                       let image = UIImage(data: data) else {
-                    shareError = "This photo couldn’t be opened. Choose another photo or try again."
+                    shareError = String(localized: "This photo couldn’t be opened. Choose another photo or try again.")
                     return
                 }
                 try Task.checkCancellation()
                 photo = image
             } catch is CancellationError {
             } catch {
-                shareError = "The photo couldn’t be loaded. Check your connection if it’s stored in iCloud, or choose another."
+                shareError = String(localized: "The photo couldn’t be loaded. Check your connection if it’s stored in iCloud, or choose another.")
             }
         }
         .onChange(of: style) { _, _ in
@@ -234,7 +234,7 @@ struct WorkoutShareComposer: View {
             HStack(spacing: 10) {
                 if isRendering { ProgressView().tint(NanoTheme.background) }
                 else { Image(systemName: needsPhoto ? "photo" : "square.and.arrow.up") }
-                Text(isRendering ? "Preparing image…" : needsPhoto ? "Add a photo to share" : style.shareTitle)
+                Text(isRendering ? String(localized: "Preparing image…") : needsPhoto ? String(localized: "Add a photo to share") : style.shareTitle)
                     .font(.custom("Aldrich-Regular", size: 14, relativeTo: .headline))
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -275,7 +275,7 @@ struct WorkoutShareComposer: View {
                 .disabled(busy || (option == .route && payload.route.count < 2))
                 .opacity(option == .route && payload.route.count < 2 ? 0.45 : 1)
                 .accessibilityAddTraits(style == option ? .isSelected : [])
-                .accessibilityHint(option == .route && payload.route.count < 2 ? "No GPS route was recorded for this workout" : option.detail)
+                .accessibilityHint(option == .route && payload.route.count < 2 ? String(localized: "No GPS route was recorded for this workout") : option.detail)
             }
         }
         .padding(4).background(NanoTheme.surface, in: RoundedRectangle(cornerRadius: 16))
@@ -402,7 +402,7 @@ struct WorkoutShareComposer: View {
                 allowed = await AVCaptureDevice.requestAccess(for: .video)
             }
             if allowed { cameraPresented = true }
-            else { shareError = "Camera access is off. Allow Nanobeasts to use your camera in iPhone Settings, or choose a photo instead." }
+            else { shareError = String(localized: "Camera access is off. Allow Nanobeasts to use your camera in iPhone Settings, or choose a photo instead.") }
         }
     }
 
@@ -413,7 +413,7 @@ struct WorkoutShareComposer: View {
             await Task.yield()
             defer { isRendering = false }
             guard let image = renderedImage(for: style), let data = image.pngData() else {
-                shareError = "The image couldn’t be rendered. Please try again."
+                shareError = String(localized: "The image couldn’t be rendered. Please try again.")
                 return
             }
             do {
@@ -422,7 +422,7 @@ struct WorkoutShareComposer: View {
                 let url = directory.appendingPathComponent("Nanobeasts-\(UUID().uuidString).png")
                 try data.write(to: url, options: .atomic)
                 shareItem = WorkoutRenderedShare(url: url)
-            } catch { shareError = "The share image couldn’t be saved. Please try again." }
+            } catch { shareError = String(localized: "The share image couldn’t be saved. Please try again.") }
         }
     }
 
@@ -433,7 +433,7 @@ struct WorkoutShareComposer: View {
             await Task.yield()
             defer { isRendering = false }
             guard let image = renderedImage(for: .sticker), let data = image.pngData() else {
-                shareError = "The overlay couldn’t be prepared. Please try again."
+                shareError = String(localized: "The overlay couldn’t be prepared. Please try again.")
                 return
             }
             UIPasteboard.general.setData(data, forPasteboardType: "public.png")
@@ -487,9 +487,9 @@ private enum WorkoutShareStyle: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .photo: "Photo"
-        case .route: "Route card"
-        case .sticker: "Overlay"
+        case .photo: String(localized: "Photo")
+        case .route: String(localized: "Route card")
+        case .sticker: String(localized: "Overlay")
         }
     }
 
@@ -503,17 +503,17 @@ private enum WorkoutShareStyle: String, CaseIterable, Identifiable {
 
     var detail: String {
         switch self {
-        case .photo: "Your photo, with your workout stats."
-        case .route: "A finished route card, ready to share without a photo."
-        case .sticker: "Just your stats and route. A transparent PNG for another app."
+        case .photo: String(localized: "Your photo, with your workout stats.")
+        case .route: String(localized: "A finished route card, ready to share without a photo.")
+        case .sticker: String(localized: "Just your stats and route. A transparent PNG for another app.")
         }
     }
 
     var shareTitle: String {
         switch self {
-        case .photo: "Share photo"
-        case .route: "Share route card"
-        case .sticker: "Share transparent PNG"
+        case .photo: String(localized: "Share photo")
+        case .route: String(localized: "Share route card")
+        case .sticker: String(localized: "Share transparent PNG")
         }
     }
 
@@ -614,7 +614,7 @@ private struct WorkoutRoutePoster: View {
             }
             .padding(.bottom, 92)
 
-            Text(payload.workoutName.uppercased())
+            Text(payload.workoutName.localizedForDisplay.uppercased())
                 .font(NanoFont.aldrich(28)).tracking(3)
                 .foregroundStyle(NanoTheme.teal)
                 .padding(.bottom, 20)
@@ -636,9 +636,9 @@ private struct WorkoutRoutePoster: View {
 
             Rectangle().fill(.white.opacity(0.15)).frame(height: 1)
             HStack(alignment: .top, spacing: 30) {
-                metric("STEPS", value: payload.steps.formatted())
+                metric(String(localized: "STEPS"), value: payload.steps.formatted())
                 Spacer()
-                metric("ACTIVE TIME", value: shareTime(payload.elapsedSeconds))
+                metric(String(localized: "ACTIVE TIME"), value: shareTime(payload.elapsedSeconds))
             }
             .padding(.top, 36)
             .padding(.bottom, 76)
@@ -672,11 +672,11 @@ private struct WorkoutShareOverlay: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            metric("Distance", value: String(format: "%.2f mi", payload.distanceMiles))
+            metric(String(localized: "Distance"), value: String(format: String(localized: "%.2f mi"), payload.distanceMiles))
             Spacer().frame(height: 26)
-            metric("Steps", value: payload.steps.formatted())
+            metric(String(localized: "Steps"), value: payload.steps.formatted())
             Spacer().frame(height: 26)
-            metric("Time", value: shareTime(payload.elapsedSeconds))
+            metric(String(localized: "Time"), value: shareTime(payload.elapsedSeconds))
             if payload.route.count > 1 {
                 WorkoutRouteShape(coordinates: payload.route, breakIndices: payload.routeBreakIndices)
                     .stroke(NanoTheme.orange, style: StrokeStyle(lineWidth: 8, lineCap: .round, lineJoin: .round))

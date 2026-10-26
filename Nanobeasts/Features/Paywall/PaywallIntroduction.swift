@@ -205,7 +205,7 @@ struct PaywallCheckout: View {
     let summary: String
     let renewalNotice: String
     let tint: Color
-    var reassurance: String = "Cancel anytime"
+    var reassurance: String = String(localized: "Cancel anytime")
     var billingPrice: String? = nil
     var billingLeadIn: String = ""
     var isPurchasing = false
@@ -234,7 +234,7 @@ struct PaywallCheckout: View {
             Button(action: onPurchase) {
                 HStack(spacing: 9) {
                     if isPurchasing { ProgressView().tint(.black) }
-                    Text(isPurchasing ? "Connecting securely…" : title).font(.headline)
+                    Text(isPurchasing ? String(localized: "Connecting securely…") : title).font(.headline)
                 }
                 .foregroundStyle(.black)
                 .frame(maxWidth: .infinity, minHeight: 56)
@@ -271,7 +271,7 @@ struct PaywallCheckout: View {
             .frame(minWidth: 44, minHeight: 44)
         Link("Terms", destination: URL(string: "https://nanobeasts.app/terms")!)
             .frame(minWidth: 44, minHeight: 44)
-        Button(isRestoring ? "Restoring…" : "Restore", action: onRestore)
+        Button(isRestoring ? String(localized: "Restoring…") : String(localized: "Restore"), action: onRestore)
             .disabled(isRestoreDisabled).frame(minWidth: 44, minHeight: 44)
     }
 }
@@ -319,7 +319,7 @@ struct LifetimeWinbackPopup: View {
             Button(action: onPurchase) {
                 HStack(spacing: 8) {
                     if isPurchasing { ProgressView().tint(.black) }
-                    Text(isPurchasing ? "Connecting securely…" : "Unlock Forever")
+                    Text(isPurchasing ? String(localized: "Connecting securely…") : String(localized: "Unlock Forever"))
                         .font(.headline).fixedSize(horizontal: false, vertical: true)
                 }
                 .frame(maxWidth: .infinity, minHeight: 56).padding(.vertical, 2)

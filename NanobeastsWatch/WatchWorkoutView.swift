@@ -154,7 +154,7 @@ struct WatchWorkoutView: View {
                 }
                 .frame(width: 100, height: 100)
                 .accessibilityLabel("Starting in \(remaining)")
-                Text(recorder.startingWorkoutName).font(.headline).lineLimit(1).minimumScaleFactor(0.7)
+                Text(recorder.startingWorkoutName.localizedForDisplay).font(.headline).lineLimit(1).minimumScaleFactor(0.7)
                 Button("Cancel", role: .cancel) { recorder.cancelStart() }.font(.footnote)
             } else {
                 ProgressView("Getting ready")
@@ -165,16 +165,16 @@ struct WatchWorkoutView: View {
 
     private func controls(_ state: WatchWorkoutSnapshot) -> some View {
         VStack(spacing: 14) {
-            Text(state.name).font(.headline).foregroundStyle(accent).lineLimit(1).minimumScaleFactor(0.7)
+            Text(state.name.localizedForDisplay).font(.headline).foregroundStyle(accent).lineLimit(1).minimumScaleFactor(0.7)
             if state.automaticallyPaused == true && state.phase == .paused {
                 Text("Taking a breather. Walk to resume.").font(.caption2).foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
             }
             HStack(spacing: 12) {
-                control(state.phase == .paused ? "Resume" : "Pause", symbol: state.phase == .paused ? "play.fill" : "pause.fill", color: accent) {
+                control(state.phase == .paused ? String(localized: "Resume") : String(localized: "Pause"), symbol: state.phase == .paused ? "play.fill" : "pause.fill", color: accent) {
                     recorder.pauseOrResume()
                 }
-                control("Finish", symbol: "stop.fill", color: .red) { confirmsFinish = true }
+                control(String(localized: "Finish"), symbol: "stop.fill", color: .red) { confirmsFinish = true }
             }
             Button("View Stats", systemImage: "chart.bar.fill") { page = .metrics }
                 .lineLimit(1).minimumScaleFactor(0.8)
@@ -202,8 +202,8 @@ struct WatchWorkoutView: View {
                     Text("STEPS").font(.caption2).foregroundStyle(.secondary)
                     if !state.indoor {
                         let fresh = recorder.lastGPSFix.map { timeline.date.timeIntervalSince($0) < 20 } ?? false
-                        let title = state.routeEnabled == false ? "GPS routes off" : state.phase == .paused ? "Route paused"
-                            : recorder.routeNotice != nil ? "GPS unavailable" : fresh ? "GPS connected" : "Acquiring GPS"
+                        let title = state.routeEnabled == false ? String(localized: "GPS routes off") : state.phase == .paused ? String(localized: "Route paused")
+                            : recorder.routeNotice != nil ? String(localized: "GPS unavailable") : fresh ? String(localized: "GPS connected") : String(localized: "Acquiring GPS")
                         Label(title, systemImage: state.phase == .paused ? "pause.fill" : "location.fill")
                             .font(.headline).foregroundStyle(fresh ? accent : .orange)
                             .lineLimit(1).minimumScaleFactor(0.75)
@@ -227,18 +227,18 @@ struct WatchWorkoutView: View {
     private func summary(_ state: WatchWorkoutSnapshot) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
-                Text(state.name).font(.headline).foregroundStyle(accent).lineLimit(1).minimumScaleFactor(0.7)
+                Text(state.name.localizedForDisplay).font(.headline).foregroundStyle(accent).lineLimit(1).minimumScaleFactor(0.7)
                 if !state.hasRecordedActivity {
                     Label("Workout discarded", systemImage: "trash")
                         .font(.headline)
                     Text("No activity was recorded. Nothing was added to your history.")
                         .font(.body).foregroundStyle(.secondary)
                 } else {
-                summaryRow("Time", WorkoutMetricsFormat.time(state.elapsed))
-                summaryRow("Distance", String(format: "%.2f mi", state.distanceMiles))
-                summaryRow("Active calories", "\(Int(state.calories)) kcal")
-                summaryRow("Average pace", WorkoutMetricsFormat.pace(elapsed: state.elapsed, miles: state.distanceMiles) + " /mi")
-                summaryRow("Steps", state.steps.formatted())
+                summaryRow(String(localized: "Time"), WorkoutMetricsFormat.time(state.elapsed))
+                summaryRow(String(localized: "Distance"), String(format: String(localized: "%.2f mi"), state.distanceMiles))
+                summaryRow(String(localized: "Active calories"), String(localized: "\(Int(state.calories)) kcal"))
+                summaryRow(String(localized: "Average pace"), WorkoutMetricsFormat.pace(elapsed: state.elapsed, miles: state.distanceMiles) + String(localized: " /mi"))
+                summaryRow(String(localized: "Steps"), state.steps.formatted())
                 Label(state.healthWorkoutID == nil ? "Saved to Nano" : "Saved to Apple Health", systemImage: "checkmark.circle.fill")
                     .font(.footnote).foregroundStyle(.green)
                 if !state.indoor {
@@ -277,7 +277,7 @@ struct WatchWorkoutStartButton: View {
                         .frame(width: 32, height: 32).background(accent, in: Circle())
                     Spacer()
                 }
-                Text(title).font(.system(size: 18, weight: .semibold, design: .rounded))
+                Text(title.localizedForDisplay).font(.system(size: 18, weight: .semibold, design: .rounded))
                     .frame(maxWidth: .infinity, alignment: .leading).lineLimit(1).minimumScaleFactor(0.75)
             }
             .padding(9).frame(maxWidth: .infinity, minHeight: 75)

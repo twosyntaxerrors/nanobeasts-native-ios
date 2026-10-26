@@ -11,6 +11,9 @@ settings:
     TARGETED_DEVICE_FAMILY: "1"
     SUPPORTS_MACCATALYST: NO
     SWIFT_STRICT_CONCURRENCY: minimal
+    SWIFT_EMIT_LOC_STRINGS: YES
+    LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+    STRING_CATALOG_GENERATE_SYMBOLS: NO
 packages:
   RevenueCat:
     url: https://github.com/RevenueCat/purchases-ios-spm.git
@@ -118,6 +121,7 @@ targets:
       - path: NanobeastsShared/NanoAccent.swift
       - path: NanobeastsShared/NanoSubscriptionAccess.swift
       - path: NanobeastsShared/WorkoutHealthRouteWriter.swift
+      - path: NanobeastsShared/LocalizedDisplay.swift
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.twosyntaxerrors.nanobeasts.native.watchkitapp

@@ -75,8 +75,8 @@ enum DistanceUnitPreference: String, Codable, CaseIterable, Identifiable, Sendab
 
     var displayName: String {
         switch self {
-        case .miles: "Miles"
-        case .kilometers: "Kilometers"
+        case .miles: String(localized: "Miles")
+        case .kilometers: String(localized: "Kilometers")
         }
     }
 
@@ -925,7 +925,7 @@ final class AppStore {
     }
 
     var analyticsRangeLabel: String {
-        guard let first = analyticsHistory.first?.day else { return "YOUR JOURNEY" }
+        guard let first = analyticsHistory.first?.day else { return String(localized: "YOUR JOURNEY") }
         let calendar = Calendar.autoupdatingCurrent
         let days = max(
             calendar.dateComponents(
@@ -935,7 +935,7 @@ final class AppStore {
             ).day ?? 0,
             0
         )
-        return days >= 330 ? "PAST 12 MONTHS" : "\(max(days + 1, 1)) DAYS OF HISTORY"
+        return days >= 330 ? String(localized: "PAST 12 MONTHS") : String(localized: "\(max(days + 1, 1)) DAYS OF HISTORY")
     }
 
     var journeyDayCount: Int {
@@ -949,8 +949,8 @@ final class AppStore {
     }
 
     var journeyRangeLabel: String {
-        guard let journeyStartedAt else { return "YOUR NANO JOURNEY" }
-        return "SINCE \(journeyStartedAt.formatted(.dateTime.month(.abbreviated).day().year()).uppercased())"
+        guard let journeyStartedAt else { return String(localized: "YOUR NANO JOURNEY") }
+        return String(localized: "SINCE \(journeyStartedAt.formatted(.dateTime.month(.abbreviated).day().year()).uppercased())")
     }
 
     var appleHealthImportedHistoryRange: DateInterval? {

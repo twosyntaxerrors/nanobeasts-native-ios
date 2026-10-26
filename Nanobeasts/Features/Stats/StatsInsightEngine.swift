@@ -39,17 +39,17 @@ enum TrendRange: String, CaseIterable, Identifiable, Sendable {
 
     var accessibilityName: String {
         switch self {
-        case .week: "Last 7 days"
-        case .month: "Last 30 days"
-        case .year: "Last 12 months"
+        case .week: String(localized: "Last 7 days")
+        case .month: String(localized: "Last 30 days")
+        case .year: String(localized: "Last 12 months")
         }
     }
 
     var comparisonName: String {
         switch self {
-        case .week: "last week"
-        case .month: "the 30 days before"
-        case .year: "the year before"
+        case .week: String(localized: "last week")
+        case .month: String(localized: "the 30 days before")
+        case .year: String(localized: "the year before")
         }
     }
 }
@@ -247,14 +247,14 @@ struct StatsInsights: Sendable {
         if let best {
             switch range {
             case .week:
-                headline = line("Your best day was **\(best.date.formatted(.dateTime.weekday(.wide)))** with **\(best.steps.formatted()) steps**.")
+                headline = line(String(localized: "Your best day was **\(best.date.formatted(.dateTime.weekday(.wide)))** with **\(best.steps.formatted()) steps**."))
             case .month:
-                headline = line("Your strongest day this month was **\(best.date.formatted(.dateTime.month(.abbreviated).day()))** at **\(best.steps.formatted()) steps**.")
+                headline = line(String(localized: "Your strongest day this month was **\(best.date.formatted(.dateTime.month(.abbreviated).day()))** at **\(best.steps.formatted()) steps**."))
             case .year:
-                headline = line("**\(best.date.formatted(.dateTime.month(.wide)))** was your most active month, averaging **\(best.steps.formatted())** a day.")
+                headline = line(String(localized: "**\(best.date.formatted(.dateTime.month(.wide)))** was your most active month, averaging **\(best.steps.formatted())** a day."))
             }
         } else {
-            headline = line("Take a few steps and your **trend** starts here.")
+            headline = line(String(localized: "Take a few steps and your **trend** starts here."))
         }
 
         let highest = max(points.map(\.steps).max() ?? 0, goal(today))
@@ -311,15 +311,15 @@ struct StatsInsights: Sendable {
             let time = input.now.formatted(.dateTime.hour()).nonBreaking
             todayIsAhead = difference >= 0
             todayPace = difference >= 0
-                ? line("Today you're **\(difference.formatted()) steps ahead** of your usual \(time).")
-                : line("You usually have **\(usual.formatted())** by \(time). A **\(max(5, -difference / 100))-min walk** catches you up.")
+                ? line(String(localized: "Today you're **\(difference.formatted()) steps ahead** of your usual \(time)."))
+                : line(String(localized: "You usually have **\(usual.formatted())** by \(time). A **\(max(5, -difference / 100))-min walk** catches you up."))
         }
 
         return RhythmSnapshot(
             hourlyAverages: hourlyAverages, peakHours: peakStart...(peakStart + 1),
             weekdayAverages: weekdayAverages, bestWeekday: bestWeekday, weekendLiftPercent: lift,
             sampledDays: dayKeys.count,
-            headline: line("You move most around **\(hourRange(peakStart, peakStart + 2, calendar: calendar).nonBreaking)**."),
+            headline: line(String(localized: "You move most around **\(hourRange(peakStart, peakStart + 2, calendar: calendar).nonBreaking)**.")),
             todayPace: todayPace, todayIsAhead: todayIsAhead)
     }
 
@@ -350,7 +350,7 @@ struct StatsInsights: Sendable {
         }
 
         if let best = byDay.filter({ $0.value > 0 }).max(by: { $0.value < $1.value }) {
-            result.append(PersonalRecord(id: "day", title: "BEST DAY", value: best.value.formatted(),
+            result.append(PersonalRecord(id: "day", title: String(localized: "BEST DAY"), value: best.value.formatted(),
                                          unit: "steps", caption: date(best.key), isNew: best.key >= freshSince))
         }
 
@@ -359,29 +359,29 @@ struct StatsInsights: Sendable {
             weeks[calendar.dateInterval(of: .weekOfYear, for: day)?.start ?? day, default: 0] += steps
         }
         if let week = weeks.filter({ $0.value > 0 }).max(by: { $0.value < $1.value }) {
-            result.append(PersonalRecord(id: "week", title: "BEST WEEK", value: week.value.formatted(),
-                                         unit: "steps", caption: "Week of \(date(week.key))",
+            result.append(PersonalRecord(id: "week", title: String(localized: "BEST WEEK"), value: week.value.formatted(),
+                                         unit: "steps", caption: String(localized: "Week of \(date(week.key))"),
                                          isNew: calendar.isDate(week.key, equalTo: today, toGranularity: .weekOfYear)))
         }
 
-        result.append(PersonalRecord(id: "streak", title: "LONGEST STREAK", value: bestStreak.formatted(),
-                                     unit: bestStreak == 1 ? "day" : "days", caption: "Goal days in a row"))
+        result.append(PersonalRecord(id: "streak", title: String(localized: "LONGEST STREAK"), value: bestStreak.formatted(),
+                                     unit: bestStreak == 1 ? String(localized: "day") : String(localized: "days"), caption: String(localized: "Goal days in a row")))
 
         if let hour = hourly.filter({ $0.steps > 0 }).max(by: { $0.steps < $1.steps }) {
             let label = hourRange(calendar.component(.hour, from: hour.start),
                                   calendar.component(.hour, from: hour.start) + 1, calendar: calendar)
-            result.append(PersonalRecord(id: "hour", title: "PEAK HOUR", value: hour.steps.formatted(),
+            result.append(PersonalRecord(id: "hour", title: String(localized: "PEAK HOUR"), value: hour.steps.formatted(),
                                          unit: "steps", caption: "\(date(hour.start)) · \(label)",
                                          isNew: hour.start >= freshSince))
         }
 
         let lifetime = input.journeyRecords.reduce(0) { $0 + max($1.steps, 0) }
-        result.append(PersonalRecord(id: "lifetime", title: "LIFETIME STEPS", value: lifetime.formatted(),
+        result.append(PersonalRecord(id: "lifetime", title: String(localized: "LIFETIME STEPS"), value: lifetime.formatted(),
                                      unit: "", caption: input.journeyRangeLabel.capitalized))
         let distance = input.distanceUnit.value(forSteps: lifetime)
-        result.append(PersonalRecord(id: "distance", title: "DISTANCE", value: distance.formatted(.number.precision(.fractionLength(1))),
+        result.append(PersonalRecord(id: "distance", title: String(localized: "DISTANCE"), value: distance.formatted(.number.precision(.fractionLength(1))),
                                      unit: input.distanceUnit.abbreviation.lowercased(),
-                                     caption: "\(input.journeyDayCount.formatted()) days tracked"))
+                                     caption: String(localized: "\(input.journeyDayCount.formatted()) days tracked")))
         return result
     }
 

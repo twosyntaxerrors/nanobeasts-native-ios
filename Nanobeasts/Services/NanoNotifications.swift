@@ -163,8 +163,8 @@ final class NanoNotifications: ObservableObject {
         let key = "nanobeasts.notifications.lastMilestone"
         guard UserDefaults.standard.string(forKey: key) != milestone else { return }
         let content = UNMutableNotificationContent()
-        content.title = progress.isEgg ? "Your egg is close to hatching" : "An evolution is getting closer"
-        content.body = "\(progress.name) is nearly there. A little movement goes a long way."
+        content.title = progress.isEgg ? String(localized: "Your egg is close to hatching") : String(localized: "An evolution is getting closer")
+        content.body = String(localized: "\(progress.name) is nearly there. A little movement goes a long way.")
         content.sound = .default
         let request = UNNotificationRequest(identifier: Self.progressID, content: content,
             trigger: UNTimeIntervalNotificationTrigger(timeInterval: 1, repeats: false))

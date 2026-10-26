@@ -54,16 +54,16 @@ enum FriendsAPIError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .unauthorized:
-            "Your sign-in expired. Sign in again to see your friends."
+            String(localized: "Your sign-in expired. Sign in again to see your friends.")
         case .offline:
-            "Couldn't reach Nanobeasts. Check your connection and try again."
+            String(localized: "Couldn't reach Nanobeasts. Check your connection and try again.")
         case let .server(code):
             switch code {
             case "invite_not_found": "That invite code doesn't exist. Check it and try again."
             case "own_invite": "That's your own invite code. Share it with a friend instead."
             case "friend_limit": "You've reached the 100-friend limit."
             case "invalid_identity_token", "invalid_nonce": "Sign in with Apple didn't go through. Try again."
-            default: "Something went wrong. Try again in a moment."
+            default: String(localized: "Something went wrong. Try again in a moment.")
             }
         }
     }

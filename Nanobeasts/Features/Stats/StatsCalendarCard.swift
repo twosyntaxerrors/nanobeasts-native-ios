@@ -129,9 +129,9 @@ struct ActivityCalendarCard: View {
         let elapsed = monthDays.filter { $0.date.map { $0 <= today } ?? false }
         let hits = elapsed.filter { $0.steps >= dailyGoal }.count
         return HStack(spacing: 8) {
-            summaryChip(value: "\(hits)/\(elapsed.count)", label: "GOAL DAYS", symbol: "checkmark.seal.fill",
+            summaryChip(value: "\(hits)/\(elapsed.count)", label: String(localized: "GOAL DAYS"), symbol: "checkmark.seal.fill",
                         tint: NanoTheme.teal)
-            summaryChip(value: "\(currentStreak)", label: "STREAK", symbol: "flame.fill", tint: NanoTheme.orange)
+            summaryChip(value: "\(currentStreak)", label: String(localized: "STREAK"), symbol: "flame.fill", tint: NanoTheme.orange)
         }
     }
 
@@ -144,9 +144,9 @@ struct ActivityCalendarCard: View {
         let monthSteps = monthDays.reduce(0) { $0 + $1.steps }
         let monthName = displayMonth.formatted(.dateTime.month(.wide)).uppercased()
         return HStack(spacing: 8) {
-            summaryChip(value: weekSteps.formatted(), label: "THIS WEEK", symbol: "figure.walk",
+            summaryChip(value: weekSteps.formatted(), label: String(localized: "THIS WEEK"), symbol: "figure.walk",
                         tint: NanoTheme.teal)
-            summaryChip(value: monthSteps.formatted(), label: "\(monthName) STEPS", symbol: "calendar",
+            summaryChip(value: monthSteps.formatted(), label: String(localized: "\(monthName) STEPS"), symbol: "calendar",
                         tint: NanoTheme.cyan)
         }
     }
@@ -228,7 +228,7 @@ private struct CalendarProvenanceLegend: View {
             HStack(spacing: 10) {
                 if showsImportedHistory {
                     legendItem(
-                        title: "APPLE HEALTH · IMPORTED",
+                        title: String(localized: "APPLE HEALTH · IMPORTED"),
                         marker: .imported
                     )
                 }
@@ -239,7 +239,7 @@ private struct CalendarProvenanceLegend: View {
 
                 if let journeyStartDate {
                     legendItem(
-                        title: "JOURNEY BEGAN \(journeyStartDate.formatted(.dateTime.month(.abbreviated).day()).uppercased())",
+                        title: String(localized: "JOURNEY BEGAN \(journeyStartDate.formatted(.dateTime.month(.abbreviated).day()).uppercased())"),
                         marker: .journeyStart
                     )
                 }
@@ -384,12 +384,12 @@ private struct StatsCalendarCell: View {
     private func accessibilityLabel(for date: Date) -> String {
         var parts = [
             date.formatted(.dateTime.weekday(.wide).month(.wide).day().year()),
-            "\(day.steps.formatted()) steps",
+            String(localized: "\(day.steps.formatted()) steps"),
         ]
         if day.isImportedFromAppleHealth {
-            parts.append("imported from Apple Health")
+            parts.append(String(localized: "imported from Apple Health"))
         } else if day.isJourneyStart {
-            parts.append("Nanobeasts journey began")
+            parts.append(String(localized: "Nanobeasts journey began"))
         }
         return parts.joined(separator: ", ")
     }
@@ -542,7 +542,7 @@ private struct DailyFieldReportView: View {
                         ReportMetric(
                             icon: "flag.fill",
                             value: "\(goalPercent)%",
-                            label: "DAILY GOAL"
+                            label: String(localized: "DAILY GOAL")
                         )
                         ReportMetric(
                             icon: "location.fill",
@@ -550,7 +550,7 @@ private struct DailyFieldReportView: View {
                                 distance.formatted(
                                     .number.precision(.fractionLength(1))
                                 ) + " \(distanceUnit.abbreviation)",
-                            label: "DISTANCE"
+                            label: String(localized: "DISTANCE")
                         )
                     }
 
@@ -627,7 +627,7 @@ private struct DailyFieldReportView: View {
                             .background(Circle().fill(NanoTheme.orange))
 
                         VStack(alignment: .leading, spacing: 5) {
-                            Text(workout.name)
+                            Text(workout.name.localizedForDisplay)
                                 .font(NanoFont.aldrich(12))
                                 .foregroundStyle(NanoTheme.text)
                                 .lineLimit(1)
@@ -680,12 +680,12 @@ private struct DailyFieldReportView: View {
     private func workoutSummary(_ workout: WorkoutHistoryRecord) -> String {
         var parts = [formattedWorkoutDuration(workout.duration)]
         if workout.steps > 0 {
-            parts.append("\(workout.steps.formatted()) steps")
+            parts.append(String(localized: "\(workout.steps.formatted()) steps"))
         } else if workout.distanceMiles > 0 {
             parts.append(formattedWorkoutDistance(workout.distanceMiles))
         }
         if workout.calories > 0 {
-            parts.append("\(Int(workout.calories.rounded())) kcal")
+            parts.append(String(localized: "\(Int(workout.calories.rounded())) kcal"))
         }
         return parts.joined(separator: " · ")
     }
@@ -694,8 +694,8 @@ private struct DailyFieldReportView: View {
         let totalMinutes = max(0, Int(duration.rounded()) / 60)
         let hours = totalMinutes / 60
         let minutes = totalMinutes % 60
-        if hours > 0 { return "\(hours)h \(minutes)m" }
-        if minutes > 0 { return "\(minutes)m" }
+        if hours > 0 { return String(localized: "\(hours)h \(minutes)m") }
+        if minutes > 0 { return String(localized: "\(minutes)m") }
         return "<1m"
     }
 

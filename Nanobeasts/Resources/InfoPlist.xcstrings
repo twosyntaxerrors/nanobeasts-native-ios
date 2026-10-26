@@ -1,0 +1,390 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "CFBundleDisplayName": {
+      "comment": "Info.plist",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nanobeasts"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nanobeasts"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nanobeasts"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nanobeasts"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nanobeasts"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nanobeasts"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nanobeasts"
+          }
+        }
+      }
+    },
+    "NSCameraUsageDescription": {
+      "comment": "Info.plist",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nanobeasts uses the camera so you can add a finish-line photo to your workout share card."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nanobeasts usa la cámara para que puedas añadir una foto de meta a la tarjeta para compartir tu entrenamiento."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nanobeasts utilise l’appareil photo pour que tu puisses ajouter une photo d’arrivée à la carte de partage de ta séance."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nanobeasts usa la fotocamera per permetterti di aggiungere una foto del traguardo alla scheda di condivisione dell’allenamento."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nanobeastsはカメラを使用して、ワークアウトのシェアカードにゴールの写真を追加できるようにします。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nanobeasts 使用相机，让你可以在锻炼分享卡片中添加终点照片。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nanobeasts 使用相機，讓你可以在運動分享卡片中加入終點照片。"
+          }
+        }
+      }
+    },
+    "NSHealthShareUsageDescription": {
+      "comment": "Info.plist",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nanobeasts reads your steps to hatch and evolve your creatures, and can import your workouts and recorded routes from Apple Health for your history and sharing."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nanobeasts lee tus pasos para eclosionar y hacer evolucionar a tus criaturas, y puede importar tus entrenamientos y rutas registradas de Salud para tu historial y para compartir."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nanobeasts lit tes pas pour faire éclore et évoluer tes créatures, et peut importer tes séances et parcours enregistrés depuis Santé pour ton historique et le partage."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nanobeasts legge i tuoi passi per far schiudere ed evolvere le tue creature e può importare allenamenti e percorsi registrati da Salute per la cronologia e la condivisione."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nanobeastsは歩数を読み取ってクリーチャーをふ化・進化させます。また、履歴やシェアのために、ヘルスケアからワークアウトと記録したルートを読み込むことができます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nanobeasts 读取你的步数来孵化和进化生物，并可从健康 App 导入你的锻炼和记录路线，用于历史记录和分享。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nanobeasts 讀取你的步數來孵化和進化生物，並可從健康 App 匯入你的運動和記錄路線，用於歷史記錄和分享。"
+          }
+        }
+      }
+    },
+    "NSHealthUpdateUsageDescription": {
+      "comment": "Info.plist",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nanobeasts saves completed workouts, distance, and active energy to Apple Health when you allow it."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nanobeasts guarda en Salud los entrenamientos completados, la distancia y la energía activa cuando lo permites."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nanobeasts enregistre dans Santé les séances terminées, la distance et l’énergie active lorsque tu l’autorises."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nanobeasts salva in Salute gli allenamenti completati, la distanza e l’energia attiva quando lo consenti."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "許可すると、Nanobeastsは完了したワークアウト、距離、アクティブエネルギーをヘルスケアに保存します。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在你允许后，Nanobeasts 会将已完成的锻炼、距离和活动能量保存到健康 App。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在你允許後，Nanobeasts 會將已完成的運動、距離和活動能量儲存到健康 App。"
+          }
+        }
+      }
+    },
+    "NSLocationWhenInUseUsageDescription": {
+      "comment": "Info.plist",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nanobeasts uses your location during outdoor workouts to measure distance and draw your route."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nanobeasts usa tu ubicación durante los entrenamientos al aire libre para medir la distancia y dibujar tu ruta."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nanobeasts utilise ta position pendant les séances en extérieur pour mesurer la distance et tracer ton parcours."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nanobeasts usa la tua posizione durante gli allenamenti all’aperto per misurare la distanza e disegnare il percorso."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nanobeastsは屋外ワークアウト中に位置情報を使用して、距離を測りルートを描きます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nanobeasts 在户外锻炼时使用你的位置来测量距离并绘制路线。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nanobeasts 在戶外運動時使用你的位置來測量距離並繪製路線。"
+          }
+        }
+      }
+    },
+    "NSMotionUsageDescription": {
+      "comment": "Info.plist",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nanobeasts uses your iPhone motion data to count steps when Apple Health is not connected."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nanobeasts usa los datos de movimiento de tu iPhone para contar pasos cuando Salud no está conectada."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nanobeasts utilise les données de mouvement de ton iPhone pour compter tes pas lorsque Santé n’est pas connectée."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nanobeasts usa i dati di movimento di iPhone per contare i passi quando Salute non è collegata."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ヘルスケアに接続していない場合、NanobeastsはiPhoneのモーションデータを使用して歩数を数えます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未连接健康 App 时，Nanobeasts 使用 iPhone 的运动数据来计步。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未連接健康 App 時，Nanobeasts 使用 iPhone 的動作資料來計步。"
+          }
+        }
+      }
+    },
+    "NSPhotoLibraryAddUsageDescription": {
+      "comment": "Info.plist",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save the achievements, workout photos, and route videos you choose to your photo library."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guarda en tu fototeca los logros, fotos de entrenamientos y vídeos de rutas que elijas."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enregistre dans ta photothèque les succès, photos de séance et vidéos de parcours que tu choisis."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salva nella libreria foto i traguardi, le foto degli allenamenti e i video dei percorsi che scegli."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選んだ実績、ワークアウトの写真、ルート動画をフォトライブラリに保存します。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "将你选择的成就、锻炼照片和路线视频存储到照片图库。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "將你選擇的成就、運動照片和路線影片儲存到照片圖庫。"
+          }
+        }
+      }
+    },
+    "WorkoutRoute": {
+      "comment": "Info.plist",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Precise location keeps your workout route accurate and clears fog only where you actually traveled."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La ubicación exacta mantiene precisa la ruta de tu entrenamiento y despeja la niebla solo por donde realmente pasaste."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La position exacte garde ton parcours précis et ne dissipe le brouillard que là où tu es vraiment passé."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La posizione esatta mantiene preciso il percorso e dirada la nebbia solo dove sei passato davvero."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正確な位置情報により、ワークアウトのルートが正確になり、実際に通った場所だけ霧が晴れます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "精确位置能让锻炼路线保持准确，并只清除你实际走过之处的迷雾。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "精確位置能讓運動路線保持準確，並只清除你實際走過之處的迷霧。"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

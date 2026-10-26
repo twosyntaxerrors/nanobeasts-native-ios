@@ -139,9 +139,9 @@ struct LeaderboardView: View {
                 }
 
                 VStack(alignment: .leading, spacing: 14) {
-                    promise("trophy.fill", "Weekly standings with friends you invite")
-                    promise("lock.fill", "Only your friends see your daily step totals")
-                    promise("person.crop.circle", "You appear as \(displayName) with your current creature")
+                    promise("trophy.fill", String(localized: "Weekly standings with friends you invite"))
+                    promise("lock.fill", String(localized: "Only your friends see your daily step totals"))
+                    promise("person.crop.circle", String(localized: "You appear as \(displayName) with your current creature"))
                 }
                 .padding(18)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -180,7 +180,7 @@ struct LeaderboardView: View {
 
     private var displayName: String {
         let name = store.playerName.trimmingCharacters(in: .whitespacesAndNewlines)
-        return name.isEmpty ? "Researcher" : name
+        return name.isEmpty ? String(localized: "Researcher") : name
     }
 
     private func promise(_ symbol: String, _ text: String) -> some View {
@@ -286,7 +286,7 @@ struct LeaderboardView: View {
                 Button {
                     scope = option
                 } label: {
-                    Text(option.rawValue.uppercased())
+                    Text(option.rawValue.localizedForDisplay.uppercased())
                         .font(NanoFont.aldrich(12))
                         .tracking(1.2)
                         .foregroundStyle(scope == option ? NanoTheme.background : NanoTheme.secondaryText)
@@ -454,7 +454,7 @@ struct LeaderboardPodium: View {
 
             VStack(spacing: 2) {
                 HStack(spacing: 4) {
-                    Text(entry.map { $0.isMe ? "You" : $0.displayName } ?? (inviteURL == nil ? " " : "Who's next?"))
+                    Text(entry.map { $0.isMe ? String(localized: "You") : $0.displayName } ?? (inviteURL == nil ? " " : String(localized: "Who's next?")))
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(entry == nil ? NanoTheme.secondaryText : NanoTheme.text)
                         .lineLimit(1)
@@ -606,11 +606,11 @@ struct LeaderboardRow: View {
     }
 
     private func freshness(_ date: Date?) -> String {
-        guard let date else { return "No steps synced yet" }
-        if Date().timeIntervalSince(date) < 120 { return "Updated now" }
+        guard let date else { return String(localized: "No steps synced yet") }
+        if Date().timeIntervalSince(date) < 120 { return String(localized: "Updated now") }
         let formatter = RelativeDateTimeFormatter()
         formatter.unitsStyle = .abbreviated
-        return "Updated \(formatter.localizedString(for: date, relativeTo: Date()))"
+        return String(localized: "Updated \(formatter.localizedString(for: date, relativeTo: Date()))")
     }
 }
 
@@ -751,20 +751,20 @@ struct WeeklyResultsView: View {
 
     private var headline: String {
         guard let myIndex, ranking[myIndex].lastWeek > 0 else {
-            return "\(ranking.first?.displayName ?? "A friend") won the week"
+            return String(localized: "\(ranking.first?.displayName ?? String(localized: "A friend")) won the week")
         }
-        return myIndex == 0 ? "You won the week!" : "You finished #\(myIndex + 1)"
+        return myIndex == 0 ? String(localized: "You won the week!") : String(localized: "You finished #\(myIndex + 1)")
     }
 
     private var subheadline: String {
         guard let myIndex, ranking[myIndex].lastWeek > 0 else {
-            return "You didn't log steps on the board last week. This week is a fresh start."
+            return String(localized: "You didn't log steps on the board last week. This week is a fresh start.")
         }
         let steps = ranking[myIndex].lastWeek.formatted()
         if myIndex == 0 {
-            return "\(steps) steps. Defend the crown this week."
+            return String(localized: "\(steps) steps. Defend the crown this week.")
         }
         let gap = ranking[myIndex - 1].lastWeek - ranking[myIndex].lastWeek
-        return "\(steps) steps, \(gap.formatted()) short of #\(myIndex). The board just reset."
+        return String(localized: "\(steps) steps, \(gap.formatted()) short of #\(myIndex). The board just reset.")
     }
 }

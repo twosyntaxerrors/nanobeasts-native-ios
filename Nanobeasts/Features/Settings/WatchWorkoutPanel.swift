@@ -61,7 +61,7 @@ struct WatchWorkoutPanel: View {
                                             anchor: state.evolutionAnchor ?? fallbackEvolutionAnchor),
                                         elapsedSeconds: state.elapsed(at: timeline.date), distance: distance(state.distanceMiles),
                                         steps: state.steps,
-                                        heartRate: state.currentHeartRate(at: timeline.date).map { "\(Int($0)) bpm" } ?? "—",
+                                        heartRate: state.currentHeartRate(at: timeline.date).map { String(localized: "\(Int($0)) bpm") } ?? "—",
                                         paused: state.phase != .running, expanded: expanded || state.indoor,
                                         expand: state.indoor ? nil : { expanded.toggle() })
                                 }
@@ -183,10 +183,10 @@ struct WatchWorkoutPanel: View {
                     }
                     Rectangle().fill(NanoTheme.elevated).frame(height: 1)
                     LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], alignment: .leading, spacing: 22) {
-                        metric(state.steps.formatted(), "STEPS")
-                        metric(distance(state.distanceMiles), "DISTANCE")
-                        metric("\(Int(state.calories)) kcal", "ACTIVE ENERGY")
-                        metric(state.currentHeartRate(at: timeline.date).map { "\(Int($0)) bpm" } ?? "—", "HEART RATE")
+                        metric(state.steps.formatted(), String(localized: "STEPS"))
+                        metric(distance(state.distanceMiles), String(localized: "DISTANCE"))
+                        metric(String(localized: "\(Int(state.calories)) kcal"), String(localized: "ACTIVE ENERGY"))
+                        metric(state.currentHeartRate(at: timeline.date).map { String(localized: "\(Int($0)) bpm") } ?? "—", String(localized: "HEART RATE"))
                     }
                 }
                 .padding(20)
@@ -281,37 +281,37 @@ struct WatchWorkoutPanel: View {
 
     private func statusTitle(_ state: WatchWorkoutSnapshot) -> String {
         switch state.phase {
-        case .running: "ADVENTURE IN MOTION"
-        case .paused: state.automaticallyPaused == true ? "TAKING A BREATHER" : "WORKOUT PAUSED"
-        case .saving: "SAVING YOUR ADVENTURE"
-        case .finished: state.hasRecordedActivity ? "ADVENTURE COMPLETE" : "WORKOUT DISCARDED"
-        case .failed: "WORKOUT NEEDS ATTENTION"
+        case .running: String(localized: "ADVENTURE IN MOTION")
+        case .paused: state.automaticallyPaused == true ? String(localized: "TAKING A BREATHER") : String(localized: "WORKOUT PAUSED")
+        case .saving: String(localized: "SAVING YOUR ADVENTURE")
+        case .finished: state.hasRecordedActivity ? String(localized: "ADVENTURE COMPLETE") : String(localized: "WORKOUT DISCARDED")
+        case .failed: String(localized: "WORKOUT NEEDS ATTENTION")
         }
     }
 
     private func routeTitle(_ state: WatchWorkoutSnapshot) -> String {
-        if state.indoor { return "Indoor workout · GPS off" }
-        if state.routeEnabled == false { return "GPS routes are off" }
+        if state.indoor { return String(localized: "Indoor workout · GPS off") }
+        if state.routeEnabled == false { return String(localized: "GPS routes are off") }
         switch state.phase {
-        case .running: return "GPS route enabled on Watch"
-        case .paused: return "Route recording paused"
-        case .saving: return "Saving workout and route"
-        case .finished: return state.hasRecordedActivity ? "Your recorded route syncs to History" : "No activity recorded"
-        case .failed: return "Check your Watch for workout details"
+        case .running: return String(localized: "GPS route enabled on Watch")
+        case .paused: return String(localized: "Route recording paused")
+        case .saving: return String(localized: "Saving workout and route")
+        case .finished: return state.hasRecordedActivity ? String(localized: "Your recorded route syncs to History") : String(localized: "No activity recorded")
+        case .failed: return String(localized: "Check your Watch for workout details")
         }
     }
 
     private func statusMessage(_ state: WatchWorkoutSnapshot) -> String {
         switch state.phase {
-        case .running: "Your Watch is recording. You can lower your wrist or lock your iPhone."
+        case .running: String(localized: "Your Watch is recording. You can lower your wrist or lock your iPhone.")
         case .paused: state.automaticallyPaused == true
-            ? "Your Watch paused when you stopped moving. Start walking to resume automatically."
-            : "Take your time. Tap Resume when you’re ready to keep going."
-        case .saving: "Keep your Watch nearby while it saves. Your session will appear in History."
-        case .finished: state.hasRecordedActivity ? "Your workout is saved. Tap View workout to see it in History." : "No activity was recorded, so nothing was added to your history."
+            ? String(localized: "Your Watch paused when you stopped moving. Start walking to resume automatically.")
+            : String(localized: "Take your time. Tap Resume when you’re ready to keep going.")
+        case .saving: String(localized: "Keep your Watch nearby while it saves. Your session will appear in History.")
+        case .finished: state.hasRecordedActivity ? String(localized: "Your workout is saved. Tap View workout to see it in History.") : String(localized: "No activity was recorded, so nothing was added to your history.")
         case .failed: state.hasRecordedActivity
-            ? "Your recorded activity is saved to History. Check the message below for the Health sync status."
-            : "Check the message below or open Nanobeasts on your Watch."
+            ? String(localized: "Your recorded activity is saved to History. Check the message below for the Health sync status.")
+            : String(localized: "Check the message below or open Nanobeasts on your Watch.")
         }
     }
 

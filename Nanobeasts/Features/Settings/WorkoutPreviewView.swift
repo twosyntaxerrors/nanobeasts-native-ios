@@ -176,11 +176,11 @@ struct WorkoutView: View {
     private var goalDescription: String {
         switch goalKind {
         case .open:
-            return "No target"
+            return String(localized: "No target")
         case .steps:
-            return "\(stepGoal.formatted()) Steps"
+            return String(localized: "\(stepGoal.formatted()) Steps")
         case .calories:
-            return "\(calorieGoal) kcal"
+            return String(localized: "\(calorieGoal) kcal")
         case .duration:
             return workoutTime(durationGoal)
         case .distance:
@@ -283,7 +283,7 @@ struct WorkoutView: View {
                         companion: workoutCompanion ?? store.currentStage,
                         rewards: workoutRewards,
                         savedToHealth: workoutTracker.savedToHealth,
-                        totalsSourceLabel: completedHistoryRecord?.totalsSourceLabel ?? "Syncing Apple Health totals…",
+                        totalsSourceLabel: completedHistoryRecord?.totalsSourceLabel ?? String(localized: "Syncing Apple Health totals…"),
                         saveError: workoutTracker.saveError,
                         done: finishWorkout
                     )
@@ -482,8 +482,8 @@ struct WorkoutView: View {
             }
         } message: {
             Text(
-                "This outdoor workout has fewer than 20 steps and almost no distance. "
-                    + "Discard it to keep GPS drift out of your history and cleared map."
+                String(localized: "This outdoor workout has fewer than 20 steps and almost no distance. ")
+                    + String(localized: "Discard it to keep GPS drift out of your history and cleared map.")
             )
         }
         .alert("Route Recording Is Not Ready", isPresented: $showsLocationStartAlert) {
@@ -532,11 +532,11 @@ struct WorkoutView: View {
 
             isAcquiringWorkoutLocation = false
             if locationTracker.isDenied {
-                locationStartMessage = "Location access is off. Enable Location and Precise Location for Nanobeasts in iPhone Settings before starting an outdoor workout."
+                locationStartMessage = String(localized: "Location access is off. Enable Location and Precise Location for Nanobeasts in iPhone Settings before starting an outdoor workout.")
             } else if locationTracker.needsPreciseLocation {
-                locationStartMessage = "Precise Location is off. Turn it on for Nanobeasts so the tiles you paint match where you walk."
+                locationStartMessage = String(localized: "Precise Location is off. Turn it on for Nanobeasts so the tiles you paint match where you walk.")
             } else {
-                locationStartMessage = "Nanobeasts could not get an accurate GPS fix. Move to an open area, keep the app visible for a moment, and try Start Workout again."
+                locationStartMessage = String(localized: "Nanobeasts could not get an accurate GPS fix. Move to an open area, keep the app visible for a moment, and try Start Workout again.")
             }
             showsLocationStartAlert = true
         }
@@ -1139,20 +1139,20 @@ private enum WorkoutTourStep: Int, CaseIterable, Identifiable {
     var next: Self? { Self(rawValue: rawValue + 1) }
     var title: String {
         switch self {
-        case .map: "Paint your streets"
-        case .activity: "Choose your adventure"
-        case .goal: "Give this walk a target"
-        case .start: "Take your Nanobeast along"
-        case .history: "Replay and share your route"
+        case .map: String(localized: "Paint your streets")
+        case .activity: String(localized: "Choose your adventure")
+        case .goal: String(localized: "Give this walk a target")
+        case .start: String(localized: "Take your Nanobeast along")
+        case .history: String(localized: "Replay and share your route")
         }
     }
     var detail: String {
         switch self {
-        case .map: "Outdoor walks paint tiles in your color, including walks started on Apple Watch. Each dashed hexagon is a zone: walk 90% of its streets to master it and earn a shareable card. Faint tiles show the streets you have left."
-        case .activity: "Tap here to choose a walk, run, hike, or another activity. Pick indoor tracking when you don’t need a GPS route."
-        case .goal: "Choose steps, time, distance, calories, or an open goal. Goal alerts can give you a haptic when you get there."
-        case .start: "Tap Start to record on iPhone, or use the Apple Watch button beside it. Your current egg or creature comes with you while your stats update live."
-        case .history: "Completed workouts live in History. Open one with a recorded route to watch your creature paint the map, then share the replay video with your stats."
+        case .map: String(localized: "Outdoor walks paint tiles in your color, including walks started on Apple Watch. Each dashed hexagon is a zone: walk 90% of its streets to master it and earn a shareable card. Faint tiles show the streets you have left.")
+        case .activity: String(localized: "Tap here to choose a walk, run, hike, or another activity. Pick indoor tracking when you don’t need a GPS route.")
+        case .goal: String(localized: "Choose steps, time, distance, calories, or an open goal. Goal alerts can give you a haptic when you get there.")
+        case .start: String(localized: "Tap Start to record on iPhone, or use the Apple Watch button beside it. Your current egg or creature comes with you while your stats update live.")
+        case .history: String(localized: "Completed workouts live in History. Open one with a recorded route to watch your creature paint the map, then share the replay video with your stats.")
         }
     }
 }
@@ -1208,7 +1208,7 @@ private struct WorkoutControlsTour: View {
                         Text(step.detail).font(WorkoutFont.ui(12))
                             .foregroundStyle(NanoTheme.secondaryText).lineSpacing(4)
                             .fixedSize(horizontal: false, vertical: true)
-                        WorkoutPrimaryButton(title: step.next == nil ? "Let’s explore" : "Next",
+                        WorkoutPrimaryButton(title: step.next == nil ? String(localized: "Let’s explore") : String(localized: "Next"),
                                              symbol: "arrow.right", action: next)
                     }
                     .padding(18)
@@ -1304,10 +1304,10 @@ struct PreviewWorkout: Identifiable, Hashable {
 
     var inactivityPrompt: String {
         switch id {
-        case "outdoor-run": "running"
-        case "cycling": "cycling"
-        case "hiking": "hiking"
-        default: "walking"
+        case "outdoor-run": String(localized: "running")
+        case "cycling": String(localized: "cycling")
+        case "hiking": String(localized: "hiking")
+        default: String(localized: "walking")
         }
     }
 
@@ -1332,16 +1332,16 @@ struct PreviewWorkout: Identifiable, Hashable {
 
     static let outdoor = [
         PreviewWorkout(id: "outdoor-walk", name: "Outdoor Walk", symbol: "figure.walk", environment: .outdoor, milesPerStep: 0.00045, caloriesPerStep: 0.040, caloriesPerMile: 85),
-        PreviewWorkout(id: "japanese-walk-outdoor", name: "Japanese Walking", symbol: "figure.walk.motion", environment: .outdoor, milesPerStep: 0.00046, caloriesPerStep: 0.047, caloriesPerMile: 92, detail: "3 min brisk · 3 min recovery"),
+        PreviewWorkout(id: "japanese-walk-outdoor", name: String(localized: "Japanese Walking"), symbol: "figure.walk.motion", environment: .outdoor, milesPerStep: 0.00046, caloriesPerStep: 0.047, caloriesPerMile: 92, detail: String(localized: "3 min brisk · 3 min recovery")),
         PreviewWorkout(id: "outdoor-run", name: "Outdoor Run", symbol: "figure.run", environment: .outdoor, milesPerStep: 0.00062, caloriesPerStep: 0.055, caloriesPerMile: 110),
         PreviewWorkout(id: "hiking", name: "Hiking", symbol: "figure.hiking", environment: .outdoor, milesPerStep: 0.00044, caloriesPerStep: 0.060, caloriesPerMile: 120)
     ]
 
     static let indoor = [
         PreviewWorkout(id: "indoor-walk", name: "Indoor Walk", symbol: "figure.walk", environment: .indoor, milesPerStep: 0.00043, caloriesPerStep: 0.038, caloriesPerMile: 85),
-        PreviewWorkout(id: "japanese-walk-indoor", name: "Japanese Walking", symbol: "figure.walk.motion", environment: .indoor, milesPerStep: 0.00044, caloriesPerStep: 0.045, caloriesPerMile: 90, detail: "3 min brisk · 3 min recovery"),
+        PreviewWorkout(id: "japanese-walk-indoor", name: String(localized: "Japanese Walking"), symbol: "figure.walk.motion", environment: .indoor, milesPerStep: 0.00044, caloriesPerStep: 0.045, caloriesPerMile: 90, detail: String(localized: "3 min brisk · 3 min recovery")),
         PreviewWorkout(id: "indoor-run", name: "Indoor Run", symbol: "figure.run", environment: .indoor, milesPerStep: 0.00060, caloriesPerStep: 0.052, caloriesPerMile: 110),
-        PreviewWorkout(id: "hiit", name: "HIIT", symbol: "figure.highintensity.intervaltraining", environment: .indoor, milesPerStep: 0.00048, caloriesPerStep: 0.070, caloriesPerMile: 135, detail: "High-intensity interval training")
+        PreviewWorkout(id: "hiit", name: String(localized: "HIIT"), symbol: "figure.highintensity.intervaltraining", environment: .indoor, milesPerStep: 0.00048, caloriesPerStep: 0.070, caloriesPerMile: 135, detail: String(localized: "High-intensity interval training"))
     ]
     // Nordic Walking, Elliptical and Stair Stepper were retired from the picker
     // (Oct 2026); their IDs stay mapped elsewhere so past workouts keep their labels.
@@ -1376,15 +1376,15 @@ private enum JapaneseWalkingTempo: Equatable {
 
     var title: String {
         switch self {
-        case .brisk: "BRISK PACE"
-        case .recovery: "RECOVERY PACE"
+        case .brisk: String(localized: "BRISK PACE")
+        case .recovery: String(localized: "RECOVERY PACE")
         }
     }
 
     var instruction: String {
         switch self {
-        case .brisk: "Walk quickly with purpose"
-        case .recovery: "Ease down and recover"
+        case .brisk: String(localized: "Walk quickly with purpose")
+        case .recovery: String(localized: "Ease down and recover")
         }
     }
 
@@ -1461,15 +1461,15 @@ struct WorkoutExplorationRecap {
     /// Several fetches failed in a row; streets fill in once the phone is back online.
     var isOffline = false
     /// The zone's own name: the street at its center, so neighbours differ.
-    var neighborhood = "This zone"
+    var neighborhood = String(localized: "This zone")
     /// The wider area it belongs to, e.g. "Brooklyn".
     var area = ""
 
     var percentText: String {
-        guard let progress else { return isOffline ? "Streets load when you're online" : "Mapping streets…" }
-        if progress.total == 0 { return "No streets here" }
+        guard let progress else { return isOffline ? String(localized: "Streets load when you're online") : String(localized: "Mapping streets…") }
+        if progress.total == 0 { return String(localized: "No streets here") }
         let percent = "\(progress.percent.formatted(.number.precision(.fractionLength(1))))%"
-        return progress.isMastered ? "\(percent) · Mastered" : "\(percent) of streets"
+        return progress.isMastered ? String(localized: "\(percent) · Mastered") : String(localized: "\(percent) of streets")
     }
 }
 
@@ -1568,7 +1568,7 @@ final class WorkoutExplorationProgress: ObservableObject {
         district = next
         WorkoutZoneStreets.shared.prefetchNeighbors(of: next)
         let cached = WorkoutZoneNames.cached(next)
-        recap.neighborhood = cached?.name ?? "This zone"
+        recap.neighborhood = cached?.name ?? String(localized: "This zone")
         recap.area = cached?.area ?? ""
         nameTask?.cancel()
         guard cached == nil else { return }
@@ -1710,7 +1710,7 @@ struct WorkoutFloatingStats: View {
             HStack(spacing: 12) {
                 WorkoutCreatureProgressView(stage: creature, progress: evolution, diameter: 56, isPlaying: !paused)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(paused ? "Workout paused" : title)
+                    Text(paused ? String(localized: "Workout paused") : title)
                         .font(.system(size: 16, weight: .semibold, design: .rounded))
                         .foregroundStyle(NanoTheme.text)
                     Text(evolution.caption)
@@ -1729,13 +1729,13 @@ struct WorkoutFloatingStats: View {
                 }
             }
             if expanded {
-                stat(steps.formatted(), label: "Steps", large: true)
+                stat(steps.formatted(), label: String(localized: "Steps"), large: true)
             }
             HStack(alignment: .top, spacing: 12) {
-                stat(WorkoutMetricsFormat.time(elapsedSeconds), label: "Time")
-                stat(distance, label: "Distance")
-                if let heartRate { stat(heartRate, label: "Heart rate") }
-                else if !expanded { stat(steps.formatted(), label: "Steps") }
+                stat(WorkoutMetricsFormat.time(elapsedSeconds), label: String(localized: "Time"))
+                stat(distance, label: String(localized: "Distance"))
+                if let heartRate { stat(heartRate, label: String(localized: "Heart rate")) }
+                else if !expanded { stat(steps.formatted(), label: String(localized: "Steps")) }
             }
             if heartRate != nil && !expanded {
                 Text("\(steps.formatted()) steps")
@@ -1883,7 +1883,7 @@ private struct WorkoutSetupScreen: View {
                     HStack(spacing: 8) {
                         chip(workout.name, symbol: workout.symbol, action: chooseWorkout)
                             .anchorPreference(key: WorkoutTourAnchors.self, value: .bounds) { [.activity: $0] }
-                        chip(goalKind == .open ? "Open goal" : goalDescription, symbol: goalKind.symbol, action: chooseGoal)
+                        chip(goalKind == .open ? String(localized: "Open goal") : goalDescription, symbol: goalKind.symbol, action: chooseGoal)
                             .anchorPreference(key: WorkoutTourAnchors.self, value: .bounds) { [.goal: $0] }
                         Button { showsSettings = true } label: {
                             Image(systemName: "gearshape").font(.system(size: 18))
@@ -1892,7 +1892,7 @@ private struct WorkoutSetupScreen: View {
                         .accessibilityLabel("Workout settings")
                     }
                     HStack(spacing: 10) {
-                        WorkoutPrimaryButton(title: isAcquiringLocation ? "Acquiring GPS…" : "Start", symbol: "play.fill", action: start)
+                        WorkoutPrimaryButton(title: isAcquiringLocation ? String(localized: "Acquiring GPS…") : String(localized: "Start"), symbol: "play.fill", action: start)
                         if supportsWatchWorkout {
                             Button(action: startOnWatch) {
                                 Image(systemName: "applewatch").font(.system(size: 23, weight: .medium))
@@ -1962,7 +1962,7 @@ private struct WorkoutPickerScreen: View {
         NavigationStack {
             List {
                 ForEach(WorkoutEnvironment.allCases) { group in
-                    Section(group.rawValue) {
+                    Section(group.rawValue.localizedForDisplay) {
                         ForEach(PreviewWorkout.options(for: group)) { option in
                             Button {
                                 environment = option.environment
@@ -2005,19 +2005,19 @@ private struct WorkoutGoalScreen: View {
 
     var body: some View {
         VStack(spacing: 18) {
-            WorkoutModalHeader(title: "Workout Goal", done: { dismiss() })
+            WorkoutModalHeader(title: String(localized: "Workout Goal"), done: { dismiss() })
 
             ScrollView(.horizontal) {
                 HStack(spacing: 8) {
-                    goalPreset("1,000 steps", selected: selection == .steps && stepGoal == 1_000) {
+                    goalPreset(String(localized: "1,000 steps"), selected: selection == .steps && stepGoal == 1_000) {
                         stepGoal = 1_000
                         selection = .steps
                     }
-                    goalPreset("30 minutes", selected: selection == .duration && durationGoal == 1_800) {
+                    goalPreset(String(localized: "30 minutes"), selected: selection == .duration && durationGoal == 1_800) {
                         durationGoal = 1_800
                         selection = .duration
                     }
-                    goalPreset("1 mile", selected: selection == .distance && distanceGoalHundredths == 100) {
+                    goalPreset(String(localized: "1 mile"), selected: selection == .distance && distanceGoalHundredths == 100) {
                         distanceGoalHundredths = 100
                         selection = .distance
                     }
@@ -2030,7 +2030,7 @@ private struct WorkoutGoalScreen: View {
                 LazyVStack(alignment: .leading, spacing: 12) {
                     WorkoutGoalRow(
                         kind: .open,
-                        value: "No target",
+                        value: String(localized: "No target"),
                         selected: selection == .open,
                         select: { selection = .open }
                     )
@@ -2056,7 +2056,7 @@ private struct WorkoutGoalScreen: View {
 
                     WorkoutGoalRow(
                         kind: .calories,
-                        value: "\(calorieGoal) kcal",
+                        value: String(localized: "\(calorieGoal) kcal"),
                         selected: selection == .calories,
                         decrement: { selection = .calories; calorieGoal = max(25, calorieGoal - 25) },
                         increment: { selection = .calories; calorieGoal = min(5_000, calorieGoal + 25) },
@@ -2164,7 +2164,7 @@ private struct WorkoutLiveScreen: View {
                     VStack(spacing: 12) {
                         WorkoutFloatingStats(title: workout.name, creature: creature, evolution: evolution,
                             elapsedSeconds: Double(elapsedSeconds), distance: distance, steps: steps,
-                            goalLabel: goalKind == .open ? nil : (didReachGoal ? "Goal reached · \(goalDescription)" : "Goal · \(goalDescription)"),
+                            goalLabel: goalKind == .open ? nil : (didReachGoal ? String(localized: "Goal reached · \(goalDescription)") : String(localized: "Goal · \(goalDescription)")),
                             goalProgress: goalProgress, paused: isPaused, expanded: expanded,
                             expand: workout.environment == .indoor ? nil : { showsMap.toggle() })
                         WorkoutMilestoneAction(source: .phone(paused: isPaused))
@@ -2180,7 +2180,7 @@ private struct WorkoutLiveScreen: View {
                 .scrollIndicators(.hidden)
                 .frame(maxHeight: expanded ? 420 : 270)
                 .fixedSize(horizontal: false, vertical: true)
-                WorkoutPrimaryButton(title: isPaused ? "Resume" : "Pause", symbol: isPaused ? "play.fill" : "pause.fill", action: isPaused ? resume : pause)
+                WorkoutPrimaryButton(title: isPaused ? String(localized: "Resume") : String(localized: "Pause"), symbol: isPaused ? "play.fill" : "pause.fill", action: isPaused ? resume : pause)
                 if isPaused { WorkoutHoldToFinishButton(action: end) }
             }
             .padding(.horizontal, 16).padding(.bottom, 14)
@@ -2243,7 +2243,7 @@ private struct WorkoutMetricsPanel: View {
                     .frame(width: 250, height: goalKind == .open ? 170 : 250)
                     .animation(WorkoutMotion.celebration(reduceMotion: reduceMotion), value: didReachGoal)
 
-                    Label(goalKind == .open ? "Go at your own pace" : didReachGoal ? "Goal reached · keep exploring" : "Goal: \(goalDescription)", systemImage: goalKind == .open ? "infinity" : didReachGoal ? "checkmark" : goalKind.symbol)
+                    Label(goalKind == .open ? String(localized: "Go at your own pace") : didReachGoal ? String(localized: "Goal reached · keep exploring") : String(localized: "Goal: \(goalDescription)"), systemImage: goalKind == .open ? "infinity" : didReachGoal ? "checkmark" : goalKind.symbol)
                         .font(WorkoutFont.ui(11))
                         .foregroundStyle(didReachGoal ? NanoTheme.teal : NanoTheme.secondaryText)
                         .multilineTextAlignment(.center)
@@ -2252,8 +2252,8 @@ private struct WorkoutMetricsPanel: View {
 
                 HStack(spacing: 10) {
                     WorkoutMetricTile(symbol: "arrow.right", value: String(format: "%.2f", distanceMiles), unit: "MI")
-                    WorkoutMetricTile(symbol: "speedometer", value: workoutPace(paceMinutesPerMile), unit: "/MI")
-                    WorkoutMetricTile(symbol: "flame.fill", value: "\(Int(calories))", unit: "KCAL")
+                    WorkoutMetricTile(symbol: "speedometer", value: workoutPace(paceMinutesPerMile), unit: String(localized: "/MI"))
+                    WorkoutMetricTile(symbol: "flame.fill", value: "\(Int(calories))", unit: String(localized: "KCAL"))
                 }
             }
             .padding(.horizontal, 20)
@@ -2361,7 +2361,7 @@ private struct WorkoutSummaryScreen: View {
                         .accessibilityLabel("Completed route with revealed hexagon tiles")
                 }
                 VStack(alignment: .leading, spacing: 8) {
-                    Text(workout.name).font(.system(size: 30, weight: .bold, design: .rounded)).foregroundStyle(NanoTheme.text)
+                    Text(workout.name.localizedForDisplay).font(.system(size: 30, weight: .bold, design: .rounded)).foregroundStyle(NanoTheme.text)
                     Text(date.formatted(date: .abbreviated, time: .shortened))
                         .font(.subheadline).foregroundStyle(NanoTheme.secondaryText)
                     if workout.environment == .outdoor, !zoneAccess.isLocked {
@@ -2371,10 +2371,10 @@ private struct WorkoutSummaryScreen: View {
                     if didReachGoal { Label("Goal reached · \(goalDescription)", systemImage: "checkmark").font(.caption).foregroundStyle(NanoTheme.teal) }
                 }
                 LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
-                    summaryStat(steps.formatted(), "Steps")
-                    summaryStat(workoutTime(elapsedSeconds), "Active time")
-                    summaryStat(distance, "Distance")
-                    summaryStat("\(Int(calories)) kcal", "Energy")
+                    summaryStat(steps.formatted(), String(localized: "Steps"))
+                    summaryStat(workoutTime(elapsedSeconds), String(localized: "Active time"))
+                    summaryStat(distance, String(localized: "Distance"))
+                    summaryStat(String(localized: "\(Int(calories)) kcal"), String(localized: "Energy"))
                 }
                 Text(totalsSourceLabel).font(.caption).foregroundStyle(NanoTheme.secondaryText)
                 HStack(spacing: 14) {
@@ -2382,13 +2382,13 @@ private struct WorkoutSummaryScreen: View {
                     VStack(alignment: .leading, spacing: 4) {
                         Text("\(steps.formatted()) steps with \(companion.name)")
                             .font(.subheadline.weight(.semibold)).foregroundStyle(NanoTheme.text)
-                        Text(rewards.isEmpty ? "Every step brings a new form closer." : rewards.prefix(3).map { "\($0.kind.title): \($0.name)" }.joined(separator: " · "))
+                        Text(rewards.isEmpty ? String(localized: "Every step brings a new form closer.") : rewards.prefix(3).map { "\($0.kind.title): \($0.name)" }.joined(separator: " · "))
                             .font(.caption).foregroundStyle(NanoTheme.secondaryText)
                     }
                 }
                 .padding(14).frame(maxWidth: .infinity, alignment: .leading)
                 .background(NanoTheme.surface, in: RoundedRectangle(cornerRadius: 20))
-                Label(saveError ?? (savedToHealth ? "Saved to Apple Health" : saveToHealth ? "Apple Health save pending" : "Apple Health sharing is off"),
+                Label(saveError ?? (savedToHealth ? String(localized: "Saved to Apple Health") : saveToHealth ? String(localized: "Apple Health save pending") : String(localized: "Apple Health sharing is off")),
                       systemImage: savedToHealth ? "checkmark.circle" : "heart")
                     .font(.caption).foregroundStyle(saveError == nil ? NanoTheme.secondaryText : NanoTheme.orange)
             }
@@ -2397,7 +2397,7 @@ private struct WorkoutSummaryScreen: View {
         .scrollIndicators(.hidden)
         .safeAreaInset(edge: .bottom, spacing: 0) {
             VStack(spacing: 8) {
-                WorkoutPrimaryButton(title: "Share workout", symbol: "square.and.arrow.up") { sharePayload = makeWorkoutPayload() }
+                WorkoutPrimaryButton(title: String(localized: "Share workout"), symbol: "square.and.arrow.up") { sharePayload = makeWorkoutPayload() }
                 if workout.environment == .outdoor,
                    WorkoutRouteReplayTrack(route: route, breakIndices: routeBreakIndices).canReplay {
                     Button { replayPayload = makeWorkoutPayload() } label: {
@@ -2566,7 +2566,7 @@ private struct WorkoutActualMap: View {
                 Spacer()
 
                 if locationTracker.isTracking {
-                    Text(growthLabel ?? "EVERY STEP POWERS CREATURE GROWTH")
+                    Text(growthLabel ?? String(localized: "EVERY STEP POWERS CREATURE GROWTH"))
                         .font(WorkoutFont.ui(8))
                         .tracking(0.5)
                         .foregroundStyle(NanoTheme.text)
@@ -2642,17 +2642,17 @@ private struct WorkoutActualMap: View {
     }
 
     private var locationPromptTitle: String {
-        if locationTracker.needsPreciseLocation { return "Precise Location Is Off" }
-        return locationTracker.needsPermission ? "Enable Location" : "Location Is Off"
+        if locationTracker.needsPreciseLocation { return String(localized: "Precise Location Is Off") }
+        return locationTracker.needsPermission ? String(localized: "Enable Location") : String(localized: "Location Is Off")
     }
 
     private var locationPromptMessage: String {
         if locationTracker.needsPreciseLocation {
-            return "Turn on Precise Location so the tiles you paint match the path you actually took."
+            return String(localized: "Turn on Precise Location so the tiles you paint match the path you actually took.")
         }
         return locationTracker.needsPermission
-            ? "Use your position to clear territory as you move."
-            : "Enable location for Nanobeasts in iPhone Settings."
+            ? String(localized: "Use your position to clear territory as you move.")
+            : String(localized: "Enable location for Nanobeasts in iPhone Settings.")
     }
 }
 
@@ -3110,7 +3110,7 @@ private final class WorkoutMapCompanionExperiment {
 
         if !installed {
             marker.coordinate = location.coordinate
-            marker.title = "Stratalclaw — your location"
+            marker.title = String(localized: "Stratalclaw — your location")
             installed = true
             mapView.addAnnotation(marker)
         } else if !reduceMotion && distance > 0.5 && distance < 60 {
@@ -3139,7 +3139,7 @@ private final class WorkoutMapCompanionExperiment {
         view.layer.magnificationFilter = .nearest
         view.layer.minificationFilter = .nearest
         view.isAccessibilityElement = true
-        view.accessibilityLabel = "Stratalclaw, your current location"
+        view.accessibilityLabel = String(localized: "Stratalclaw, your current location")
         return view
     }
 
@@ -3580,7 +3580,7 @@ private struct WorkoutGoalRow: View {
                         .font(.system(size: 19, weight: .medium))
                         .foregroundStyle(selected ? NanoTheme.teal : NanoTheme.secondaryText)
                     VStack(alignment: .leading, spacing: 5) {
-                        Label(kind.rawValue.uppercased(), systemImage: kind.symbol)
+                        Label(kind.rawValue.localizedForDisplay.uppercased(), systemImage: kind.symbol)
                             .font(WorkoutFont.ui(10))
                             .foregroundStyle(NanoTheme.secondaryText)
                         Text(value)
@@ -3595,16 +3595,16 @@ private struct WorkoutGoalRow: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(WorkoutPressButtonStyle())
-            .accessibilityLabel("\(kind.rawValue) goal")
+            .accessibilityLabel("\(kind.rawValue.localizedForDisplay) goal")
             .accessibilityValue(value)
             .accessibilityAddTraits(selected ? .isSelected : [])
 
             if let decrement, let increment {
                 HStack(spacing: 4) {
                     WorkoutGoalAdjustButton(symbol: "minus", action: decrement)
-                        .accessibilityLabel("Decrease \(kind.rawValue.lowercased()) goal")
+                        .accessibilityLabel("Decrease \(kind.rawValue.localizedForDisplay.lowercased()) goal")
                     WorkoutGoalAdjustButton(symbol: "plus", action: increment)
-                        .accessibilityLabel("Increase \(kind.rawValue.lowercased()) goal")
+                        .accessibilityLabel("Increase \(kind.rawValue.localizedForDisplay.lowercased()) goal")
                 }
             }
         }
@@ -3721,10 +3721,10 @@ private struct WorkoutDisplayPicker: View {
 
     var body: some View {
         HStack(spacing: 2) {
-            option(title: "Metrics", symbol: "chart.bar.fill", selected: !showsMap) {
+            option(title: String(localized: "Metrics"), symbol: "chart.bar.fill", selected: !showsMap) {
                 showsMap = false
             }
-            option(title: "Map", symbol: "map.fill", selected: showsMap) {
+            option(title: String(localized: "Map"), symbol: "map.fill", selected: showsMap) {
                 showsMap = true
             }
         }

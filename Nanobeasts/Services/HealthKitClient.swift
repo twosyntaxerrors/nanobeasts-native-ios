@@ -10,11 +10,11 @@ enum HealthKitClientError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .unavailable:
-            "Apple Health is not available on this device."
+            String(localized: "Apple Health is not available on this device.")
         case .stepTypeUnavailable:
-            "Step-count data is not available."
+            String(localized: "Step-count data is not available.")
         case .authorizationFailed:
-            "Nanobeasts could not request Apple Health access."
+            String(localized: "Nanobeasts could not request Apple Health access.")
         }
     }
 }
@@ -211,7 +211,7 @@ enum PedometerClientError: LocalizedError {
     case unavailable
 
     var errorDescription: String? {
-        "Step counting is not available on this iPhone."
+        String(localized: "Step counting is not available on this iPhone.")
     }
 }
 

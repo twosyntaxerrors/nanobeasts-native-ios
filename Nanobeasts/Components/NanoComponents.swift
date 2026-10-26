@@ -251,7 +251,7 @@ struct HealthAccessView: View {
             Button(action: connect) {
                 HStack {
                     if isConnecting { ProgressView().tint(NanoTheme.onAccent) }
-                    Text(isConnecting ? "Connecting…" : "Continue")
+                    Text(isConnecting ? String(localized: "Connecting…") : String(localized: "Continue"))
                         .font(.headline)
                 }
                 .frame(maxWidth: .infinity, minHeight: 48)

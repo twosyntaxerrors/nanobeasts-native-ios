@@ -34,12 +34,12 @@ struct WatchWorkoutMetricsView: View {
 
     private func walkMetrics(at now: Date) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            metric(WorkoutMetricsFormat.time(state.elapsed(at: now)), label: "TIME",
-                   accessibility: "Active time", color: state.phase == .paused ? .orange : accent)
+            metric(WorkoutMetricsFormat.time(state.elapsed(at: now)), label: String(localized: "TIME"),
+                   accessibility: String(localized: "Active time"), color: state.phase == .paused ? .orange : accent)
             WatchWalkCompanionProgress(steps: state.steps, image: companionImage, name: companionName,
                 evolution: evolution?.duringWorkout(steps: state.steps, anchor: state.evolutionAnchor))
             let distance = WorkoutMetricsFormat.distance(state.distanceMiles)
-            metric(distance.value, label: distance.unit, accessibility: "Distance")
+            metric(distance.value, label: distance.unit, accessibility: String(localized: "Distance"))
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .fixedSize(horizontal: false, vertical: true)
@@ -49,10 +49,10 @@ struct WatchWorkoutMetricsView: View {
         VStack(alignment: .leading, spacing: 3) {
             if showsEffort {
                 metric(WorkoutMetricsFormat.pace(elapsed: state.elapsed, miles: state.distanceMiles),
-                       label: "/MI", accessibility: "Average pace", color: accent)
+                       label: String(localized: "/MI"), accessibility: String(localized: "Average pace"), color: accent)
                 metric(state.currentHeartRate(at: now).map { "\(Int($0))" } ?? "—",
-                       label: "BPM", accessibility: "Heart rate", color: .pink)
-                metric("\(Int(max(0, state.calories)))", label: "CAL", accessibility: "Active calories")
+                       label: "BPM", accessibility: String(localized: "Heart rate"), color: .pink)
+                metric("\(Int(max(0, state.calories)))", label: "CAL", accessibility: String(localized: "Active calories"))
             } else {
                 Text(WorkoutMetricsFormat.time(state.elapsed(at: now)))
                     .font(.system(size: valueSize + 2, weight: .semibold, design: .rounded))
@@ -60,9 +60,9 @@ struct WatchWorkoutMetricsView: View {
                     .monospacedDigit().lineLimit(1).minimumScaleFactor(0.8)
                     .accessibilityLabel("Active time")
                     .accessibilityValue(WorkoutMetricsFormat.time(state.elapsed(at: now)))
-                metric(state.steps.formatted(), label: "STEPS", accessibility: "Steps")
+                metric(state.steps.formatted(), label: String(localized: "STEPS"), accessibility: String(localized: "Steps"))
                 let distance = WorkoutMetricsFormat.distance(state.distanceMiles)
-                metric(distance.value, label: distance.unit, accessibility: "Distance")
+                metric(distance.value, label: distance.unit, accessibility: String(localized: "Distance"))
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -126,7 +126,7 @@ private struct WatchWalkCompanionProgress: View {
             .frame(width: 52, height: 52)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(name.map { "Your companion, \($0)" } ?? "Creature syncing")
-            .accessibilityValue(evolution?.accessibilityValue ?? "Evolution progress syncing from iPhone")
+            .accessibilityValue(evolution?.accessibilityValue ?? String(localized: "Evolution progress syncing from iPhone"))
             VStack(alignment: .leading, spacing: 5) {
                 if dynamicTypeSize > .large {
                     VStack(alignment: .leading, spacing: 0) {
@@ -158,12 +158,12 @@ private struct WatchWalkCompanionProgress: View {
     }
 
     private var milestoneCaption: String {
-        guard let evolution else { return "Evolution syncing…" }
+        guard let evolution else { return String(localized: "Evolution syncing…") }
         guard evolution.readyEventID != nil else { return evolution.caption }
         switch evolution.milestone {
-        case .hatch: return "Hatch on iPhone"
-        case .evolve: return "Evolve on iPhone"
-        case .mature, .complete: return "Choose egg on iPhone"
+        case .hatch: return String(localized: "Hatch on iPhone")
+        case .evolve: return String(localized: "Evolve on iPhone")
+        case .mature, .complete: return String(localized: "Choose egg on iPhone")
         }
     }
 

@@ -199,7 +199,7 @@ final class WorkoutSessionTracker: ObservableObject {
         let workoutStart = session.startedAt
         guard WorkoutActivityPolicy.hasActivity(steps: session.steps, distanceMiles: distanceMiles, calories: calories) else { return nil }
         guard UserDefaults.standard.object(forKey: "nanobeasts.workouts.saveToHealth") as? Bool ?? true else {
-            if latestSessionID == session.id { saveError = "Saved in Nanobeasts. Apple Health saving is turned off." }
+            if latestSessionID == session.id { saveError = String(localized: "Saved in Nanobeasts. Apple Health saving is turned off.") }
             return nil
         }
         guard healthAuthorizationReady else { return nil }
@@ -280,7 +280,7 @@ final class WorkoutSessionTracker: ObservableObject {
             do {
                 try await WorkoutHealthRouteWriter.save(locations, breaks: routeBreaks, workout: savedWorkout, store: healthStore)
             } catch {
-                if latestSessionID == session.id { saveError = "Workout saved to Health. Its route remains in Nanobeasts but could not be added to Health." }
+                if latestSessionID == session.id { saveError = String(localized: "Workout saved to Health. Its route remains in Nanobeasts but could not be added to Health.") }
             }
             return savedWorkout.uuid
         } catch {
@@ -355,7 +355,7 @@ private enum WorkoutSessionSaveError: LocalizedError {
     case failed
 
     var errorDescription: String? {
-        "The workout could not be saved to Apple Health."
+        String(localized: "The workout could not be saved to Apple Health.")
     }
 }
 

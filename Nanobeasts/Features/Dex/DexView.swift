@@ -238,8 +238,8 @@ struct DexView: View {
             }
             Spacer()
             HStack(spacing: 2) {
-                layoutButton(.gallery, symbol: "square.grid.3x3", label: "Gallery")
-                layoutButton(.families, symbol: "list.bullet.rectangle", label: "Families")
+                layoutButton(.gallery, symbol: "square.grid.3x3", label: String(localized: "Gallery"))
+                layoutButton(.families, symbol: "list.bullet.rectangle", label: String(localized: "Families"))
             }
             .padding(3)
             .background(Capsule().fill(NanoTheme.ink.opacity(0.06)))
@@ -269,7 +269,7 @@ struct DexView: View {
         let unchartedFamilies = self.unchartedFamilies
         let tourAnchorID = (chartedFamilies.first ?? unchartedFamilies.first)?.id
         if !chartedFamilies.isEmpty {
-            StatsSectionHeader(number: 1, title: "YOUR FAMILIES") {
+            StatsSectionHeader(number: 1, title: String(localized: "YOUR FAMILIES")) {
                 Text("\(chartedFamilies.count)")
                     .font(NanoFont.spaceMono(11, bold: true))
                     .foregroundStyle(NanoTheme.secondaryText)
@@ -288,7 +288,7 @@ struct DexView: View {
         }
 
         if !unchartedFamilies.isEmpty {
-            StatsSectionHeader(number: chartedFamilies.isEmpty ? 1 : 2, title: "UNDISCOVERED") {
+            StatsSectionHeader(number: chartedFamilies.isEmpty ? 1 : 2, title: String(localized: "UNDISCOVERED")) {
                 Text("\(unchartedFamilies.count)")
                     .font(NanoFont.spaceMono(11, bold: true))
                     .foregroundStyle(NanoTheme.secondaryText)
@@ -313,7 +313,7 @@ struct DexView: View {
         }
 
         if chartedFamilies.isEmpty && unchartedFamilies.isEmpty {
-            DexEmptyFilter(message: foundOnly ? "Hatch your first Nanobeast to start your collection." : "No Nanobeasts of this type yet.")
+            DexEmptyFilter(message: foundOnly ? String(localized: "Hatch your first Nanobeast to start your collection.") : String(localized: "No Nanobeasts of this type yet."))
         }
     }
 
@@ -323,7 +323,7 @@ struct DexView: View {
         let gridStages = self.gridStages
         let tourAnchorID = gridStages.first?.id
         if gridStages.isEmpty {
-            DexEmptyFilter(message: foundOnly ? "Hatch your first Nanobeast to start your collection." : "No Nanobeasts of this type yet.")
+            DexEmptyFilter(message: foundOnly ? String(localized: "Hatch your first Nanobeast to start your collection.") : String(localized: "No Nanobeasts of this type yet."))
         } else {
             LazyVGrid(columns: gridColumns, spacing: 10) {
                 ForEach(gridStages) { stage in
@@ -400,9 +400,9 @@ private struct DexProgressCard: View {
                     .font(NanoFont.aldrich(15))
                     .tracking(1)
                     .foregroundStyle(NanoTheme.teal)
-                tally("FAMILIES FOUND", "\(foundFamilies)/\(totalFamilies)")
-                tally("FULLY EVOLVED", "\(completeFamilies)/\(totalFamilies)")
-                tally("NEW THIS MONTH", "\(newThisMonth)")
+                tally(String(localized: "FAMILIES FOUND"), "\(foundFamilies)/\(totalFamilies)")
+                tally(String(localized: "FULLY EVOLVED"), "\(completeFamilies)/\(totalFamilies)")
+                tally(String(localized: "NEW THIS MONTH"), "\(newThisMonth)")
             }
         }
         .statsPanel()
@@ -495,16 +495,16 @@ private struct DexTypeFilterBar: View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
                 chip(label: "ALL", color: NanoTheme.teal, isSelected: selection == nil && !foundOnly,
-                     accessibility: "All Nanobeasts") {
+                     accessibility: String(localized: "All Nanobeasts")) {
                     selection = nil; foundOnly = false
                 }
-                chip(label: "FOUND · \(foundCount)", color: NanoTheme.teal, symbol: "checkmark.seal.fill",
-                     isSelected: foundOnly, accessibility: "Discovered Nanobeasts, \(foundCount)") {
+                chip(label: String(localized: "FOUND · \(foundCount)"), color: NanoTheme.teal, symbol: "checkmark.seal.fill",
+                     isSelected: foundOnly, accessibility: String(localized: "Discovered Nanobeasts, \(foundCount)")) {
                     selection = nil; foundOnly.toggle()
                 }
                 ForEach(types, id: \.self) { type in
-                    chip(label: type.uppercased(), color: NanoCreatureType.color(type), dot: true,
-                         isSelected: selection == type, accessibility: "\(type) type") {
+                    chip(label: type.localizedForDisplay.uppercased(), color: NanoCreatureType.color(type), dot: true,
+                         isSelected: selection == type, accessibility: String(localized: "\(type.localizedForDisplay) type")) {
                         foundOnly = false
                         selection = selection == type ? nil : type
                     }
@@ -599,14 +599,14 @@ struct DexSlot: View {
             }
 
             if showsCaption {
-                Text(state.isRevealed ? (stage.isEgg ? "Egg" : stage.name) : "???")
+                Text(state.isRevealed ? (stage.isEgg ? String(localized: "Egg") : stage.name) : "???")
                     .font(NanoFont.aldrich(9))
                     .foregroundStyle(state.isRevealed ? NanoTheme.text : NanoTheme.mutedText)
                     .lineLimit(1).minimumScaleFactor(0.7)
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(state.isRevealed ? stage.name : "Undiscovered")
+        .accessibilityLabel(state.isRevealed ? stage.name : String(localized: "Undiscovered"))
         .accessibilityAddTraits(.isButton)
     }
 }
@@ -745,7 +745,7 @@ private struct DexTypePill: View {
         let tint = NanoCreatureType.color(type)
         HStack(spacing: 5) {
             Circle().fill(tint).frame(width: 6, height: 6)
-            Text(type.uppercased())
+            Text(type.localizedForDisplay.uppercased())
                 .font(NanoFont.aldrich(9)).tracking(0.8)
                 .foregroundStyle(NanoTheme.text)
         }
@@ -984,10 +984,10 @@ struct CreatureDetailView: View {
                     lockedHint(for: entry)
                 } else {
                     HStack(spacing: 8) {
-                        statTile("STAGE", entry.isEgg ? "Egg" : "\(entry.stage) of \(forms.count)")
-                        statTile("FOUND", discoveryDate(for: entry)?
+                        statTile(String(localized: "STAGE"), entry.isEgg ? String(localized: "Egg") : String(localized: "\(entry.stage) of \(forms.count)"))
+                        statTile(String(localized: "FOUND"), discoveryDate(for: entry)?
                             .formatted(.dateTime.month(.abbreviated).day()) ?? "—")
-                        statTile("STEPS", stepsToReach(entry)?.formatted(.number.notation(.compactName)) ?? "—")
+                        statTile(String(localized: "STEPS"), stepsToReach(entry)?.formatted(.number.notation(.compactName)) ?? "—")
                     }
                 }
 
@@ -1051,8 +1051,8 @@ struct CreatureDetailView: View {
                         .font(NanoFont.aldrich(10)).tracking(1.4)
                         .foregroundStyle(NanoTheme.secondaryText)
                     Text(isLocked
-                         ? "This entry is encrypted. Keep walking and evolving creatures to reveal the specimen profile."
-                         : entry.description)
+                         ? String(localized: "This entry is encrypted. Keep walking and evolving creatures to reveal the specimen profile.")
+                         : entry.localizedDescription)
                         .font(NanoFont.aldrich(12))
                         .foregroundStyle(isLocked ? NanoTheme.secondaryText : NanoTheme.text)
                         .lineSpacing(3)
@@ -1090,10 +1090,10 @@ struct CreatureDetailView: View {
         let previous = family?.stages.filter { $0.stage < entry.stage }.max { $0.stage < $1.stage }
         let hasPrevious = previous.map { store.isDiscovered($0) || store.isCurrent($0) } ?? false
         let hint: String = if let previous, hasPrevious {
-            previous.isEgg ? "Hatch the \(previous.name) to reveal this form."
-                : "Evolve \(previous.name) to reveal this form."
+            previous.isEgg ? String(localized: "Hatch the \(previous.name) to reveal this form.")
+                : String(localized: "Evolve \(previous.name) to reveal this form.")
         } else {
-            "Find this family's egg to begin uncovering it."
+            String(localized: "Find this family's egg to begin uncovering it.")
         }
         return HStack(spacing: 10) {
             Image(systemName: "lock.fill")
@@ -1150,7 +1150,7 @@ private struct CreatureScannerView: View {
             .frame(width: proxy.size.width, height: proxy.size.height)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(isLocked ? "Undiscovered specimen" : stage.name)
+        .accessibilityLabel(isLocked ? String(localized: "Undiscovered specimen") : stage.name)
     }
 
     private func progress(at date: Date) -> CGFloat {

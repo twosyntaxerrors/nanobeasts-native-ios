@@ -25,9 +25,9 @@ enum NanoAppearance: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .dark: "Dark"
-        case .light: "Light"
-        case .system: "System"
+        case .dark: String(localized: "Dark")
+        case .light: String(localized: "Light")
+        case .system: String(localized: "System")
         }
     }
 

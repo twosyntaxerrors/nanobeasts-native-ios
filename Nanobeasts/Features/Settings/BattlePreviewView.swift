@@ -111,17 +111,17 @@ struct BattlePreviewView: View {
 
             HStack(spacing: 8) {
                 BattleStatChip(
-                    title: "TIME",
-                    value: "\(telemetry.secondsRemaining)s",
+                    title: String(localized: "TIME"),
+                    value: String(localized: "\(telemetry.secondsRemaining)s"),
                     color: telemetry.secondsRemaining <= 13 ? .orange : NanoTheme.teal
                 )
                 BattleStatChip(
-                    title: "ACTIVE",
+                    title: String(localized: "ACTIVE"),
                     value: "\(telemetry.combatantsRemaining) / 4",
                     color: .white
                 )
                 BattleStatChip(
-                    title: "STATE",
+                    title: String(localized: "STATE"),
                     value: phaseLabel,
                     color: phaseColor
                 )
@@ -282,10 +282,10 @@ struct BattlePreviewView: View {
 
     private var phaseLabel: String {
         switch telemetry.phase {
-        case .ready: "READY"
-        case .running: "LIVE"
-        case .paused: "PAUSED"
-        case .finished: "FINAL"
+        case .ready: String(localized: "READY")
+        case .running: String(localized: "LIVE")
+        case .paused: String(localized: "PAUSED")
+        case .finished: String(localized: "FINAL")
         }
     }
 
@@ -300,10 +300,10 @@ struct BattlePreviewView: View {
 
     private var primaryTitle: String {
         switch telemetry.phase {
-        case .ready: "START BATTLE"
-        case .running: "PAUSE SIMULATION"
-        case .paused: "RESUME BATTLE"
-        case .finished: "RUN REMATCH"
+        case .ready: String(localized: "START BATTLE")
+        case .running: String(localized: "PAUSE SIMULATION")
+        case .paused: String(localized: "RESUME BATTLE")
+        case .finished: String(localized: "RUN REMATCH")
         }
     }
 
@@ -409,7 +409,7 @@ private struct BattleRosterCell: View {
                     .minimumScaleFactor(0.65)
                     .foregroundStyle(isSelected ? NanoTheme.teal : .white)
 
-                Text(isSelected ? "YOUR PICK" : fighter.className.uppercased())
+                Text(isSelected ? String(localized: "YOUR PICK") : fighter.className.uppercased())
                     .font(NanoFont.aldrich(6))
                     .tracking(0.5)
                     .foregroundStyle(isSelected ? NanoTheme.background : NanoTheme.secondaryText)
@@ -435,7 +435,7 @@ private struct BattleRosterCell: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(fighter.name)
-        .accessibilityValue(isSelected ? "Your selected contender" : fighter.className + " class")
+        .accessibilityValue(isSelected ? String(localized: "Your selected contender") : fighter.className + String(localized: " class"))
         .accessibilityHint("Selects this Nanobeast as your contender")
     }
 }

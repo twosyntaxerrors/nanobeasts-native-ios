@@ -65,13 +65,13 @@ struct WorkoutEvolutionProgress: Codable, Equatable, Sendable {
     }
     var remaining: Int { max(0, target - max(0, steps)) }
     var caption: String {
-        if milestone == .complete { return "Fully grown" }
-        if remaining == 0 { return "Ready to \(milestone.rawValue)" }
-        return "\(remaining.formatted()) to \(milestone.rawValue)"
+        if milestone == .complete { return String(localized: "Fully grown") }
+        if remaining == 0 { return String(localized: "Ready to \(milestone.rawValue.localizedForDisplay)") }
+        return String(localized: "\(remaining.formatted()) to \(milestone.rawValue.localizedForDisplay)")
     }
     var accessibilityValue: String {
-        if milestone == .complete { return "Fully grown" }
-        return "\(Int(fraction * 100)) percent. \(remaining.formatted()) steps to \(milestone.rawValue)."
+        if milestone == .complete { return String(localized: "Fully grown") }
+        return String(localized: "\(Int(fraction * 100)) percent. \(remaining.formatted()) steps to \(milestone.rawValue.localizedForDisplay).")
     }
 
     func duringWorkout(steps workoutSteps: Int, anchor: WorkoutEvolutionAnchor?) -> Self {

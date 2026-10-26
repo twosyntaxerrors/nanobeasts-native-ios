@@ -41,9 +41,9 @@ enum ProfessorNanoPose: String, CaseIterable {
 
     var accessibilityLabel: String {
         switch self {
-        case .welcome: "Professor Nano welcomes you with his field notebook."
-        case .walking: "Professor Nano walks with his phone, following a trail of footprints."
-        case .research: "Professor Nano listens with his notebook and pencil ready."
+        case .welcome: String(localized: "Professor Nano welcomes you with his field notebook.")
+        case .walking: String(localized: "Professor Nano walks with his phone, following a trail of footprints.")
+        case .research: String(localized: "Professor Nano listens with his notebook and pencil ready.")
         }
     }
 }

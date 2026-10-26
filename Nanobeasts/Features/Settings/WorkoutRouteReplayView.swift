@@ -83,7 +83,7 @@ struct WorkoutRouteReplayView: View {
         .alert("Couldn’t prepare your video", isPresented: Binding(
             get: { shareError != nil }, set: { if !$0 { shareError = nil } }
         )) { Button("OK", role: .cancel) { shareError = nil } } message: {
-            Text(shareError ?? "Please try again.")
+            Text(shareError ?? String(localized: "Please try again."))
         }
         .task(id: store.currentStage.imageKey) {
             let companion = store.currentStage
@@ -100,7 +100,7 @@ struct WorkoutRouteReplayView: View {
             if phase != .active { isPlaying = false }
             if phase == .background, isExporting {
                 exportTask?.cancel()
-                shareError = "Keep Nanobeasts open while the video is being prepared, then try sharing again."
+                shareError = String(localized: "Keep Nanobeasts open while the video is being prepared, then try sharing again.")
             }
         }
         .onChange(of: reduceMotion) { _, enabled in
@@ -128,7 +128,7 @@ struct WorkoutRouteReplayView: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text("ROUTE REPLAY")
                     .font(NanoFont.aldrich(11)).tracking(1).foregroundStyle(NanoTheme.teal)
-                Text(payload.workoutName)
+                Text(payload.workoutName.localizedForDisplay)
                     .font(.title3.weight(.semibold)).foregroundStyle(NanoTheme.text)
             }
             Spacer(minLength: 4)
@@ -149,11 +149,11 @@ struct WorkoutRouteReplayView: View {
             Text("YOUR COMPLETED WORKOUT")
                 .font(.caption2.weight(.medium)).tracking(0.6).foregroundStyle(NanoTheme.secondaryText)
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 90), alignment: .leading)], alignment: .leading, spacing: 10) {
-                metric("STEPS", payload.steps.formatted())
-                metric("DISTANCE", distanceText)
-                metric("ACTIVE TIME", WorkoutMetricsFormat.time(TimeInterval(payload.elapsedSeconds)))
-                metric("AVG PACE", paceText)
-                metric("ENERGY", "\(Int(payload.calories)) kcal")
+                metric(String(localized: "STEPS"), payload.steps.formatted())
+                metric(String(localized: "DISTANCE"), distanceText)
+                metric(String(localized: "ACTIVE TIME"), WorkoutMetricsFormat.time(TimeInterval(payload.elapsedSeconds)))
+                metric(String(localized: "AVG PACE"), paceText)
+                metric(String(localized: "ENERGY"), String(localized: "\(Int(payload.calories)) kcal"))
             }
         }
         .padding(13)
@@ -361,7 +361,7 @@ private struct WorkoutReplayMap: UIViewRepresentable {
         private weak var renderer: WorkoutTerritoryRenderer?
         private var lastProgress: Double?
         private var companionImage: UIImage?
-        private var companionName = "Your companion"
+        private var companionName = String(localized: "Your companion")
         private weak var artworkView: UIImageView?
 
         init(track: WorkoutRouteReplayTrack) { self.track = track }
@@ -371,7 +371,7 @@ private struct WorkoutReplayMap: UIViewRepresentable {
             // Deliberately isolated from the permanently explored map: show
             // what this one recorded route uncovered, even on repeat visits.
             map.addOverlay(fog, level: .aboveRoads)
-            marker.title = "Your route"
+            marker.title = String(localized: "Your route")
             if let first = track.coordinates.first { marker.coordinate = first }
             map.addAnnotation(marker)
             let bounds = WorkoutReplayMapBounds.rect(for: track.coordinates, padding: 0)

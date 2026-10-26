@@ -37,9 +37,9 @@ struct WatchHomeView: View {
                 .accessibilityValue(goalDescription)
                 weeklyChart
                 HStack(alignment: .top, spacing: 4) {
-                    metric(activity?.activeCalories.map { Int($0).formatted() }, unit: "kcal", label: "Active energy")
-                    metric(activity?.distanceMiles.map { String(format: "%.1f", $0) }, unit: "mi", label: "Distance today")
-                    metric(activity?.exerciseMinutes.map { String(format: "%d:%02d", Int($0) / 60, Int($0) % 60) }, unit: "h", label: "Exercise hours and minutes")
+                    metric(activity?.activeCalories.map { Int($0).formatted() }, unit: "kcal", label: String(localized: "Active energy"))
+                    metric(activity?.distanceMiles.map { String(format: "%.1f", $0) }, unit: "mi", label: String(localized: "Distance today"))
+                    metric(activity?.exerciseMinutes.map { String(format: "%d:%02d", Int($0) / 60, Int($0) % 60) }, unit: "h", label: String(localized: "Exercise hours and minutes"))
                 }.padding(.bottom, 14)
                 hourlyChart.id("hourly")
                 if let notice {
@@ -114,7 +114,7 @@ struct WatchHomeView: View {
                 Text("\(hour.start.formatted(date: .omitted, time: .shortened)) – \(hour.end.formatted(date: .omitted, time: .shortened))")
                     .font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.7)
             } else {
-                Text(isLoading ? "Loading activity…" : "Activity appears as Health updates.")
+                Text(isLoading ? String(localized: "Loading activity…") : String(localized: "Activity appears as Health updates."))
                     .font(.caption2).foregroundStyle(.secondary)
             }
             Chart {
@@ -159,10 +159,10 @@ struct WatchHomeView: View {
             .filter { $0 < dayEnd }
     }
     private var goalDescription: String {
-        if isLoading, activity?.steps == nil { return "Loading today…" }
-        guard let dailyGoal, dailyGoal > 0 else { return "Daily goal syncing from iPhone…" }
-        guard let steps = activity?.steps else { return "\(dailyGoal.formatted()) step daily goal" }
-        return steps >= dailyGoal ? "Daily goal reached" : "\(max(0, dailyGoal - steps).formatted()) steps to your daily goal"
+        if isLoading, activity?.steps == nil { return String(localized: "Loading today…") }
+        guard let dailyGoal, dailyGoal > 0 else { return String(localized: "Daily goal syncing from iPhone…") }
+        guard let steps = activity?.steps else { return String(localized: "\(dailyGoal.formatted()) step daily goal") }
+        return steps >= dailyGoal ? String(localized: "Daily goal reached") : String(localized: "\(max(0, dailyGoal - steps).formatted()) steps to your daily goal")
     }
     private func metric(_ value: String?, unit: String, label: String) -> some View {
         VStack(alignment: .leading, spacing: 1) {

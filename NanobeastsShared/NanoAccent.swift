@@ -13,13 +13,13 @@ enum NanoAccent: String, Codable, CaseIterable, Identifiable, Sendable {
 
     var displayName: String {
         switch self {
-        case .mint: "Mint"
-        case .pink: "Pink"
-        case .violet: "Violet"
-        case .gold: "Gold"
-        case .green: "Green"
-        case .blue: "Blue"
-        case .red: "Red"
+        case .mint: String(localized: "Mint")
+        case .pink: String(localized: "Pink")
+        case .violet: String(localized: "Violet")
+        case .gold: String(localized: "Gold")
+        case .green: String(localized: "Green")
+        case .blue: String(localized: "Blue")
+        case .red: String(localized: "Red")
         }
     }
 

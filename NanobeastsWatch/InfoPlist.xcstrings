@@ -1,0 +1,246 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "CFBundleDisplayName": {
+      "comment": "Info.plist",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nanobeasts"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nanobeasts"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nanobeasts"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nanobeasts"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nanobeasts"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nanobeasts"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nanobeasts"
+          }
+        }
+      }
+    },
+    "NSHealthShareUsageDescription": {
+      "comment": "Info.plist",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nanobeasts reads your step history, walking and running distance, active energy, and exercise minutes for your activity dashboard, plus live workout measurements and heart rate while you exercise."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nanobeasts lee tu historial de pasos, la distancia caminando y corriendo, la energía activa y los minutos de ejercicio para tu panel de actividad, además de las mediciones del entrenamiento y la frecuencia cardíaca mientras haces ejercicio."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nanobeasts lit ton historique de pas, ta distance de marche et de course, ton énergie active et tes minutes d’exercice pour ton tableau d’activité, ainsi que les mesures et la fréquence cardiaque pendant tes séances."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nanobeasts legge la cronologia dei passi, la distanza di camminata e corsa, l’energia attiva e i minuti di esercizio per il pannello attività, oltre alle misurazioni e alla frequenza cardiaca durante l’allenamento."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nanobeastsは、アクティビティ表示のために歩数履歴、ウォーキング+ランニングの距離、アクティブエネルギー、エクササイズ時間を読み取り、運動中はワークアウトの計測値と心拍数を読み取ります。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nanobeasts 读取你的步数历史、步行和跑步距离、活动能量和锻炼分钟数用于活动面板，并在锻炼时读取实时测量数据和心率。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nanobeasts 讀取你的步數歷史、步行和跑步距離、活動能量和運動分鐘數用於活動面板，並在運動時讀取即時測量資料和心率。"
+          }
+        }
+      }
+    },
+    "NSHealthUpdateUsageDescription": {
+      "comment": "Info.plist",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nanobeasts saves your workouts, active energy, and routes to Apple Health so eligible activity contributes to your rings."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nanobeasts guarda tus entrenamientos, energía activa y rutas en Salud para que la actividad válida cuente para tus anillos."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nanobeasts enregistre tes séances, ton énergie active et tes parcours dans Santé pour que l’activité éligible compte pour tes anneaux."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nanobeasts salva allenamenti, energia attiva e percorsi in Salute così l’attività idonea contribuisce ai tuoi anelli."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nanobeastsはワークアウト、アクティブエネルギー、ルートをヘルスケアに保存し、対象のアクティビティがリングに反映されるようにします。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nanobeasts 将你的锻炼、活动能量和路线保存到健康 App，让符合条件的活动计入你的圆环。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nanobeasts 將你的運動、活動能量和路線儲存到健康 App，讓符合條件的活動計入你的圓圈。"
+          }
+        }
+      }
+    },
+    "NSLocationWhenInUseUsageDescription": {
+      "comment": "Info.plist",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nanobeasts records your route during outdoor workouts, including when your wrist is lowered."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nanobeasts registra tu ruta durante los entrenamientos al aire libre, incluso con la muñeca bajada."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nanobeasts enregistre ton parcours pendant les séances en extérieur, même poignet baissé."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nanobeasts registra il percorso durante gli allenamenti all’aperto, anche con il polso abbassato."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nanobeastsは、手首を下ろしているときも含め、屋外ワークアウト中のルートを記録します。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nanobeasts 会在户外锻炼期间记录你的路线，包括手腕放下时。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nanobeasts 會在戶外運動期間記錄你的路線，包括手腕放下時。"
+          }
+        }
+      }
+    },
+    "NSMotionUsageDescription": {
+      "comment": "Info.plist",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nanobeasts counts steps during your workout."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nanobeasts cuenta los pasos durante tu entrenamiento."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nanobeasts compte tes pas pendant ta séance."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nanobeasts conta i passi durante l’allenamento."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nanobeastsはワークアウト中の歩数を数えます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nanobeasts 会在锻炼期间计步。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nanobeasts 會在運動期間計步。"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

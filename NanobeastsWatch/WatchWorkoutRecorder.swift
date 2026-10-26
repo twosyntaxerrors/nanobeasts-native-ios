@@ -86,7 +86,7 @@ final class WatchWorkoutRecorder: NSObject, ObservableObject {
     func start(activity: HKWorkoutActivityType, indoor: Bool, displayName: String? = nil) async {
         guard !isStarting, snapshot?.isActive != true else { return }
         guard hasSubscriptionAccess else {
-            startError = "Open Nanobeasts on your iPhone to finish setting up."
+            startError = String(localized: "Open Nanobeasts on your iPhone to finish setting up.")
             refreshCompanion()
             return
         }
@@ -99,7 +99,7 @@ final class WatchWorkoutRecorder: NSObject, ObservableObject {
         defer { isStarting = false; countdown = nil }
         do {
             if await phoneIsRecording() {
-                throw RecorderError.message("Nanobeasts is already recording on your iPhone. Finish that workout before starting another on your Watch.")
+                throw RecorderError.message(String(localized: "Nanobeasts is already recording on your iPhone. Finish that workout before starting another on your Watch."))
             }
             let distance = HKQuantityType(.distanceWalkingRunning)
             let energy = HKQuantityType(.activeEnergyBurned)
@@ -117,7 +117,7 @@ final class WatchWorkoutRecorder: NSObject, ObservableObject {
                 }
             }
             if saveToHealth, store.authorizationStatus(for: HKObjectType.workoutType()) != .sharingAuthorized {
-                throw RecorderError.message("Allow Nanobeasts to save Workouts in Health, or turn off Save to Health in Nano Settings.")
+                throw RecorderError.message(String(localized: "Allow Nanobeasts to save Workouts in Health, or turn off Save to Health in Nano Settings."))
             }
             if wantsRoute {
                 // The system owns permission persistence, including the user's Allow Once choice.
@@ -275,17 +275,17 @@ final class WatchWorkoutRecorder: NSObject, ObservableObject {
                     guard let self, self.motionGeneration == generation else { return }
                     if error != nil {
                         self.autoPausePolicy.observe(.unknown, at: Date())
-                        self.motionNotice = "Motion detection is unavailable. Use Pause in workout controls."
+                        self.motionNotice = String(localized: "Motion detection is unavailable. Use Pause in workout controls.")
                     }
                     guard let event, event.date >= self.motionStartedAt else { return }
                     self.autoPausePolicy.observe(event.type == .pause ? .stationary : .moving, at: event.date)
                 }
             }
         } else if !CMMotionActivityManager.isActivityAvailable() {
-            motionNotice = "Auto-pause is unavailable on this Watch. Use Pause in workout controls."
+            motionNotice = String(localized: "Auto-pause is unavailable on this Watch. Use Pause in workout controls.")
         }
         if CMMotionActivityManager.authorizationStatus() == .denied || CMPedometer.authorizationStatus() == .denied {
-            motionNotice = "Allow Motion & Fitness in Watch Settings for steps and auto-pause."
+            motionNotice = String(localized: "Allow Motion & Fitness in Watch Settings for steps and auto-pause.")
         }
     }
 
@@ -506,7 +506,7 @@ final class WatchWorkoutRecorder: NSObject, ObservableObject {
     private func preserveInterruptedWorkout() {
         stopMotionMonitoring()
         snapshot?.phase = .failed
-        snapshot?.error = "Recording was interrupted. Your last saved progress and route will sync to Nanobeasts. Check Health before recording this workout again."
+        snapshot?.error = String(localized: "Recording was interrupted. Your last saved progress and route will sync to Nanobeasts. Check Health before recording this workout again.")
         checkpoint(force: true)
         queueResult()
     }
@@ -639,19 +639,19 @@ final class WatchWorkoutRecorder: NSObject, ObservableObject {
                 try await builder.addMetadata([HKMetadataKeyIndoorWorkout: snapshot!.indoor,
                     "NanobeastsWorkoutRecordID": snapshot!.id.uuidString])
                 guard let workout = try await builder.finishWorkout() else {
-                    throw RecorderError.message("Apple Health could not save this workout.")
+                    throw RecorderError.message(String(localized: "Apple Health could not save this workout."))
                 }
                 snapshot?.healthWorkoutID = workout.uuid
                 do {
                     try await WorkoutHealthRouteWriter.save(locations, breaks: breaks, workout: workout, store: store)
                 } catch {
-                    snapshot?.error = "Workout saved. The route will sync to Nanobeasts, but could not be added to Health."
+                    snapshot?.error = String(localized: "Workout saved. The route will sync to Nanobeasts, but could not be added to Health.")
                 }
             } else { builder.discardWorkout() }
             snapshot?.phase = .finished
         } catch {
             snapshot?.phase = .failed
-            snapshot?.error = "Saved on this Watch; Health save failed: \(error.localizedDescription)"
+            snapshot?.error = String(localized: "Saved on this Watch; Health save failed: \(error.localizedDescription)")
         }
         checkpoint(force: true)
         publishCompanionStatus(durable: true)
@@ -690,7 +690,7 @@ final class WatchWorkoutRecorder: NSObject, ObservableObject {
             try FileManager.default.createDirectory(at: Self.archiveURL.deletingLastPathComponent(), withIntermediateDirectories: true)
             try JSONEncoder().encode(result).write(to: Self.archiveURL, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
             lastCheckpoint = Date()
-        } catch { self.snapshot?.error = "Could not checkpoint this workout: \(error.localizedDescription)" }
+        } catch { self.snapshot?.error = String(localized: "Could not checkpoint this workout: \(error.localizedDescription)") }
     }
 
     private func queueResult() {
@@ -702,7 +702,7 @@ final class WatchWorkoutRecorder: NSObject, ObservableObject {
             if WCSession.default.activationState == .activated {
                 WCSession.default.transferFile(url, metadata: ["nanobeastsWorkout": true])
             }
-        } catch { startError = "Workout is saved on the Watch. Phone sync will retry when connected." }
+        } catch { startError = String(localized: "Workout is saved on the Watch. Phone sync will retry when connected.") }
     }
 
     private static var archiveURL: URL {
@@ -738,13 +738,13 @@ extension WatchWorkoutRecorder: HKWorkoutSessionDelegate, HKLiveWorkoutBuilderDe
                 // The iPhone noticed a quiet link: answer with the live numbers.
                 guard var state = self.snapshot,
                       id.isEmpty ? state.isActive : state.id.uuidString == id else {
-                    replyHandler(["error": "This recording is no longer active."])
+                    replyHandler(["error": String(localized: "This recording is no longer active.")])
                     return
                 }
                 state.liveRoute = WatchWorkoutRouteWindow(locations: self.locations, breakIndices: self.breaks)
                 if let encoded = try? JSONEncoder().encode(state) {
                     replyHandler([WatchWorkoutFinishRequest.snapshotKey: encoded])
-                } else { replyHandler(["error": "Could not read this recording."]) }
+                } else { replyHandler(["error": String(localized: "Could not read this recording.")]) }
                 return
             }
             if let id = message["requestLiveRoute"] as? String {
@@ -765,13 +765,13 @@ extension WatchWorkoutRecorder: HKWorkoutSessionDelegate, HKLiveWorkoutBuilderDe
             guard let data = message[WatchWorkoutFinishRequest.messageKey] as? Data,
                   let request = try? JSONDecoder().decode(WatchWorkoutFinishRequest.self, from: data),
                   request.applies(to: self.snapshot) else {
-                replyHandler(["error": "This recording is no longer active."])
+                replyHandler(["error": String(localized: "This recording is no longer active.")])
                 return
             }
             self.finish()
             if let state = self.snapshot, let encoded = try? JSONEncoder().encode(state) {
                 replyHandler([WatchWorkoutFinishRequest.snapshotKey: encoded])
-            } else { replyHandler(["error": "Open Nanobeasts on your Watch to check this workout."]) }
+            } else { replyHandler(["error": String(localized: "Open Nanobeasts on your Watch to check this workout.")]) }
         }
     }
 
@@ -880,10 +880,10 @@ extension WatchWorkoutRecorder: HKWorkoutSessionDelegate, HKLiveWorkoutBuilderDe
                 self.stopRoute()
                 self.refreshLocationStatus()
                 if self.locationAccess.canRecordRoute {
-                    self.routeNotice = "GPS was interrupted. Return to Nano to reconnect; your recorded route is kept."
+                    self.routeNotice = String(localized: "GPS was interrupted. Return to Nano to reconnect; your recorded route is kept.")
                 }
             } else if (error as? CLError)?.code != .locationUnknown {
-                self.routeNotice = "GPS is temporarily unavailable. Your workout continues; route recording resumes when a signal returns."
+                self.routeNotice = String(localized: "GPS is temporarily unavailable. Your workout continues; route recording resumes when a signal returns.")
             }
         }
     }

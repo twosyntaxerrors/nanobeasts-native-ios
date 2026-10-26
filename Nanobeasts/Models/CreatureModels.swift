@@ -65,7 +65,7 @@ struct CreatureCatalog: Decodable, Sendable {
     static let fallback = CreatureCatalog(families: [
         CreatureFamily(
             id: "tutorial-family-000",
-            name: "Tutoria Line",
+            name: String(localized: "Tutoria Line"),
             stages: [
                 CreatureStage(
                     familyID: "tutorial-family-000",
@@ -73,7 +73,7 @@ struct CreatureCatalog: Decodable, Sendable {
                     imageKey: "tutorial-egg-stage-0-modern",
                     stage: 0,
                     types: ["Normal"],
-                    description: "A special egg given to new researchers."
+                    description: String(localized: "A special egg given to new researchers.")
                 ),
                 CreatureStage(
                     familyID: "tutorial-family-000",
@@ -81,7 +81,7 @@ struct CreatureCatalog: Decodable, Sendable {
                     imageKey: "tutorial-stage-1-modern",
                     stage: 1,
                     types: ["Normal"],
-                    description: "A friendly first companion for every Nanobeast researcher."
+                    description: String(localized: "A friendly first companion for every Nanobeast researcher.")
                 )
             ]
         )
@@ -219,10 +219,10 @@ enum CreatureDiscoveryKind: String, Codable, Hashable, Sendable {
 
     var title: String {
         switch self {
-        case .eggAcquired: "EGG ACQUIRED"
-        case .hatch: "HATCHED"
-        case .evolution: "EVOLVED"
-        case .maturity: "FULL MATURITY"
+        case .eggAcquired: String(localized: "EGG ACQUIRED")
+        case .hatch: String(localized: "HATCHED")
+        case .evolution: String(localized: "EVOLVED")
+        case .maturity: String(localized: "FULL MATURITY")
         }
     }
 
@@ -280,11 +280,11 @@ enum HealthConnectionState: Equatable, Sendable {
 
     var title: String {
         switch self {
-        case .notRequested: "Not connected"
-        case .connecting: "Connecting…"
-        case .connected: "Apple Health connected"
-        case .unavailable: "Health data unavailable"
-        case .failed: "Sync needs attention"
+        case .notRequested: String(localized: "Not connected")
+        case .connecting: String(localized: "Connecting…")
+        case .connected: String(localized: "Apple Health connected")
+        case .unavailable: String(localized: "Health data unavailable")
+        case .failed: String(localized: "Sync needs attention")
         }
     }
 }
@@ -311,5 +311,13 @@ extension CreatureCatalog {
             }
         }
         return costs
+    }
+}
+
+extension CreatureStage {
+    /// Lore from creatures-by-family.json, translated through Creatures.xcstrings
+    /// (keyed by image key). Names stay the same in every language.
+    var localizedDescription: String {
+        Bundle.main.localizedString(forKey: imageKey, value: description, table: "Creatures")
     }
 }

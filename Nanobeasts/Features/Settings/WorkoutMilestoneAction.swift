@@ -50,10 +50,10 @@ struct WorkoutMilestoneAction: View {
 
     private func title(for event: CreatureDiscoveryEvent) -> String {
         switch event.kind {
-        case .hatch: "Hatch"
-        case .evolution: "Evolve"
-        case .maturity: "Choose next egg"
-        case .eggAcquired: "Meet your egg"
+        case .hatch: String(localized: "Hatch")
+        case .evolution: String(localized: "Evolve")
+        case .maturity: String(localized: "Choose next egg")
+        case .eggAcquired: String(localized: "Meet your egg")
         }
     }
 }
@@ -69,7 +69,7 @@ private struct WorkoutLifecycleCover: View {
             catalog: store.catalog, event: event, nextEggs: store.nextEggCandidates,
             allowsDismissal: true,
             onChooseEgg: { store.chooseNextEgg($0) },
-            returnButtonTitle: "BACK TO WORKOUT", workoutContext: true,
+            returnButtonTitle: String(localized: "BACK TO WORKOUT"), workoutContext: true,
             onCompleted: { store.acknowledgeLifecycleEvent(event.id) }
         )
         .safeAreaInset(edge: .top, spacing: 0) {
@@ -99,15 +99,15 @@ private struct WorkoutLifecycleCover: View {
     private var recordingStatus: String {
         switch source {
         case .phone(let paused):
-            return paused ? "Workout paused" : "Your workout is still recording"
+            return paused ? String(localized: "Workout paused") : String(localized: "Your workout is still recording")
         case .watch:
-            guard let snapshot = bridge.snapshot else { return "Apple Watch workout" }
+            guard let snapshot = bridge.snapshot else { return String(localized: "Apple Watch workout") }
             switch snapshot.phase {
-            case .running: return "Your Watch is still recording"
-            case .paused: return "Watch workout paused"
-            case .saving: return "Saving your Watch workout"
-            case .finished: return "Watch workout finished"
-            case .failed: return "Check your Watch for workout details"
+            case .running: return String(localized: "Your Watch is still recording")
+            case .paused: return String(localized: "Watch workout paused")
+            case .saving: return String(localized: "Saving your Watch workout")
+            case .finished: return String(localized: "Watch workout finished")
+            case .failed: return String(localized: "Check your Watch for workout details")
             }
         }
     }

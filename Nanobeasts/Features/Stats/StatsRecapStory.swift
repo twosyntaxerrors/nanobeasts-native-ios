@@ -143,9 +143,9 @@ struct StatsRecapStoryView: View {
 
     private var introCaption: String {
         let count = recap.newForms.count
-        if count > 0 { return "\(count) new Dex \(count == 1 ? "entry" : "entries") this month." }
-        if !recap.discoveries.isEmpty { return "A new egg joined your journey." }
-        return "\(companion.name) walked every step with you."
+        if count > 0 { return String(localized: "\(count) new Dex entries this month.") }
+        if !recap.discoveries.isEmpty { return String(localized: "A new egg joined your journey.") }
+        return String(localized: "\(companion.name) walked every step with you.")
     }
 
     private var dex: some View {
@@ -174,20 +174,20 @@ struct StatsRecapStoryView: View {
     private var dexStatement: String {
         let counts = Dictionary(grouping: recap.discoveries, by: \.kind).mapValues(\.count)
         var parts: [String] = []
-        if let hatched = counts[.hatch] { parts.append("hatched **\(hatched)**") }
-        if let evolved = counts[.evolution] { parts.append("evolved **\(evolved)**") }
-        if let matured = counts[.maturity] { parts.append("fully grew **\(matured)**") }
-        if let eggs = counts[.eggAcquired] { parts.append("found **\(eggs) \(eggs == 1 ? "egg" : "eggs")**") }
-        guard !parts.isEmpty else { return "Your Dex grew this month." }
+        if let hatched = counts[.hatch] { parts.append(String(localized: "hatched **\(hatched)**")) }
+        if let evolved = counts[.evolution] { parts.append(String(localized: "evolved **\(evolved)**")) }
+        if let matured = counts[.maturity] { parts.append(String(localized: "fully grew **\(matured)**")) }
+        if let eggs = counts[.eggAcquired] { parts.append(String(localized: "found **\(eggs) eggs**")) }
+        guard !parts.isEmpty else { return String(localized: "Your Dex grew this month.") }
         let joined = parts.count == 1 ? parts[0]
-            : parts.dropLast().joined(separator: ", ") + " and " + parts[parts.count - 1]
-        return "You \(joined)."
+            : parts.dropLast().joined(separator: ", ") + String(localized: " and ") + parts[parts.count - 1]
+        return String(localized: "You \(joined).")
     }
 
     private var steps: some View {
         VStack(spacing: 24) {
             Spacer()
-            statement("You walked **\(recap.totalSteps.formatted()) steps**.")
+            statement(String(localized: "You walked **\(recap.totalSteps.formatted()) steps**."))
             VStack(spacing: 4) {
                 Text(recap.distance.formatted(.number.precision(.fractionLength(1))))
                     .font(NanoFont.aldrich(76))
@@ -198,12 +198,12 @@ struct StatsRecapStoryView: View {
                     .foregroundStyle(.white.opacity(0.7))
             }
             if recap.evolutionCount > 0 {
-                statement("Enough to power **\(recap.evolutionCount) \(recap.evolutionCount == 1 ? "evolution" : "evolutions")**.", size: 18)
+                statement(String(localized: "Enough to power **\(recap.evolutionCount) evolutions**."), size: 18)
             } else if recap.marathons >= 0.5 {
-                statement("That's about **\(recap.marathons.formatted(.number.precision(.fractionLength(1)))) marathons**.", size: 18)
+                statement(String(localized: "That's about **\(recap.marathons.formatted(.number.precision(.fractionLength(1)))) marathons**."), size: 18)
             }
             if let delta = recap.previousMonthDelta {
-                Text(delta >= 0 ? "▲ \(delta)% vs the month before" : "▼ \(abs(delta))% vs the month before")
+                Text(delta >= 0 ? String(localized: "▲ \(delta)% vs the month before") : String(localized: "▼ \(abs(delta))% vs the month before"))
                     .font(NanoFont.spaceMono(12, bold: true))
                     .foregroundStyle(delta >= 0 ? NanoTheme.green : NanoTheme.orange)
                     .padding(.horizontal, 14).padding(.vertical, 8)
@@ -218,7 +218,7 @@ struct StatsRecapStoryView: View {
         if let best = recap.best {
             VStack(spacing: 28) {
                 Spacer()
-                statement("Your best day was **\(best.date.formatted(.dateTime.weekday(.wide).month(.abbreviated).day()))** with **\(best.steps.formatted()) steps**.")
+                statement(String(localized: "Your best day was **\(best.date.formatted(.dateTime.weekday(.wide).month(.abbreviated).day()))** with **\(best.steps.formatted()) steps**."))
                 monthBars(highlight: best)
                 Spacer()
             }
@@ -228,7 +228,7 @@ struct StatsRecapStoryView: View {
     private var goals: some View {
         VStack(spacing: 28) {
             Spacer()
-            statement("You hit your goal on **\(recap.goalDays) of \(recap.dayCount) days**.")
+            statement(String(localized: "You hit your goal on **\(recap.goalDays) of \(recap.dayCount) days**."))
             goalGrid
             Text(goalCaption)
                 .font(NanoFont.spaceMono(13))
@@ -265,10 +265,10 @@ struct StatsRecapStoryView: View {
     private var goalCaption: String {
         let rate = Double(recap.goalDays) / Double(max(recap.dayCount, 1))
         switch rate {
-        case 0.8...: return "Legendary consistency."
-        case 0.5..<0.8: return "More hits than misses. That's how evolutions happen."
-        case 0.2..<0.5: return "A solid base to build on this month."
-        default: return "Every step still counted toward growth."
+        case 0.8...: return String(localized: "Legendary consistency.")
+        case 0.5..<0.8: return String(localized: "More hits than misses. That's how evolutions happen.")
+        case 0.2..<0.5: return String(localized: "A solid base to build on this month.")
+        default: return String(localized: "Every step still counted toward growth.")
         }
     }
 
@@ -435,16 +435,16 @@ private struct RecapShareCard: View {
                     .foregroundStyle(.white)
                 Text(recap.newForms.isEmpty
                      ? "\(recap.month.formatted(.dateTime.year())) field report"
-                     : "\(recap.newForms.count) new Dex \(recap.newForms.count == 1 ? "entry" : "entries")")
+                     : "\(recap.newForms.count) new Dex entries")
                     .font(NanoFont.spaceMono(12))
                     .foregroundStyle(NanoTheme.secondaryText)
                     .padding(.bottom, 18)
 
                 HStack(spacing: 0) {
-                    stat(recap.totalSteps.formatted(.number.notation(.compactName)), "STEPS")
+                    stat(recap.totalSteps.formatted(.number.notation(.compactName)), String(localized: "STEPS"))
                     stat(recap.distance.formatted(.number.precision(.fractionLength(1))),
                          distanceUnit.abbreviation)
-                    stat("\(recap.goalDays)/\(recap.dayCount)", "GOAL DAYS")
+                    stat("\(recap.goalDays)/\(recap.dayCount)", String(localized: "GOAL DAYS"))
                 }
                 .padding(.vertical, 14)
                 .background(RoundedRectangle(cornerRadius: 16).fill(.white.opacity(0.06)))

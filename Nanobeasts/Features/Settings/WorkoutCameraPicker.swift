@@ -64,19 +64,19 @@ final class WorkoutCameraController: UIViewController, AVCapturePhotoCaptureDele
         review.translatesAutoresizingMaskIntoConstraints = false
         previewContainer.addSubview(review)
 
-        cancel.setTitle("Cancel", for: .normal)
+        cancel.setTitle(String(localized: "Cancel"), for: .normal)
         cancel.addTarget(self, action: #selector(cancelCapture), for: .touchUpInside)
         flip.setImage(UIImage(systemName: "arrow.triangle.2.circlepath.camera"), for: .normal)
-        flip.accessibilityLabel = "Switch camera"
+        flip.accessibilityLabel = String(localized: "Switch camera")
         flip.addTarget(self, action: #selector(switchCamera), for: .touchUpInside)
         shutter.setImage(UIImage(systemName: "circle.inset.filled",
             withConfiguration: UIImage.SymbolConfiguration(pointSize: 62, weight: .regular)), for: .normal)
         shutter.tintColor = .white
-        shutter.accessibilityLabel = "Take photo"
+        shutter.accessibilityLabel = String(localized: "Take photo")
         shutter.addTarget(self, action: #selector(takePhoto), for: .touchUpInside)
-        retake.setTitle("Retake", for: .normal)
+        retake.setTitle(String(localized: "Retake"), for: .normal)
         retake.addTarget(self, action: #selector(retakePhoto), for: .touchUpInside)
-        usePhoto.setTitle("Use photo", for: .normal)
+        usePhoto.setTitle(String(localized: "Use photo"), for: .normal)
         usePhoto.addTarget(self, action: #selector(acceptPhoto), for: .touchUpInside)
         for button in [cancel, flip, shutter, retake, usePhoto] {
             button.translatesAutoresizingMaskIntoConstraints = false
@@ -84,7 +84,7 @@ final class WorkoutCameraController: UIViewController, AVCapturePhotoCaptureDele
             button.titleLabel?.adjustsFontForContentSizeCategory = true
             view.addSubview(button)
         }
-        notice.text = "Opening camera…"
+        notice.text = String(localized: "Opening camera…")
         notice.textColor = .white
         notice.font = .preferredFont(forTextStyle: .body)
         notice.adjustsFontForContentSizeCategory = true
@@ -219,7 +219,7 @@ final class WorkoutCameraController: UIViewController, AVCapturePhotoCaptureDele
             } catch {
                 DispatchQueue.main.async { [self] in
                     busy = false
-                    notice.text = "Camera unavailable. Close this screen and try again."
+                    notice.text = String(localized: "Camera unavailable. Close this screen and try again.")
                     updateControls()
                 }
             }
@@ -273,7 +273,7 @@ final class WorkoutCameraController: UIViewController, AVCapturePhotoCaptureDele
                 self.review.image = normalized
                 self.stopCamera()
             } else {
-                self.notice.text = "Couldn’t take the photo. Please try again."
+                self.notice.text = String(localized: "Couldn’t take the photo. Please try again.")
             }
             self.updateControls()
         }

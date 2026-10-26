@@ -652,7 +652,7 @@ struct CreatureArtworkView: View {
                 failed = true
             }
         }
-        .accessibilityLabel(isLocked ? "Undiscovered Nanobeast" : stage.name)
+        .accessibilityLabel(isLocked ? String(localized: "Undiscovered Nanobeast") : stage.name)
     }
 
     private var placeholder: some View {

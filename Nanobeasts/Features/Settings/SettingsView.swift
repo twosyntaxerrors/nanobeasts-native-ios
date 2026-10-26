@@ -35,8 +35,8 @@ struct SettingsView: View {
 
                     if let onExitReplay {
                         Button(action: onExitReplay) {
-                            SettingsRowLabel(symbol: "arrow.uturn.backward", title: "End onboarding replay",
-                                             value: "Back to your profile", accessory: .chevron)
+                            SettingsRowLabel(symbol: "arrow.uturn.backward", title: String(localized: "End onboarding replay"),
+                                             value: String(localized: "Back to your profile"), accessory: .chevron)
                         }
                         .buttonStyle(SettingsRowPressStyle())
                         .settingsGroup()
@@ -49,7 +49,7 @@ struct SettingsView: View {
                     )
 
                     // 01 — the one setting that shapes the game.
-                    StatsSectionHeader(number: 1, title: "DAILY GOAL")
+                    StatsSectionHeader(number: 1, title: String(localized: "DAILY GOAL"))
                     DailyObjectiveCard(goal: $goalDraft,
                                        todayGoal: store.dailyGoal,
                                        scheduledGoal: store.scheduledDailyGoal,
@@ -63,7 +63,7 @@ struct SettingsView: View {
                     .appTourTarget(.settingsGoal)
                     .id(AppTourTarget.settingsGoal)
 
-                    StatsSectionHeader(number: 2, title: "APPEARANCE")
+                    StatsSectionHeader(number: 2, title: String(localized: "APPEARANCE"))
                     VStack(spacing: 0) {
                         SettingsThemePicker(selection: $appearance, hapticsEnabled: store.hapticsEnabled)
                             .padding(14)
@@ -71,16 +71,26 @@ struct SettingsView: View {
                         SettingsAccentPicker(selection: $store.interfaceAccent, hapticsEnabled: store.hapticsEnabled)
                             .padding(14)
                         SettingsDivider()
-                        SettingsToggleRow(symbol: "figure.walk.motion", title: "Reduce Motion",
+                        SettingsToggleRow(symbol: "figure.walk.motion", title: String(localized: "Reduce Motion"),
                                           isOn: $store.reduceMotion)
+                        SettingsDivider()
+                        // iOS keeps the per-app language picker on the app's own Settings page.
+                        Button {
+                            if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+                        } label: {
+                            SettingsRowLabel(symbol: "globe", title: String(localized: "Language"),
+                                             value: languageName, accessory: .external)
+                        }
+                        .buttonStyle(SettingsRowPressStyle())
+                        .accessibilityHint(String(localized: "Opens iPhone Settings, where you can choose the app language"))
                     }
                     .settingsGroup()
-                    SettingsFootnote("Reduce Motion uses calmer transitions and turns off creature animations.")
+                    SettingsFootnote(String(localized: "Reduce Motion uses calmer transitions and turns off creature animations."))
 
-                    StatsSectionHeader(number: 3, title: "NOTIFICATIONS")
+                    StatsSectionHeader(number: 3, title: String(localized: "NOTIFICATIONS"))
                     notificationSettings
 
-                    StatsSectionHeader(number: 4, title: "HEALTH & UNITS")
+                    StatsSectionHeader(number: 4, title: String(localized: "HEALTH & UNITS"))
                     VStack(spacing: 0) {
                         Button {
                             Task {
@@ -93,7 +103,7 @@ struct SettingsView: View {
                         } label: {
                             SettingsRowLabel(
                                 symbol: "heart.fill",
-                                title: "Apple Health",
+                                title: String(localized: "Apple Health"),
                                 value: healthValue,
                                 valueTint: store.healthState == .connected ? NanoTheme.teal : NanoTheme.orange,
                                 accessory: store.healthState == .connected ? .refresh : .chevron
@@ -104,12 +114,12 @@ struct SettingsView: View {
                         SettingsDivider()
                         SettingsDistanceUnitRow(selection: $store.distanceUnit)
                         SettingsDivider()
-                        SettingsToggleRow(symbol: "hand.tap.fill", title: "Haptic Feedback", isOn: $store.hapticsEnabled)
+                        SettingsToggleRow(symbol: "hand.tap.fill", title: String(localized: "Haptic Feedback"), isOn: $store.hapticsEnabled)
                     }
                     .settingsGroup()
-                    SettingsFootnote("Steps come from Apple Health. Your records stay private on this device.")
+                    SettingsFootnote(String(localized: "Steps come from Apple Health. Your records stay private on this device."))
 
-                    StatsSectionHeader(number: 5, title: "MEMBERSHIP")
+                    StatsSectionHeader(number: 5, title: String(localized: "MEMBERSHIP"))
                     VStack(spacing: 0) {
                         Button {
                             if isTourPreview || !store.isPremium { showsPaywall = true }
@@ -118,7 +128,7 @@ struct SettingsView: View {
                             SettingsRowLabel(
                                 symbol: store.isPremium ? "checkmark.seal.fill" : "sparkles",
                                 title: "Nanobeasts Pro",
-                                value: store.isPremium ? "Active" : "Upgrade",
+                                value: store.isPremium ? String(localized: "Active") : String(localized: "Upgrade"),
                                 valueTint: NanoTheme.teal,
                                 accessory: .chevron
                             )
@@ -129,28 +139,28 @@ struct SettingsView: View {
                         Button {
                             if isTourPreview { showsPaywall = true } else { showsManageSubscriptions = true }
                         } label: {
-                            SettingsRowLabel(symbol: "creditcard.fill", title: "Manage Subscription", accessory: .chevron)
+                            SettingsRowLabel(symbol: "creditcard.fill", title: String(localized: "Manage Subscription"), accessory: .chevron)
                         }
                         .buttonStyle(SettingsRowPressStyle())
                     }
                     .settingsGroup()
                     if !store.isPremium {
-                        SettingsFootnote("Pro removes the daily evolution cap so your Nanobeasts keep growing.")
+                        SettingsFootnote(String(localized: "Pro removes the daily evolution cap so your Nanobeasts keep growing."))
                     }
 
-                    StatsSectionHeader(number: 6, title: "HELP & LEGAL")
+                    StatsSectionHeader(number: 6, title: String(localized: "HELP & LEGAL"))
                     VStack(spacing: 0) {
-                        settingsLink("Support", symbol: "questionmark.circle.fill", url: "https://nanobeasts.app/support")
+                        settingsLink(String(localized: "Support"), symbol: "questionmark.circle.fill", url: "https://nanobeasts.app/support")
                         SettingsDivider()
                         Button(action: sendFeedback) {
-                            SettingsRowLabel(symbol: "envelope.fill", title: "Send Feedback", value: "Bugs & ideas", accessory: .chevron)
+                            SettingsRowLabel(symbol: "envelope.fill", title: String(localized: "Send Feedback"), value: String(localized: "Bugs & ideas"), accessory: .chevron)
                         }
                         .buttonStyle(SettingsRowPressStyle())
                         .accessibilityHint("Opens an email to the Nanobeasts developer")
                         SettingsDivider()
-                        settingsLink("Privacy Policy", symbol: "hand.raised.fill", url: "https://nanobeasts.app/privacy")
+                        settingsLink(String(localized: "Privacy Policy"), symbol: "hand.raised.fill", url: "https://nanobeasts.app/privacy")
                         SettingsDivider()
-                        settingsLink("Terms of Service", symbol: "doc.text.fill", url: "https://nanobeasts.app/terms")
+                        settingsLink(String(localized: "Terms of Service"), symbol: "doc.text.fill", url: "https://nanobeasts.app/terms")
                     }
                     .settingsGroup()
                     Text("Icons by [Solar / 480 Design](https://github.com/480-Design/Solar-Icon-Set), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Adapted with app colors and sizing.")
@@ -159,14 +169,14 @@ struct SettingsView: View {
                         .tint(NanoTheme.teal)
                         .padding(.horizontal, 6)
 
-                    StatsSectionHeader(number: 7, title: "YOUR DATA")
+                    StatsSectionHeader(number: 7, title: String(localized: "YOUR DATA"))
                     Button { confirmsReset = true } label: {
-                        SettingsRowLabel(symbol: "arrow.counterclockwise", title: "Start Over",
+                        SettingsRowLabel(symbol: "arrow.counterclockwise", title: String(localized: "Start Over"),
                                          tint: NanoTheme.danger, accessory: .none)
                     }
                     .buttonStyle(SettingsRowPressStyle())
                     .settingsGroup()
-                    SettingsFootnote("Erases your progress, creatures and settings, then restarts setup. Apple Health data isn't affected.")
+                    SettingsFootnote(String(localized: "Erases your progress, creatures and settings, then restarts setup. Apple Health data isn't affected."))
                 }
                 .padding(.horizontal, 18)
                 .padding(.top, 14)
@@ -224,13 +234,19 @@ struct SettingsView: View {
         }
     }
 
+    /// The language iOS picked for Nanobeasts, named in that language's own words.
+    private var languageName: String {
+        let code = Bundle.main.preferredLocalizations.first ?? "en"
+        return Locale(identifier: code).localizedString(forIdentifier: code)?.localizedCapitalized ?? code
+    }
+
     private var healthValue: String {
         switch store.healthState {
-        case .connected: "Connected"
-        case .connecting: "Connecting…"
-        case .notRequested: "Connect"
-        case .unavailable: "Unavailable"
-        case .failed: "Needs attention"
+        case .connected: String(localized: "Connected")
+        case .connecting: String(localized: "Connecting…")
+        case .notRequested: String(localized: "Connect")
+        case .unavailable: String(localized: "Unavailable")
+        case .failed: String(localized: "Needs attention")
         }
     }
 
@@ -239,7 +255,7 @@ struct SettingsView: View {
             VStack(spacing: 0) {
                 SettingsToggleRow(
                     symbol: "bell.badge.fill",
-                    title: "Notifications",
+                    title: String(localized: "Notifications"),
                     isOn: Binding(get: {
                         store.onboardingWantsReminders && (isTourPreview || notifications.authorized)
                     }, set: { enabled in
@@ -254,7 +270,7 @@ struct SettingsView: View {
                     .disabled(notifications.isRequesting)
                 if setupReminders && !isTourPreview {
                     SettingsDivider()
-                    SettingsToggleRow(symbol: "calendar.badge.clock", title: "Setup Reminders",
+                    SettingsToggleRow(symbol: "calendar.badge.clock", title: String(localized: "Setup Reminders"),
                         isOn: Binding(get: { setupReminders }, set: { enabled in
                             NanoNotifications.shared.setSetupReminderPreference(enabled)
                             setupReminders = enabled
@@ -265,8 +281,8 @@ struct SettingsView: View {
                     Button {
                         if let url = URL(string: UIApplication.openNotificationSettingsURLString) { openURL(url) }
                     } label: {
-                        SettingsRowLabel(symbol: "arrow.up.forward.app", title: "Allow in iPhone Settings",
-                                         value: "Off in iOS", valueTint: NanoTheme.orange, accessory: .external)
+                        SettingsRowLabel(symbol: "arrow.up.forward.app", title: String(localized: "Allow in iPhone Settings"),
+                                         value: String(localized: "Off in iOS"), valueTint: NanoTheme.orange, accessory: .external)
                     }
                     .buttonStyle(SettingsRowPressStyle())
                 }
@@ -275,10 +291,10 @@ struct SettingsView: View {
 
             SettingsFootnote(
                 notifications.authorization == .denied && !isTourPreview
-                    ? "Notifications are turned off for Nanobeasts in iOS. Allow them there, then switch them on here."
+                    ? String(localized: "Notifications are turned off for Nanobeasts in iOS. Allow them there, then switch them on here.")
                     : setupReminders && !isTourPreview
-                        ? "Hatch and evolution reminders plus workout check-ins. Setup reminders send up to five nudges, two days apart, and stop once you subscribe or finish setup."
-                        : "Hatch and evolution reminders, plus workout check-ins."
+                        ? String(localized: "Hatch and evolution reminders plus workout check-ins. Setup reminders send up to five nudges, two days apart, and stop once you subscribe or finish setup.")
+                        : String(localized: "Hatch and evolution reminders, plus workout check-ins.")
             )
         }
     }
@@ -556,7 +572,7 @@ private struct SettingsProfileCard: View {
                 Text("RESEARCHER")
                     .font(NanoFont.aldrich(9)).tracking(1.3)
                     .foregroundStyle(NanoTheme.secondaryText)
-                Text(name.isEmpty ? "Researcher" : name)
+                Text(name.isEmpty ? String(localized: "Researcher") : name.localizedForDisplay)
                     .font(NanoFont.aldrich(20))
                     .foregroundStyle(NanoTheme.text)
                     .lineLimit(1).minimumScaleFactor(0.8)
@@ -761,22 +777,22 @@ private struct DailyObjectiveCard: View {
     private var statusText: String {
         if hasChanges {
             return goal < DailyGoalPolicy.manualMinimum
-                ? "Saving starts it tomorrow, then it rises 500 a week to \(DailyGoalPolicy.manualMinimum.formatted())."
-                : "Saving starts it tomorrow. Today’s goal stays \(todayGoal.formatted())."
+                ? String(localized: "Saving starts it tomorrow, then it rises 500 a week to \(DailyGoalPolicy.manualMinimum.formatted()).")
+                : String(localized: "Saving starts it tomorrow. Today’s goal stays \(todayGoal.formatted()).")
         }
         if let scheduledGoal {
-            return "Today: \(todayGoal.formatted()). Your new goal of \(scheduledGoal.formatted()) starts tomorrow."
+            return String(localized: "Today: \(todayGoal.formatted()). Your new goal of \(scheduledGoal.formatted()) starts tomorrow.")
         }
         if todayGoal < DailyGoalPolicy.manualMinimum {
-            return "Your goal rises 500 a week until it reaches \(DailyGoalPolicy.manualMinimum.formatted())."
+            return String(localized: "Your goal rises 500 a week until it reaches \(DailyGoalPolicy.manualMinimum.formatted()).")
         }
-        return "Minimum \(DailyGoalPolicy.manualMinimum.formatted()) steps. Changes start tomorrow."
+        return String(localized: "Minimum \(DailyGoalPolicy.manualMinimum.formatted()) steps. Changes start tomorrow.")
     }
 
     var body: some View {
         VStack(spacing: 14) {
             HStack(alignment: .center) {
-                objectiveButton(icon: "minus", label: "Lower goal by 1,000") {
+                objectiveButton(icon: "minus", label: String(localized: "Lower goal by 1,000")) {
                     goal = max(goal - 1_000, minimum)
                 }
                 .disabled(goal <= minimum)
@@ -795,7 +811,7 @@ private struct DailyObjectiveCard: View {
                 .accessibilityElement(children: .combine)
                 Spacer()
 
-                objectiveButton(icon: "plus", label: "Raise goal by 1,000") {
+                objectiveButton(icon: "plus", label: String(localized: "Raise goal by 1,000")) {
                     goal = min(goal + 1_000, DailyGoalPolicy.maximum)
                 }
             }
@@ -867,17 +883,17 @@ struct EvolutionLifecycleExperience: View {
         var shortTitle: String {
             switch self {
             case .assigned: "EGG"
-            case .hatch: "HATCH"
+            case .hatch: String(localized: "HATCH")
             case .hatchDex: "DEX"
-            case .evolutionTarget: "TARGET"
-            case .evolution: "EVOLVE"
+            case .evolutionTarget: String(localized: "TARGET")
+            case .evolution: String(localized: "EVOLVE")
             case .evolutionDex: "DEX"
-            case .evolution2Target: "TARGET"
-            case .evolution2: "EVOLVE"
+            case .evolution2Target: String(localized: "TARGET")
+            case .evolution2: String(localized: "EVOLVE")
             case .evolution2Dex: "DEX"
-            case .maturity: "MATURE"
-            case .selection: "CHOOSE"
-            case .newAssignment: "ASSIGNED"
+            case .maturity: String(localized: "MATURE")
+            case .selection: String(localized: "CHOOSE")
+            case .newAssignment: String(localized: "ASSIGNED")
             }
         }
 
@@ -1530,7 +1546,7 @@ struct EvolutionLifecycleExperience: View {
                     .foregroundStyle(NanoTheme.teal)
                 Text("Choose your next egg")
                     .font(.system(size: 29, weight: .bold, design: .rounded))
-                Text(previewEggSelectionDetail ?? "Three specimens arrived at the lab. Their identities remain classified until they hatch.")
+                Text(previewEggSelectionDetail ?? String(localized: "Three specimens arrived at the lab. Their identities remain classified until they hatch."))
                     .font(NanoFont.aldrich(12))
                     .foregroundStyle(NanoTheme.secondaryText)
                     .multilineTextAlignment(.center)
@@ -1638,13 +1654,13 @@ struct EvolutionLifecycleExperience: View {
     private var phaseKicker: String {
         switch phase {
         case .assigned:
-            isPreview ? "FIELD SPECIMEN RECEIVED" : "FIRST EGG RECEIVED"
-        case .hatch: "HATCH SIGNAL COMPLETE"
-        case .hatchDex, .evolutionDex, .evolution2Dex: "DEX ENTRY UNLOCKED"
-        case .evolutionTarget, .evolution2Target: "STEP TARGET REACHED"
-        case .evolution, .evolution2: "EVOLUTION COMPLETE"
-        case .maturity: "FULL MATURITY REACHED"
-        case .newAssignment: "NEW ASSIGNMENT LOCKED"
+            isPreview ? String(localized: "FIELD SPECIMEN RECEIVED") : String(localized: "FIRST EGG RECEIVED")
+        case .hatch: String(localized: "HATCH SIGNAL COMPLETE")
+        case .hatchDex, .evolutionDex, .evolution2Dex: String(localized: "DEX ENTRY UNLOCKED")
+        case .evolutionTarget, .evolution2Target: String(localized: "STEP TARGET REACHED")
+        case .evolution, .evolution2: String(localized: "EVOLUTION COMPLETE")
+        case .maturity: String(localized: "FULL MATURITY REACHED")
+        case .newAssignment: String(localized: "NEW ASSIGNMENT LOCKED")
         case .selection: ""
         }
     }
@@ -1669,20 +1685,20 @@ struct EvolutionLifecycleExperience: View {
         switch phase {
         case .assigned:
             return isPreview
-                ? "Hatch target reached"
-                : "Welcome, Nanobeast Researcher!"
+                ? String(localized: "Hatch target reached")
+                : String(localized: "Welcome, Nanobeast Researcher!")
         case .hatch:
-            return "You hatched \(displayStage.name)!"
+            return String(localized: "You hatched \(displayStage.name)!")
         case .hatchDex, .evolutionDex, .evolution2Dex:
-            return "\(displayStage.name) joined the Dex"
+            return String(localized: "\(displayStage.name) joined the Dex")
         case .evolutionTarget, .evolution2Target:
-            return "\(displayStage.name) is ready"
+            return String(localized: "\(displayStage.name) is ready")
         case .evolution, .evolution2:
-            return "\(previousStageName) evolved into \(displayStage.name)!"
+            return String(localized: "\(previousStageName) evolved into \(displayStage.name)!")
         case .maturity:
-            return "\(displayStage.name) reached full maturity"
+            return String(localized: "\(displayStage.name) reached full maturity")
         case .newAssignment:
-            return "\(displayStage.name) is now active"
+            return String(localized: "\(displayStage.name) is now active")
         case .selection:
             return ""
         }
@@ -1692,51 +1708,51 @@ struct EvolutionLifecycleExperience: View {
         switch phase {
         case .assigned:
             return isPreview
-                ? "The final required step filled the egg’s energy meter. The hatch signal is ready to begin."
-                : "Professor Nano has entrusted you with your first field specimen. Walk 250 steps to power its hatch signal."
+                ? String(localized: "The final required step filled the egg’s energy meter. The hatch signal is ready to begin.")
+                : String(localized: "Professor Nano has entrusted you with your first field specimen. Walk 250 steps to power its hatch signal.")
         case .hatch:
-            return "The egg’s stored movement energy formed a brand-new Nanobeast."
+            return String(localized: "The egg’s stored movement energy formed a brand-new Nanobeast.")
         case .hatchDex, .evolutionDex, .evolution2Dex:
-            return "The scan is complete, and the animated specimen is now available in the Field Dex."
+            return String(localized: "The scan is complete, and the animated specimen is now available in the Field Dex.")
         case .evolutionTarget, .evolution2Target:
-            return "You hit this stage’s movement target. Continue to trigger the full evolution reveal."
+            return String(localized: "You hit this stage’s movement target. Continue to trigger the full evolution reveal.")
         case .evolution, .evolution2:
-            return "Consistent movement unlocked a stronger stage and a new archive entry."
+            return String(localized: "Consistent movement unlocked a stronger stage and a new archive entry.")
         case .maturity:
-            return "Every step in this lineage is complete. It’s time to begin a new field assignment."
+            return String(localized: "Every step in this lineage is complete. It’s time to begin a new field assignment.")
         case .newAssignment:
             return workoutContext
-                ? "Your saved steps have been carried over. Keep walking to help your new egg grow."
-                : "Your new egg is cataloged. Any saved steps now count toward its growth."
+                ? String(localized: "Your saved steps have been carried over. Keep walking to help your new egg grow.")
+                : String(localized: "Your new egg is cataloged. Any saved steps now count toward its growth.")
         case .selection:
             return ""
         }
     }
 
     private var previousStageName: String {
-        previousStage?.name ?? "Your Nanobeast"
+        previousStage?.name ?? String(localized: "Your Nanobeast")
     }
 
     private var actionTitle: String {
         if previewFinishesAtReveal, phase == .hatch || phase.isEvolution {
-            return "CONTINUE"
+            return String(localized: "CONTINUE")
         }
         if phase == .selection {
-            return "CONFIRM NEXT EGG"
+            return String(localized: "CONFIRM NEXT EGG")
         }
         if phase == .newAssignment {
-            return isPreview ? "CLOSE PREVIEW" : (returnButtonTitle ?? "RETURN TO LAB")
+            return isPreview ? String(localized: "CLOSE PREVIEW") : (returnButtonTitle ?? String(localized: "RETURN TO LAB"))
         }
         if !isPreview, phase == .hatch || phase.isEvolution {
-            return "UNLOCK DEX ENTRY"
+            return String(localized: "UNLOCK DEX ENTRY")
         }
         if !isPreview, phase.isDexUnlock {
-            return returnButtonTitle ?? "RETURN TO LAB"
+            return returnButtonTitle ?? String(localized: "RETURN TO LAB")
         }
         if !isPreview, phase == .assigned {
-            return "ENTER THE LAB"
+            return String(localized: "ENTER THE LAB")
         }
-        return "CONTINUE"
+        return String(localized: "CONTINUE")
     }
 
     @MainActor
