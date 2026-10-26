@@ -216,10 +216,13 @@ struct HealthAccessView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     var onPreviewCompletion: (() -> Void)? = nil
-    var onPreviewSkip: (() -> Void)? = nil
 
     private var isConnecting: Bool {
         onPreviewCompletion == nil && store.healthState == .connecting
+    }
+
+    private var didFail: Bool {
+        if case .failed = store.healthState { true } else { false }
     }
 
     var body: some View {
@@ -236,8 +239,8 @@ struct HealthAccessView: View {
                     Label("Reads step counts only. Your Health data stays on your device.", systemImage: "lock.shield")
                         .font(.caption).foregroundStyle(NanoTheme.secondaryText)
                         .fixedSize(horizontal: false, vertical: true)
-                    if case .failed = store.healthState {
-                        Text("Couldn’t connect. Try again, or continue and connect later in Settings.")
+                    if didFail {
+                        Text("Couldn’t connect. Try again, or close and connect later in Settings.")
                             .font(.caption).foregroundStyle(NanoTheme.pink)
                     }
                 }
@@ -248,7 +251,7 @@ struct HealthAccessView: View {
             Button(action: connect) {
                 HStack {
                     if isConnecting { ProgressView().tint(NanoTheme.onAccent) }
-                    Text(isConnecting ? "Connecting…" : "Connect Apple Health")
+                    Text(isConnecting ? "Connecting…" : "Continue")
                         .font(.headline)
                 }
                 .frame(maxWidth: .infinity, minHeight: 48)
@@ -258,21 +261,22 @@ struct HealthAccessView: View {
             .buttonStyle(.plain)
             .disabled(isConnecting)
 
-            Button("Not now") {
-                if let onPreviewSkip { onPreviewSkip() }
-                else if let onPreviewCompletion { onPreviewCompletion() }
-                else { dismiss() }
+            // App Review 5.1.1(iv): this message always leads to the Health
+            // permission request. Closing is offered only after a failed request.
+            if didFail {
+                Button("Close") { dismiss() }
+                    .font(.subheadline)
+                    .foregroundStyle(NanoTheme.secondaryText)
+                    .frame(maxWidth: .infinity, minHeight: 44)
             }
-            .font(.subheadline)
-            .foregroundStyle(NanoTheme.secondaryText)
-            .frame(maxWidth: .infinity, minHeight: 44)
         }
         .padding(.horizontal, 24)
         .padding(.top, 26)
         .padding(.bottom, 12)
         .background(NanoTheme.background)
         .presentationDetents(dynamicTypeSize.isAccessibilitySize ? [.large] : [.height(330)])
-        .presentationDragIndicator(.visible)
+        .presentationDragIndicator(.hidden)
+        .interactiveDismissDisabled(!didFail)
     }
 
     private func connect() {

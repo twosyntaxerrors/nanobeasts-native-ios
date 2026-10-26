@@ -985,13 +985,12 @@ private struct ProfessorChatView: View {
                 }
             ))
         case .health, .location, .reminders:
-            PermissionChoices(
-                primaryTitle: "Use Apple Health",
-                primaryDetail: "Best for background steps and Apple Watch.",
-                secondaryTitle: "Not now",
-                secondaryDetail: "You can turn it on later in Settings."
-            ) { enabled in
-                wantsHealth = enabled
+            OptionRow(
+                option: OnboardingOption(title: "Continue", detail: "Counts background steps from iPhone and Apple Watch."),
+                selected: false,
+                multiple: false
+            ) {
+                wantsHealth = true
                 advance()
             }
         }
@@ -1153,29 +1152,6 @@ private struct OptionRow: View {
         .buttonStyle(.plain)
         .accessibilityAddTraits(selected ? .isSelected : [])
         .animation(reduceMotion || store.reduceMotion ? nil : .easeOut(duration: 0.2), value: selected)
-    }
-}
-
-private struct PermissionChoices: View {
-    let primaryTitle: String
-    let primaryDetail: String
-    let secondaryTitle: String
-    let secondaryDetail: String
-    let onSelect: (Bool) -> Void
-
-    var body: some View {
-        VStack(spacing: 8) {
-            OptionRow(
-                option: OnboardingOption(title: primaryTitle, detail: primaryDetail),
-                selected: false,
-                multiple: false
-            ) { onSelect(true) }
-            OptionRow(
-                option: OnboardingOption(title: secondaryTitle, detail: secondaryDetail),
-                selected: false,
-                multiple: false
-            ) { onSelect(false) }
-        }
     }
 }
 

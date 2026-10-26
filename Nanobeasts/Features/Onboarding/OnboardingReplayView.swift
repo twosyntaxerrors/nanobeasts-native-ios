@@ -282,7 +282,7 @@ struct OnboardingReplayView: View {
                     await replayStore.requestHealthAccess()
                     showsHealth = false
                 }
-            }, onPreviewSkip: { showsHealth = false })
+            })
             .environment(replayStore)
             .modifier(OnboardingReplayControls(restart: restart, finish: { dismiss() }))
         }
