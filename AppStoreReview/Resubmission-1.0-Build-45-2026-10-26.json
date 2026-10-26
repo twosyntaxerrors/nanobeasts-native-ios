@@ -1,0 +1,24 @@
+{
+  "resubmittedAt": "2026-10-26T14:00:00-04:00",
+  "reviewSubmissionId": "ca7b13a4-0f7f-427b-8b9a-e1d02e397f5e",
+  "state": "WAITING_FOR_REVIEW",
+  "rejection": "Guideline 5.1.1(iv): HealthKit pre-permission used \"Connect Apple Health\" and offered \"Not now\" (reviewed 2026-10-25 on build 44)",
+  "appStoreVersion": {
+    "id": "32278c73-aaf4-41a9-b5c4-d168047ab1d1",
+    "version": "1.0",
+    "build": "45",
+    "buildId": "f8d11a88-25fe-4e4d-9210-8eb1a9e51ef2"
+  },
+  "items": [
+    "iOS App 1.0 (45)",
+    "Subscription group: Nanobeasts Premium",
+    "Subscription: nanobeasts_native_premium_monthly",
+    "In-app purchase: nanobeasts_native_premium_lifetime",
+    "In-app purchase: nanobeasts_native_premium_lifetime_winback"
+  ],
+  "notSubmitted": [
+    "nanobeasts_native_premium_yearly (retired, restore only)"
+  ],
+  "replyToAppReview": "Thank you for the feedback. In build 45 we've updated the HealthKit pre-permission screen: the button now reads \"Continue\" and always proceeds directly to the system HealthKit permission request. The \"Not now\" option has been removed, and the screen can no longer be dismissed before the request is shown. The same change applies to the Health step in onboarding.",
+  "howResubmitted": "The API refuses to resubmit an UNRESOLVED_ISSUES submission; in App Store Connect web, the version page's Update Review moves the version back to Ready for Review, then Resubmit to App Review."
+}
