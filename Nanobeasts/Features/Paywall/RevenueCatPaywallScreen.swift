@@ -342,6 +342,18 @@ struct RevenueCatPaywallScreen: View {
                 errorMessage = String(localized: "Your purchase is still pending confirmation.")
             }
         } catch {
+            // Apple's sandbox can report a store or network failure for a
+            // purchase that completed. Check the signed App Store record and
+            // RevenueCat before telling the customer it failed.
+            if let revenueCatError = error as? RevenueCat.ErrorCode,
+               revenueCatError == .storeProblemError || revenueCatError == .networkError
+                || revenueCatError == .unknownError {
+                await store.refreshSubscriptionStatus(forceRefresh: true)
+                if store.isPremium {
+                    dismiss()
+                    return
+                }
+            }
             errorMessage = purchaseErrorMessage(for: error, productID: purchasePackage.storeProduct.productIdentifier)
         }
     }
@@ -407,7 +419,9 @@ struct RevenueCatPaywallScreen: View {
         case .paymentPendingError:
             return String(localized: "Your purchase is pending Apple confirmation. Premium will unlock automatically once approved.")
         case .storeProblemError, .networkError:
+            // The code identifies Apple's underlying failure in support reports.
             return String(localized: "The App Store could not complete the purchase. Please try again in a moment.")
+                + " (\(purchaseDiagnostic(for: error, productID: productID)))"
         default:
             return error.localizedDescription
         }

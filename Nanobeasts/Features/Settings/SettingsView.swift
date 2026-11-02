@@ -142,6 +142,17 @@ struct SettingsView: View {
                             SettingsRowLabel(symbol: "creditcard.fill", title: String(localized: "Manage Subscription"), accessory: .chevron)
                         }
                         .buttonStyle(SettingsRowPressStyle())
+#if DEBUG
+                        // Lets a Pro tester run a real sandbox checkout again.
+                        if !isTourPreview {
+                            SettingsDivider()
+                            Button { showsPaywall = true } label: {
+                                SettingsRowLabel(symbol: "hammer.fill", title: "Test Live Paywall",
+                                                 value: "Debug", accessory: .chevron)
+                            }
+                            .buttonStyle(SettingsRowPressStyle())
+                        }
+#endif
                     }
                     .settingsGroup()
                     if !store.isPremium {

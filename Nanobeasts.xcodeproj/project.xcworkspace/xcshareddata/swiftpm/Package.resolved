@@ -15,8 +15,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/RevenueCat/purchases-ios-spm.git",
       "state" : {
-        "revision" : "68bfa02cf20d46ee13cc7c774d5548fb3759cc69",
-        "version" : "5.81.3"
+        "revision" : "6c4b9a2b9609f594c2c54f6a18bac26281ffd5ae",
+        "version" : "5.101.0"
       }
     },
     {
