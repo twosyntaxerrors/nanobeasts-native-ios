@@ -1,0 +1,29 @@
+{
+  "preparedAt": "2026-11-02",
+  "reviewSubmissionId": "ca7b13a4-0f7f-427b-8b9a-e1d02e397f5e",
+  "rejection": "Guideline 2.1(b): \"The App Store could not complete the purchase\" shown when subscribing (reviewed 2026-10-31 on build 45, iPhone 17 Pro Max, iOS 27.0.1)",
+  "appStoreVersion": {
+    "id": "32278c73-aaf4-41a9-b5c4-d168047ab1d1",
+    "version": "1.0",
+    "build": "46",
+    "buildId": "34daa8a6-9fd5-4935-b740-36f58960ea09",
+    "buildAttached": true
+  },
+  "items": [
+    "iOS App 1.0 (46)",
+    "Subscription group: Nanobeasts Premium",
+    "Subscription: nanobeasts_native_premium_monthly",
+    "In-app purchase: nanobeasts_native_premium_lifetime",
+    "In-app purchase: nanobeasts_native_premium_lifetime_winback"
+  ],
+  "verifiedBeforeSubmitting": [
+    "Sandbox Lifetime and Monthly purchases completed on a physical iPhone with a new sandbox tester (user)",
+    "Repeat sandbox Lifetime and Monthly checkouts completed through iPhone Mirroring; paywall closed with Pro active",
+    "Build 46 processed VALID in App Store Connect"
+  ],
+  "notVerified": [
+    "New-user path on the Release/TestFlight build (no second device; user declined simulator and delete/restore)"
+  ],
+  "replyToAppReview": "Thank you for the details. The error in your screenshot appeared when the App Store sandbox returned a store error for the purchase request, and our app reported it as a failure without checking whether the purchase had actually gone through. In build 46, after any store or network error the app now re-checks the signed App Store transaction record and our purchase service, and unlocks Nanobeasts Pro if the purchase completed. We also updated our in-app purchase SDK (RevenueCat) to its latest version. We have re-tested both the Monthly subscription and the Lifetime purchase in the sandbox, and both complete and unlock Pro. If a purchase still fails, the message now includes the App Store error code, which would help us investigate further.",
+  "howToResubmit": "In App Store Connect web, reply in the rejection thread, then on the version page use Update Review / Resubmit to App Review (the API refuses to resubmit an UNRESOLVED_ISSUES submission)."
+}
