@@ -156,6 +156,20 @@ enum R2BadgeManifest {
 }
 
 enum R2AnimationManifest {
+    #if DEBUG
+    /// Development only: with NANOBEASTS_ANIM_LOCAL set, a file of the same
+    /// name in tmp/anim-test (copied with `devicectl device copy to`) replaces
+    /// the remote animation, so candidate encodes can be measured in place.
+    private static let localFolder: URL? = ProcessInfo.processInfo.environment["NANOBEASTS_ANIM_LOCAL"] == nil
+        ? nil : FileManager.default.temporaryDirectory.appending(path: "anim-test")
+
+    private static func localCandidate(_ filename: String) -> URL? {
+        guard let localFolder else { return nil }
+        let url = localFolder.appending(path: filename)
+        return FileManager.default.fileExists(atPath: url.path) ? url : nil
+    }
+    #endif
+
     private static let filenameOverrides: [String: String] = [
         "lavacoon": "lavacoon-idle-animation-30fps-alt-seq-v1.webp",
         "overnode": "overnode-idle-animation-30fps-alt-seq-v3.webp"
@@ -170,7 +184,10 @@ enum R2AnimationManifest {
             let name = stage.isEgg && normalizedName.hasSuffix("egg")
                 ? String(normalizedName.dropLast(3)) + "-egg"
                 : normalizedName
-            return R2AssetManifest.baseURL.appending(path: ExpandedRosterAssets.prefix + name + "-idle.webp")
+            #if DEBUG
+            if let local = localCandidate(name + "-idle.webp") { return local }
+            #endif
+            return R2AssetManifest.baseURL.appending(path: ExpandedRosterAssets.idlePrefix + name + "-idle.webp")
         }
 
         let path: String
@@ -898,6 +915,11 @@ struct RemoteAnimatedWebPView: UIViewRepresentable {
 // Approved expanded roster. Original family IDs and ordering remain unchanged.
 enum ExpandedRosterAssets {
     static let prefix = "images/expanded-roster-v1/"
+    /// Idle loops re-encoded with every frame a full keyframe, so SDWebImage can
+    /// decode any frame on its own (Design Assets/Expanded Roster/R2 Delivery/idle-v2).
+    /// The v1 files redrew from frame 0 whenever playback skipped or a creature
+    /// was on screen twice, which made the new roster stutter.
+    static let idlePrefix = prefix + "idle-v2/"
     static let imageKeys: Set<String> = [
         "dozolin-egg-stage-0-modern",
         "dozolin-stage-1-modern",

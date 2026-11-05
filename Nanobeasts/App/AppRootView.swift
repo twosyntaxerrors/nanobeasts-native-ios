@@ -67,6 +67,10 @@ struct AppRootView: View {
         finishedLaunchBootstrap && (hasAppAccess || !store.onboardingCompleted)
     }
     @State private var activeEvolutionEvent: CreatureDiscoveryEvent?
+    /// Bumped when the creature's colours become the accent, to redraw the tabs in them.
+    @State private var creaturePaletteRevision = 0
+    @State private var pendingCreaturePalette: CreaturePalette?
+    @AppStorage("nanobeasts.interface-accent.chosen") private var accentChosen = false
     @State private var presentedLifecycleEventID: UUID?
     @State private var presentedLifecycleEventKind: CreatureDiscoveryKind?
     @State private var activeBadgeAward: StatsBadge?
@@ -104,6 +108,7 @@ struct AppRootView: View {
 
     var body: some View {
         ZStack {
+            creaturePaletteSync
             MainTabView(
                 selectedTab: $selectedTab,
                 openWorkouts: { if hasAppAccess { workoutPresentation = .new } },
@@ -115,7 +120,7 @@ struct AppRootView: View {
                     showsAppTour = false
                 }
             )
-                .id(store.interfaceAccent)
+                .id("\(store.interfaceAccent.rawValue)-\(accentChosen)-\(creaturePaletteRevision)")
                 .opacity(hasAppAccess ? 1 : 0)
                 .allowsHitTesting(hasAppAccess)
                 .accessibilityHidden(!hasAppAccess)
@@ -649,6 +654,32 @@ struct AppRootView: View {
             return
         }
         scheduleNextQueuedExperience()
+    }
+
+    /// The creature's own colours are the accent until the player picks one.
+    /// A change waits until any evolution or badge celebration has finished,
+    /// because applying it redraws the tabs.
+    private var creaturePaletteSync: some View {
+        Color.clear
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+            .task(id: store.currentStage.id) {
+                if let palette = await CreatureColors.resolve(store.currentStage) {
+                    pendingCreaturePalette = palette
+                    applyPendingCreaturePalette()
+                }
+            }
+            .onChange(of: activeEvolutionEvent?.id) { applyPendingCreaturePalette() }
+            .onChange(of: activeBadgeAward?.id) { applyPendingCreaturePalette() }
+    }
+
+    private func applyPendingCreaturePalette() {
+        guard let palette = pendingCreaturePalette,
+              activeEvolutionEvent == nil, activeBadgeAward == nil else { return }
+        pendingCreaturePalette = nil
+        guard palette != NanoAccentPreference.creaturePalette else { return }
+        NanoAccentPreference.creaturePalette = palette
+        if !NanoAccentPreference.isChosen { creaturePaletteRevision += 1 }
     }
 
     private func queueNewBadgeAwards() {
@@ -1250,10 +1281,11 @@ struct MainTabView: View {
     var body: some View {
         TabView(selection: $selectedTab) {
             NavigationStack {
-                LabView(onReplayNameTap: onReplayNameTap,
-                        onReplayUpgradeTap: onReplayUpgradeTap,
-                        defersCelebrations: defersHomeCelebrations,
-                        onPresentationStateChanged: onHomePresentationChanged)
+                HomeTabRoot(onReplayNameTap: onReplayNameTap,
+                            onReplayUpgradeTap: onReplayUpgradeTap,
+                            defersCelebrations: defersHomeCelebrations,
+                            onPresentationStateChanged: onHomePresentationChanged)
+                    .equatable()
             }
             .tabItem {
                 Label("Home", image: homeTabIconName)
@@ -1278,7 +1310,8 @@ struct MainTabView: View {
             .tag(AppTab.dex)
 
             NavigationStack {
-                SettingsView(isTourPreview: store.isOnboardingReplay, onExitReplay: onExitReplay)
+                SettingsTabRoot(isTourPreview: store.isOnboardingReplay, onExitReplay: onExitReplay)
+                    .equatable()
             }
             .tabItem {
                 Label("Settings", systemImage: "gearshape.fill")
@@ -1293,7 +1326,7 @@ struct MainTabView: View {
                 homeIconName: homeTabIconName,
                 reduceMotion: accessibilityReduceMotion,
                 hapticsEnabled: store.hapticsEnabled,
-                accent: store.interfaceAccent.color,
+                accent: NanoTheme.teal,
                 openWorkouts: openWorkouts
             )
             .accessibilityHidden(showsTour)
@@ -1309,8 +1342,46 @@ struct MainTabView: View {
                 }
             }
         }
-        .tint(store.interfaceAccent.color)
+        .tint(NanoTheme.teal)
         .background(NanoTheme.background.ignoresSafeArea())
+    }
+}
+
+/// The app root re-renders on every tab switch and hands the tab roots fresh
+/// closures. Closures never compare equal, so SwiftUI re-ran Home's and
+/// Settings' whole bodies on each switch, even when they were off screen.
+/// These wrappers compare only the value inputs; the closures always call
+/// back into the root's own state, so an earlier copy behaves the same.
+private struct HomeTabRoot: View, Equatable {
+    var onReplayNameTap: (() -> Void)?
+    var onReplayUpgradeTap: (() -> Void)?
+    var defersCelebrations: Bool
+    var onPresentationStateChanged: (Bool) -> Void
+
+    static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.defersCelebrations == rhs.defersCelebrations
+            && (lhs.onReplayNameTap == nil) == (rhs.onReplayNameTap == nil)
+            && (lhs.onReplayUpgradeTap == nil) == (rhs.onReplayUpgradeTap == nil)
+    }
+
+    var body: some View {
+        LabView(onReplayNameTap: onReplayNameTap,
+                onReplayUpgradeTap: onReplayUpgradeTap,
+                defersCelebrations: defersCelebrations,
+                onPresentationStateChanged: onPresentationStateChanged)
+    }
+}
+
+private struct SettingsTabRoot: View, Equatable {
+    var isTourPreview: Bool
+    var onExitReplay: (() -> Void)?
+
+    static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.isTourPreview == rhs.isTourPreview && (lhs.onExitReplay == nil) == (rhs.onExitReplay == nil)
+    }
+
+    var body: some View {
+        SettingsView(isTourPreview: isTourPreview, onExitReplay: onExitReplay)
     }
 }
 

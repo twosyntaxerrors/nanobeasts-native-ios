@@ -87,6 +87,12 @@ struct SettingsView: View {
                     .settingsGroup()
                     SettingsFootnote(String(localized: "Reduce Motion uses calmer transitions and turns off creature animations."))
 
+                    #if DEBUG
+                    HomeBackdropPreviewPicker()
+                        .padding(14)
+                        .settingsGroup()
+                    #endif
+
                     StatsSectionHeader(number: 3, title: String(localized: "NOTIFICATIONS"))
                     notificationSettings
 
@@ -707,6 +713,8 @@ private struct ThemePreview: View {
 private struct SettingsAccentPicker: View {
     @Binding var selection: NanoAccent
     let hapticsEnabled: Bool
+    /// Until the player picks a swatch, the accent is their creature's colour.
+    @State private var isChosen = NanoAccentPreference.isChosen
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -715,7 +723,7 @@ private struct SettingsAccentPicker: View {
                     .font(NanoFont.aldrich(10)).tracking(1.3)
                     .foregroundStyle(NanoTheme.secondaryText)
                 Spacer()
-                Text(selection.displayName)
+                Text(isChosen ? selection.displayName : String(localized: "Creature"))
                     .font(NanoFont.aldrich(12))
                     .foregroundStyle(NanoTheme.teal)
             }
@@ -728,11 +736,14 @@ private struct SettingsAccentPicker: View {
     }
 
     private func swatch(_ accent: NanoAccent) -> some View {
-        let isSelected = selection == accent
+        let isSelected = isChosen && selection == accent
         let color = Color.nanoVivid(accent.color)
 
         return Button {
-            guard selection != accent else { return }
+            let wasChosen = isChosen
+            NanoAccentPreference.isChosen = true
+            isChosen = true
+            guard selection != accent || !wasChosen else { return }
             selection = accent
             if hapticsEnabled {
                 UISelectionFeedbackGenerator().selectionChanged()

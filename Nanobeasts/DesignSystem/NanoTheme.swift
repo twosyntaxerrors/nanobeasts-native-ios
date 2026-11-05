@@ -2,6 +2,29 @@ import SwiftUI
 
 enum NanoAccentPreference {
     private static let key = "nanobeasts.interface-accent.v1"
+    static let chosenKey = "nanobeasts.interface-accent.chosen"
+
+    /// Whether the player picked an accent themselves. Until they do, the
+    /// accent is the current creature's own colour. Anyone already on a colour
+    /// other than the default counts as having picked it.
+    static var isChosen: Bool {
+        get { UserDefaults.standard.bool(forKey: chosenKey) || current != .mint }
+        set { UserDefaults.standard.set(newValue, forKey: chosenKey) }
+    }
+
+    /// The current creature's artwork colours, kept up to date by the app root.
+    /// They are the accent until the player picks one in Settings.
+    static var creaturePalette: CreaturePalette?
+
+    static var primaryColor: Color {
+        if !isChosen, let creaturePalette { return creaturePalette.accent }
+        return current.color
+    }
+
+    static var secondaryColor: Color {
+        if !isChosen, let creaturePalette { return creaturePalette.accentSecondary }
+        return current.secondaryColor
+    }
 
     static var current: NanoAccent {
         get {
@@ -12,6 +35,34 @@ enum NanoAccentPreference {
         set {
             UserDefaults.standard.set(newValue.rawValue, forKey: key)
         }
+    }
+}
+
+/// The accent pair is read by hundreds of views on every render. Building it
+/// reads two preferences and converts and derives colours, so the result is
+/// kept until the accent, the "chosen" flag or the creature palette changes.
+private enum NanoAccentColors {
+    private struct Key: Equatable {
+        let accent: NanoAccent
+        let chosen: Bool
+        let palette: CreaturePalette?
+    }
+
+    private static let lock = NSLock()
+    nonisolated(unsafe) private static var cached: (key: Key, teal: Color, cyan: Color)?
+
+    static var current: (teal: Color, cyan: Color) {
+        let accent = NanoAccentPreference.current
+        let key = Key(accent: accent,
+                      chosen: UserDefaults.standard.bool(forKey: NanoAccentPreference.chosenKey) || accent != .mint,
+                      palette: NanoAccentPreference.creaturePalette)
+        lock.lock()
+        defer { lock.unlock() }
+        if let cached, cached.key == key { return (cached.teal, cached.cyan) }
+        let teal = Color.nanoVivid(NanoAccentPreference.primaryColor)
+        let cyan = Color.nanoVivid(NanoAccentPreference.secondaryColor)
+        cached = (key, teal, cyan)
+        return (teal, cyan)
     }
 }
 
@@ -110,8 +161,8 @@ enum NanoTheme {
     /// Shadows read heavy on a light page, so they soften there.
     static let shadow = Color.nano(dark: .black, light: NanoPlatformColor(white: 0.25, alpha: 0.45))
 
-    static var teal: Color { .nanoVivid(NanoAccentPreference.current.color) }
-    static var cyan: Color { .nanoVivid(NanoAccentPreference.current.secondaryColor) }
+    static var teal: Color { NanoAccentColors.current.teal }
+    static var cyan: Color { NanoAccentColors.current.cyan }
     /// Text and icons placed on an accent fill.
     static let onAccent = Color.nano(dark: .black, light: NanoPlatformColor(hex: 0xFFFFFC))
 

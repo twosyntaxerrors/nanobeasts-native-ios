@@ -23,16 +23,31 @@ struct LabView: View {
     @State private var showsDailyGoalCard = false
     @State private var pendingDailyGoalCelebration = false
     @State private var showsProgressionPaywall = false
+    @AppStorage(HomeBackdropStyle.storageKey) private var homeBackdrop: HomeBackdropStyle = .aurora
+    @State private var creaturePalette: CreaturePalette?
     @AppStorage("nanobeasts.lastDailyGoalCelebration")
     private var lastDailyGoalCelebration = ""
 
     var body: some View {
         ZStack {
             NanoTheme.background.ignoresSafeArea()
-            LabGridBackground().ignoresSafeArea()
-            if colorScheme == .light {
-                LabSimulationBackground(animates: !(store.reduceMotion || systemReduceMotion))
+            switch homeBackdrop {
+            case .grid:
+                LabGridBackground().ignoresSafeArea()
+                if colorScheme == .light {
+                    LabSimulationBackground(animates: !(store.reduceMotion || systemReduceMotion))
+                        .ignoresSafeArea()
+                }
+            case .spotlight:
+                HomeSpotlightBackground(animates: !(store.reduceMotion || systemReduceMotion))
                     .ignoresSafeArea()
+            case .aurora:
+                HomeAuroraBackground(
+                    primary: creaturePalette.map { Color(uiColor: $0.primary) } ?? NanoCreatureType.color(for: homeCreatureStage),
+                    secondary: creaturePalette.map { Color(uiColor: $0.primary) } ?? NanoCreatureType.color(for: homeCreatureStage),
+                    animates: !(store.reduceMotion || systemReduceMotion)
+                )
+                .ignoresSafeArea()
             }
 
             GeometryReader { proxy in
@@ -203,6 +218,11 @@ struct LabView: View {
         .onChange(of: store.evolutionEventID) {
             guard store.hapticsEnabled else { return }
             UINotificationFeedbackGenerator().notificationOccurred(.success)
+        }
+        .task(id: homeCreatureStage.id) {
+            let stage = homeCreatureStage
+            creaturePalette = CreatureColors.cached(for: stage)
+            if creaturePalette == nil { creaturePalette = await CreatureColors.resolve(stage) }
         }
         .onChange(of: homeCreatureStage.id) {
             animatedHatchProgress = store.hatchProgress
@@ -529,10 +549,6 @@ struct LabHeader: View {
                 } else {
                     researcherName
                 }
-                Text("Let's evolve today.")
-                    .font(.system(size: 11, weight: .regular))
-                    .tracking(0.4)
-                    .foregroundStyle(NanoTheme.secondaryText)
             }
 
             Spacer(minLength: 4)
@@ -1189,7 +1205,7 @@ struct HomeRedesignPreview: View {
                     homeIconName: store.currentStage.isEgg ? "HomeEggTabIcon" : "HomeEvolutionTabIcon",
                     reduceMotion: reducesMotion,
                     hapticsEnabled: store.hapticsEnabled,
-                    accent: store.interfaceAccent.color,
+                    accent: NanoTheme.teal,
                     openWorkouts: { dismiss() }
                 )
                 .accessibilityHint("Closes the Home preview")

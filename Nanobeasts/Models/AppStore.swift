@@ -1477,7 +1477,7 @@ final class AppStore {
         }
         let task = Task { @MainActor in
             await reconcileSubscriptionStatus(forceRefresh: forceRefresh)
-            hasResolvedInitialSubscription = true
+            if !hasResolvedInitialSubscription { hasResolvedInitialSubscription = true }
         }
         subscriptionRefreshTask = task
         await task.value
@@ -1492,11 +1492,11 @@ final class AppStore {
         let appleAccess = await verifiedAppleSubscriptionAccess()
         if let appleAccess {
             saveSubscriptionAccess(appleAccess)
-            hasResolvedInitialSubscription = true
+            if !hasResolvedInitialSubscription { hasResolvedInitialSubscription = true }
         } else if isPremium, cachedSubscriptionAccess?.allowsAccess(at: Date()) == true {
             // A verified, unexpired cache can open Home while the network checks
             // run. A saved denial or expired record must wait for reconciliation.
-            hasResolvedInitialSubscription = true
+            if !hasResolvedInitialSubscription { hasResolvedInitialSubscription = true }
         }
         guard Purchases.isConfigured else {
             expireSubscriptionIfNeeded()
@@ -1673,16 +1673,23 @@ final class AppStore {
     private func updatePremiumStatus(_ hasPremiumEntitlement: Bool) {
         let wasPremium = isPremium
         let previousProgress = hatchProgress
-        isPremium = hasPremiumEntitlement
+        // Opening Settings and every return to the app re-verify the
+        // subscription, nearly always with the same answer. Assigning an
+        // observed property re-renders every screen that reads it, even with an
+        // equal value, so only a real change is written.
+        if isPremium != hasPremiumEntitlement { isPremium = hasPremiumEntitlement }
         if isPremium && !isOnboardingReplay { NanoNotifications.shared.cancelOnboardingReminders() }
         defaults.set(isPremium, forKey: Self.premiumStateKey)
-        creditProgressionForToday()
+        let credited = creditProgressionForToday()
         if !wasPremium, isPremium, abs(hatchProgress - previousProgress) > 0.000_1 {
             stepSyncFromTodaySteps = todaySteps
             stepSyncFromHatchProgress = previousProgress
             stepSyncDuration = 1.1
             stepSyncAnimationID = UUID()
         }
+        // Nothing in the save changed for a repeat answer; skip rewriting it
+        // (and the widget, Watch and notification updates that follow a save).
+        guard isPremium != wasPremium || credited else { return }
         persist()
     }
 
@@ -1974,8 +1981,10 @@ final class AppStore {
         dailyGoalCelebrationID = UUID()
     }
 
-    private func creditProgressionForToday() {
-        guard onboardingCompleted, recoveryProgressSince == nil else { return }
+    /// Returns whether it changed the saved credit history or progress.
+    @discardableResult
+    private func creditProgressionForToday() -> Bool {
+        guard onboardingCompleted, recoveryProgressSince == nil else { return false }
         let calendar = Calendar.autoupdatingCurrent
         let today = calendar.startOfDay(for: Date())
         let eligibleTotal = isPremium ? todaySteps : min(todaySteps, Self.freeDailyProgressionSteps)
@@ -1987,21 +1996,26 @@ final class AppStore {
         } ?? 0
         let newlyEligible = max(eligibleTotal - previouslyCredited, 0)
 
+        var changed = false
         if let existingIndex {
-            progressionCreditHistory[existingIndex] = DailyStepRecord(
-                day: today,
-                steps: max(previouslyCredited, eligibleTotal)
-            )
+            let record = DailyStepRecord(day: today, steps: max(previouslyCredited, eligibleTotal))
+            if progressionCreditHistory[existingIndex] != record {
+                progressionCreditHistory[existingIndex] = record
+                changed = true
+            }
         } else {
             progressionCreditHistory.append(
                 DailyStepRecord(day: today, steps: eligibleTotal)
             )
             progressionCreditHistory.sort { $0.day < $1.day }
+            changed = true
         }
 
         if newlyEligible > 0 {
             applyProgress(newlyEligible)
+            changed = true
         }
+        return changed
     }
 
     private func ensureJourneyStarted() {

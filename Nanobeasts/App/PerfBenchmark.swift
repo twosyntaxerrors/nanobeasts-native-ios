@@ -1,6 +1,7 @@
 import Darwin
 import QuartzCore
 import SwiftUI
+import SDWebImage
 import UIKit
 
 /// Development-only performance probes. Every call is a no-op unless a Debug
@@ -187,10 +188,16 @@ final class PerfBenchmark {
             await clock.sleep(4)
             log("launch.frames", clock.stats(from: launchFirstFrame, to: readyAt))
             log("launch.settle", clock.stats(from: readyAt, to: CACurrentMediaTime()))
+            // Throttling or Low Power Mode slows every step; record them so
+            // runs on a hot or power-saving phone are not mistaken for regressions.
+            log("device", ["thermal": ProcessInfo.processInfo.thermalState.rawValue,
+                           "lowPower": ProcessInfo.processInfo.isLowPowerModeEnabled,
+                           "refreshHz": UIScreen.main.maximumFramesPerSecond])
             windows.append(("launch", 0, readyAt))
             windows.append(("launch.settle", readyAt, CACurrentMediaTime()))
             if PerfProbe.mode == "full" || PerfProbe.mode == "profile" { await runFullTour() }
             if PerfProbe.mode == "snap" { await captureScreens() }
+            if PerfProbe.mode == "anim" { await runAnimationPlayback() }
             PerfProbe.mark("done")
             if PerfProbe.mode == "profile" {
                 PerfMainThreadSampler.shared.stop()
@@ -314,6 +321,111 @@ final class PerfBenchmark {
         fields["contentHeight"] = Int(scrollView.contentSize.height)
         log(label, fields)
         await clock.sleep(0.4)
+    }
+
+    /// Creature playback: how often each animation actually shows its next
+    /// frame on time while Home runs underneath. A hold longer than the frame's
+    /// own duration plus one refresh is a visible stutter.
+    private func runAnimationPlayback() async {
+        // Remote files as shipped, plus any candidates copied into tmp/anim-test
+        // with `devicectl device copy to` (played from disk, same decoder path).
+        let base = "https://assets.nanobeasts.app/images/"
+        var cases: [(String, URL)] = [
+            ("flarva.wan", URL(string: base + "idle-animations-optimized/flarva-idle-animation.webp")!),
+            ("dremir.v1", URL(string: base + "expanded-roster-v1/dremir-idle.webp")!),
+            ("dremir.v2", URL(string: base + "expanded-roster-v1/idle-v2/dremir-idle.webp")!),
+        ]
+        let folder = FileManager.default.temporaryDirectory.appending(path: "anim-test")
+        let local = ((try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? [])
+            .filter { $0.pathExtension == "webp" }
+            .sorted { $0.lastPathComponent < $1.lastPathComponent }
+        cases += local.map { ("file." + $0.deletingPathExtension().lastPathComponent, $0) }
+        guard let window = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene })
+            .flatMap(\.windows).first(where: \.isKeyWindow) else { return }
+        // Leave Home so its own creature stops and does not share a decoder
+        // with the cases below.
+        host?.selectTab(.settings)
+        await clock.sleep(1.5)
+        // "single": one view. "pair": a second view of the same creature that
+        // started 1.3 s later, as when a creature is on screen twice. Both share
+        // one SDAnimatedImage decoder and frame pool.
+        for (name, url) in cases {
+            for mode in ["single", "pair"] {
+                await measurePlayback("anim.\(name).\(mode)", url: url, paired: mode == "pair", in: window)
+            }
+        }
+    }
+
+    private func measurePlayback(_ label: String, url: URL, paired: Bool, in window: UIWindow) async {
+        func makeView(x: CGFloat) -> SDAnimatedImageView {
+            let view = SDAnimatedImageView(frame: CGRect(x: x, y: 120, width: 180, height: 180))
+            view.backgroundColor = UIColor.black.withAlphaComponent(0.6)
+            view.contentMode = .scaleAspectFit
+            view.shouldIncrementalLoad = false
+            window.addSubview(view)
+            return view
+        }
+        func load(_ view: SDAnimatedImageView) async -> Bool {
+            await withCheckedContinuation { done in
+                view.sd_setImage(with: url, placeholderImage: nil, options: [.retryFailed, .highPriority]) { image, error, _, _ in
+                    done.resume(returning: image != nil && error == nil)
+                }
+            }
+        }
+        let view = makeView(x: window.bounds.midX - 190)
+        let loadStart = CACurrentMediaTime()
+        guard await load(view), let image = view.image as? SDAnimatedImage else {
+            log(label, ["error": "load failed"]); view.removeFromSuperview(); return
+        }
+        let loadMs = (CACurrentMediaTime() - loadStart) * 1000
+        view.startAnimating()
+        var second: SDAnimatedImageView?
+        if paired {
+            await clock.sleep(1.3)
+            let other = makeView(x: window.bounds.midX + 10)
+            if await load(other) { other.startAnimating() }
+            second = other
+        }
+        await clock.sleep(5) // first loop decodes; measure steady playback after it
+        var lastIndex = view.currentFrameIndex
+        var lastChange = CACurrentMediaTime()
+        var holds: [Double] = [], late = 0, skipped = 0, changes = 0
+        let refresh = clock.frameBudget
+        let start = CACurrentMediaTime()
+        clock.onTick = { now in
+            let index = view.currentFrameIndex
+            guard index != lastIndex else { return }
+            let expected = image.animatedImageDuration(at: lastIndex)
+            let held = now - lastChange
+            holds.append(held)
+            if held > expected + refresh * 1.5 { late += 1 }
+            let count = image.animatedImageFrameCount
+            let step = (Int(index) - Int(lastIndex) + Int(count)) % Int(count)
+            if step > 1 { skipped += step - 1 }
+            changes += 1
+            lastIndex = index; lastChange = now
+        }
+        await clock.sleep(10)
+        clock.onTick = nil
+        let seconds = CACurrentMediaTime() - start
+        let frames = Int(image.animatedImageFrameCount)
+        var total = 0.0
+        for i in 0..<frames { total += image.animatedImageDuration(at: UInt(i)) }
+        let sorted = holds.sorted()
+        log(label, [
+            "sourceFps": PerfLog.round(Double(frames) / max(total, 0.001)),
+            "shownFps": PerfLog.round(Double(changes) / seconds),
+            "lateFrames": late, "skippedFrames": skipped, "changes": changes,
+            "lateShare": PerfLog.round(Double(late) / Double(max(changes, 1)) * 100),
+            "worstHoldMs": PerfLog.round((sorted.last ?? 0) * 1000),
+            "p95HoldMs": PerfLog.round((sorted.isEmpty ? 0 : sorted[Int(Double(sorted.count - 1) * 0.95)]) * 1000),
+            "loadMs": PerfLog.round(loadMs),
+            "bytes": url.isFileURL ? ((try? Data(contentsOf: url, options: .mappedIfSafe).count) ?? 0) : 0,
+        ])
+        view.stopAnimating(); second?.stopAnimating()
+        view.removeFromSuperview(); second?.removeFromSuperview()
+        SDImageCache.shared.clearMemory()
+        await clock.sleep(1)
     }
 
     private func log(_ name: String, _ fields: [String: Any]) {

@@ -116,6 +116,7 @@
 		DDCA7F24390EDB86A81E82DB /* StreakHistorySummary.swift in Sources */ = {isa = PBXBuildFile; fileRef = 57BBFBDC499C95D90E9E4426 /* StreakHistorySummary.swift */; };
 		DFAFBA66DD53000CDCEA0DF3 /* PerfBenchmark.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA5B8435418DFD1DA48D6EC7 /* PerfBenchmark.swift */; };
 		E103EF701D77CB27B4EA1180 /* AppRootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 081645D42D7D5B244A7CCD54 /* AppRootView.swift */; };
+		E16A9A411EA165701EE29F3E /* HomeBackdrops.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4495290E6FC1C9BA60384CC /* HomeBackdrops.swift */; };
 		E3BD0E0E944B1D641529EB77 /* NanoComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 54721BCA1C8D2C7A3CCEA519 /* NanoComponents.swift */; };
 		E92792CC55DD813174A4EBDE /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = CA7549F91D067B5058BDDEFD /* Localizable.xcstrings */; };
 		E9A1A27BC9218F945C6601C6 /* WorkoutHistoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B69AFA3700E5D5D3F995C829 /* WorkoutHistoryView.swift */; };
@@ -274,6 +275,7 @@
 		DC72EF3A3826E94B8F561F8C /* StatsInsightViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatsInsightViews.swift; sourceTree = "<group>"; };
 		DE777600852058010F877B65 /* LabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LabView.swift; sourceTree = "<group>"; };
 		E3F7634A69D2BD61A510DA63 /* WorkoutLiveActivityWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutLiveActivityWidget.swift; sourceTree = "<group>"; };
+		E4495290E6FC1C9BA60384CC /* HomeBackdrops.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeBackdrops.swift; sourceTree = "<group>"; };
 		E461B58A1FF3B6808CB1292C /* WorkoutHealthSync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutHealthSync.swift; sourceTree = "<group>"; };
 		E82E8C3D5FA7479C86BC8153 /* NanobeastsWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = NanobeastsWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		EC830BAC33D43213184964C7 /* WalkingPlanChart.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WalkingPlanChart.swift; sourceTree = "<group>"; };
@@ -360,6 +362,7 @@
 		2C90C2E6D4FC26C9F603F785 /* Lab */ = {
 			isa = PBXGroup;
 			children = (
+				E4495290E6FC1C9BA60384CC /* HomeBackdrops.swift */,
 				DE777600852058010F877B65 /* LabView.swift */,
 				3AF408365E11E945871D59BD /* StreakSummaryView.swift */,
 			);
@@ -805,6 +808,7 @@
 				CEF144099F2F8C44253D699E /* FriendsStore.swift in Sources */,
 				1D80F563886A038B40823F8E /* GoldieWalkFixture.swift in Sources */,
 				B94F8F03F7A3E9CCC35A2E0A /* HealthKitClient.swift in Sources */,
+				E16A9A411EA165701EE29F3E /* HomeBackdrops.swift in Sources */,
 				89F85618436BAC9BB62AB0D4 /* LabView.swift in Sources */,
 				85FBA8C34132A91C2FE19887 /* LeaderboardView.swift in Sources */,
 				EA0F22C44FD3B91E81128EF3 /* LocalizedDisplay.swift in Sources */,

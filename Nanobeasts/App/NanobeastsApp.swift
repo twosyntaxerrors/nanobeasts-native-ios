@@ -109,7 +109,7 @@ struct NanobeastsApp: App {
             rootContent
                 .environment(store)
                 .environment(friends)
-                .tint(Color.nanoVivid(store.interfaceAccent.color))
+                .tint(NanoTheme.teal)
                 .foregroundStyle(NanoTheme.text)
                 // Applied to the window, so sheets, alerts, the keyboard and the
                 // status bar follow too. Cinematic screens still force Dark locally.

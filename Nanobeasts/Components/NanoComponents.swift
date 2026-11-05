@@ -5,6 +5,10 @@ struct ProgressRing: View {
     let stage: CreatureStage
     var energy: Double = 0
 
+    // The accent is the creature's own colour until the player picks one.
+    private var fill: Color { NanoTheme.teal }
+    private var glint: Color { NanoTheme.cyan }
+
     private var clampedProgress: Double {
         min(max(progress, 0), 1)
     }
@@ -22,12 +26,12 @@ struct ProgressRing: View {
             Circle()
                 .trim(from: 0, to: 0.75 * clampedProgress)
                 .stroke(
-                    NanoTheme.teal,
+                    fill,
                     style: StrokeStyle(lineWidth: 11, lineCap: .round)
                 )
                 .rotationEffect(.degrees(135))
                 .shadow(
-                    color: NanoTheme.teal.opacity(0.42 + 0.30 * energy),
+                    color: fill.opacity(0.42 + 0.30 * energy),
                     radius: 6 + 8 * energy
                 )
 
@@ -46,11 +50,11 @@ struct ProgressRing: View {
                     )
                     .rotationEffect(.degrees(135))
                     .shadow(
-                        color: NanoTheme.cyan.opacity(0.76),
+                        color: glint.opacity(0.76),
                         radius: 5 + 10 * energy
                     )
                     .shadow(
-                        color: NanoTheme.teal.opacity(0.52),
+                        color: fill.opacity(0.52),
                         radius: 10 + 12 * energy
                     )
             }
