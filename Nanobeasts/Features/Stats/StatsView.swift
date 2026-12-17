@@ -1,24 +1,50 @@
 import Charts
-import Combine
 import SwiftUI
 
 struct StatsView: View {
     @Environment(AppStore.self) private var store
     @Environment(\.appTourFocus) private var tourFocus
-    @StateObject private var workoutHistoryStore: WorkoutHistoryStore
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    private let historyDefaults: UserDefaults
     @State private var monthOffset = 0
-    // Start from the last computed results (or the launch prewarm) so the tab
-    // never opens on an empty first frame.
-    @State private var presentation = StatsWarmCache.presentation ?? .empty
-    @State private var insights = StatsWarmCache.insights ?? .empty
-    @State private var showsRecap = false
+    // TabView can construct this view before the launch prewarm finishes.
+    // Read the cache at render time until the tab has its own fresh results.
+    @State private var refreshedPresentation: StatsPresentationSnapshot?
+    @State private var refreshedInsights: StatsInsights?
+    private var presentation: StatsPresentationSnapshot {
+        refreshedPresentation ?? StatsWarmCache.presentation ?? .empty
+    }
+    private var insights: StatsInsights {
+        refreshedInsights ?? StatsWarmCache.insights ?? .empty
+    }
+    @State private var selectedMonth: Date?
+    @State private var playingRecap: MonthRecap?
+
+    private var displayedRecap: MonthRecap? {
+        if let selectedMonth, let choice = insights.recaps.first(where: { $0.month == selectedMonth }) { return choice }
+        // Prefer the last completed month. A new user can still watch the month so far.
+        return insights.recaps.first { !$0.isInProgress } ?? insights.recaps.first
+    }
     /// Live step ticks land here while a finger is on the page, so a refresh
     /// never rebuilds the chart mid-scroll.
-    @State private var isScrolling = false
-    @State private var pendingInsights: StatsInsights?
+    private final class Updates {
+        var scrolling = false
+        var insights: StatsInsights?
+        var presentation: StatsPresentationSnapshot?
+    }
+    @State private var updates = Updates()
+
+    private func setScrolling(_ active: Bool) {
+        updates.scrolling = active
+        guard !active else { return }
+        if let latest = updates.insights { refreshedInsights = latest }
+        if let latest = updates.presentation { refreshedPresentation = latest }
+        updates.insights = nil
+        updates.presentation = nil
+    }
 
     init(historyDefaults: UserDefaults = .standard) {
-        _workoutHistoryStore = StateObject(wrappedValue: WorkoutHistoryStore(defaults: historyDefaults))
+        self.historyDefaults = historyDefaults
     }
 
     var body: some View {
@@ -28,8 +54,7 @@ struct StatsView: View {
 
             ScrollViewReader { proxy in
                 ScrollView {
-                    // Eager on purpose: the page is a handful of cards, and a lazy
-                    // stack built (and tore down) the chart and artwork mid-scroll.
+                    // Keep the chart and artwork mounted throughout the scroll.
                     VStack(alignment: .leading, spacing: 16) {
                         StatsScreenHeader()
 
@@ -39,7 +64,7 @@ struct StatsView: View {
                             records: store.analyticsHistory,
                             dailyGoal: store.dailyGoal,
                             discoveryEvents: store.discoveryEvents,
-                            workouts: workoutHistoryStore.workouts,
+                            historyDefaults: historyDefaults,
                             importedHistoryRange: store.appleHealthImportedHistoryRange,
                             distanceUnit: store.distanceUnit,
                             currentStreak: insights.streak.current
@@ -47,40 +72,18 @@ struct StatsView: View {
                         .appTourTarget(.stats)
                         .id(AppTourTarget.stats)
 
-                        StatsSectionHeader(number: 2, title: String(localized: "TRENDS"))
-                        StatsTrendsCard(trends: insights.trends, dailyGoal: store.dailyGoal)
-                            .id("trends")
-
-                        StatsSectionHeader(number: 3, title: String(localized: "RHYTHM"))
-                        StatsRhythmCard(rhythm: insights.rhythm)
-
-                        StatsSectionHeader(number: 4, title: String(localized: "PERSONAL RECORDS"))
-                        StatsRecordsGrid(records: insights.records)
-
-                        RecentAchievementsRow(
-                            sections: presentation.badgeSections,
-                            sectionNumber: 5,
-                            unlockedCount: presentation.unlockedBadgeCount,
-                            totalCount: presentation.totalBadgeCount
-                        )
-                            .appTourTarget(.badges)
-                            .id(AppTourTarget.badges)
-
-                        StatsSectionHeader(number: 6, title: String(localized: "MONTHLY RECAP"))
-                        if let recap = insights.recap {
-                            StatsRecapCard(recap: recap, fallbackStage: store.currentStage) {
-                                showsRecap = true
-                            }
-                        } else {
-                            StatsRecapTeaser(companion: store.currentStage)
-                        }
+                        // Trends is visible below the calendar on the first frame.
+                        reports
                     }
                     .padding(.horizontal, 18)
                     .padding(.top, 14)
-                    .padding(.bottom, 28)
+                    .padding(.bottom, NanobeastsTabBar.coveredHeight(for: dynamicTypeSize) + 12)
                 }
                 .scrollIndicators(.hidden)
-                .onScrollPhaseChangeIfAvailable { isScrolling = $0 }
+                .onScrollPhaseChangeIfAvailable { setScrolling($0) }
+                .onReceive(NotificationCenter.default.publisher(for: .nanoScrollToBadges)) { _ in
+                    withAnimation(.easeInOut(duration: 0.5)) { proxy.scrollTo(AppTourTarget.badges, anchor: .center) }
+                }
                 .task(id: tourFocus) {
                     guard let tourFocus, tourFocus == .stats || tourFocus == .badges else { return }
                     await Task.yield()
@@ -110,16 +113,7 @@ struct StatsView: View {
             }
         }
         .toolbar(.hidden, for: .navigationBar)
-        .onAppear {
-            workoutHistoryStore.reload()
-        }
-        .onReceive(
-            NotificationCenter.default.publisher(
-                for: WorkoutHistoryStore.didChangeNotification
-            )
-        ) { _ in
-            workoutHistoryStore.reload()
-        }
+        .onDisappear { setScrolling(false) }
         .task(
             id: StatsPresentationRefreshID(
                 badgeEvaluationID: store.badgeEvaluationID,
@@ -141,7 +135,8 @@ struct StatsView: View {
             }.value
             guard !Task.isCancelled else { return }
             StatsWarmCache.presentation = prepared
-            presentation = prepared
+            if updates.scrolling { updates.presentation = prepared }
+            else { refreshedPresentation = prepared }
         }
         .task(id: insightRefreshID) {
             let input = Self.insightInput(store)
@@ -151,35 +146,70 @@ struct StatsView: View {
             }.value
             guard !Task.isCancelled else { return }
             StatsWarmCache.insights = prepared
-            if isScrolling {
-                pendingInsights = prepared
+            if updates.scrolling {
+                updates.insights = prepared
             } else {
-                insights = prepared
+                refreshedInsights = prepared
             }
         }
-        .onChange(of: isScrolling) {
-            guard !isScrolling, let pendingInsights else { return }
-            insights = pendingInsights
-            self.pendingInsights = nil
+        #if DEBUG
+        .task(id: insights.recaps.count) {
+            guard PerfProbe.mode == "recaptest", let selected = displayedRecap,
+                  let busy = insights.recaps.max(by: { $0.team.count < $1.team.count }) else { return }
+            PerfProbe.mark("monthly.months.\(insights.recaps.count)")
+            PerfProbe.mark("monthly.busy.\(busy.team.count)")
+            PerfProbe.mark("monthly.selected.\(selected.team.count)")
+            playingRecap = ProcessInfo.processInfo.environment["NANOBEASTS_MONTHLY_BUSY"] == "1" ? busy : selected
         }
-        .fullScreenCover(isPresented: $showsRecap) {
-            if let recap = insights.recap {
-                StatsRecapStoryView(recap: recap, companion: store.currentStage,
-                                    distanceUnit: store.distanceUnit)
+        #endif
+        .fullScreenCover(item: $playingRecap) { recap in
+            StatsRecapStoryView(recap: recap, distanceUnit: store.distanceUnit)
+        }
+    }
+
+    @ViewBuilder
+    private var reports: some View {
+        StatsSectionHeader(number: 2, title: String(localized: "TRENDS"))
+        StatsTrendsCard(trends: insights.trends, dailyGoal: store.dailyGoal)
+            .id("trends")
+
+        StatsSectionHeader(number: 3, title: String(localized: "RHYTHM"))
+        StatsRhythmCard(rhythm: insights.rhythm)
+
+        StatsSectionHeader(number: 4, title: String(localized: "PERSONAL RECORDS"))
+        StatsRecordsGrid(records: insights.records)
+
+        RecentAchievementsRow(
+            sections: presentation.badgeSections,
+            sectionNumber: 5,
+            unlockedCount: presentation.unlockedBadgeCount,
+            totalCount: presentation.totalBadgeCount
+        )
+            .appTourTarget(.badges)
+            .id(AppTourTarget.badges)
+
+        StatsSectionHeader(number: 6, title: String(localized: "MONTHLY RECAP"))
+        if let recap = displayedRecap {
+            StatsRecapCard(recap: recap, months: insights.recaps) { month in
+                selectedMonth = month
+            } onOpen: {
+                playingRecap = recap
             }
+        } else {
+            StatsRecapTeaser()
         }
     }
 
     private var insightRefreshID: StatsInsightRefreshID {
         StatsInsightRefreshID(
-            analyticsCount: store.analyticsHistory.count,
-            latestDay: store.analyticsHistory.last,
+            today: Calendar.current.startOfDay(for: .now),
+            analytics: store.analyticsHistory,
+            journey: store.dailyHistory,
             hourlyCount: store.hourlyAnalyticsHistory.count,
             todaySteps: store.displayedTodaySteps,
             dailyGoal: store.dailyGoal,
-            goalHistoryCount: store.dailyGoalHistory.count,
-            discoveryCount: store.discoveryEvents.count,
-
+            goalHistory: store.dailyGoalHistory,
+            discoveries: store.discoveryEvents,
             distanceUnit: store.distanceUnit.rawValue
         )
     }
@@ -203,6 +233,8 @@ extension StatsView {
         StatsInsightInput(
             records: store.analyticsHistory,
             journeyRecords: store.badgeEvaluationHistory,
+            recordedJourney: store.dailyHistory,
+            catalog: store.catalog,
             hourly: store.hourlyAnalyticsHistory,
             todaySteps: store.displayedTodaySteps,
             dailyGoal: store.dailyGoal,
@@ -248,13 +280,14 @@ private enum StatsWarmCache {
 }
 
 private struct StatsInsightRefreshID: Equatable {
-    let analyticsCount: Int
-    let latestDay: DailyStepRecord?
+    let today: Date
+    let analytics: [DailyStepRecord]
+    let journey: [DailyStepRecord]
     let hourlyCount: Int
     let todaySteps: Int
     let dailyGoal: Int
-    let goalHistoryCount: Int
-    let discoveryCount: Int
+    let goalHistory: [DailyGoalRecord]
+    let discoveries: [CreatureDiscoveryEvent]
     let distanceUnit: String
 }
 

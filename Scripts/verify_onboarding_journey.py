@@ -377,6 +377,31 @@ assert 'Your name (optional)' in flow and 'case .name: true' in flow
 assert 'requestAuthorizationIfNeeded()' in settings, 'Keep the later notification toggle'
 assert 'manager.requestWhenInUseAuthorization()' in workout, 'Keep outdoor workout authorization'
 print('PASS: single welcome, Health deferred to Home, contextual permissions, optional name, daily-loop recap, visible paywall subhead.')
+lab = (root/'Nanobeasts/Features/Onboarding/RetroLabPreview.swift').read_text()
+checks += '\n' + lab[lab.index('enum LabMilestone:'):lab.index('struct LabProgress:')] + r'''
+for needsFocus in [false, true] {
+    var sample = OnboardingDraft()
+    var path = [LabMilestone(sample)]
+    sample.phase = .chat
+    while true {
+        path.append(LabMilestone(sample))
+        if sample.chatStep == .name { break }
+        sample.chatStep = sample.chatStep.next(needsFocus: needsFocus)!
+    }
+    sample.phase = .preparing
+    path.append(LabMilestone(sample))
+    sample.phase = .plan
+    for page in WalkingPlanPage.allCases {
+        sample.planPage = page
+        path.append(LabMilestone(sample))
+    }
+    sample.phase = .commitment
+    path += [LabMilestone(sample), .checkout, .egg]
+    check(path == LabMilestone.allCases.filter { needsFocus || $0 != .focus },
+          "Preview progress follows every screen and skips only the optional focus question")
+}
+print("PASS: preview progress covers both goal branches through egg assignment.")
+'''
 with tempfile.TemporaryDirectory(prefix='nano-onboarding-checks-') as temp:
     temp=Path(temp)
     (temp/'main.swift').write_text((root/'Nanobeasts/Features/Onboarding/OnboardingJourney.swift').read_text()+'\n'+(root/'Nanobeasts/Features/Onboarding/OnboardingCopy.swift').read_text()+'\n'+checks)

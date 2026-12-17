@@ -5,7 +5,7 @@ struct ActivityCalendarCard: View {
     let records: [DailyStepRecord]
     let dailyGoal: Int
     let discoveryEvents: [CreatureDiscoveryEvent]
-    let workouts: [WorkoutHistoryRecord]
+    let historyDefaults: UserDefaults
     let importedHistoryRange: DateInterval?
     let distanceUnit: DistanceUnitPreference
     let currentStreak: Int
@@ -13,7 +13,7 @@ struct ActivityCalendarCard: View {
     @State private var selectedDay: StatsCalendarDay?
 
     private let weekdays = ["S", "M", "T", "W", "T", "F", "S"]
-    private let columns = Array(repeating: GridItem(.flexible(), spacing: 7), count: 7)
+    private let columns = Array(repeating: GridItem(.flexible(), spacing: 4), count: 7)
 
     private var calendar: Calendar {
         var value = Calendar.autoupdatingCurrent
@@ -30,15 +30,11 @@ struct ActivityCalendarCard: View {
     }
 
 
-    private var importedHistoryStartDay: Date? {
-        importedHistoryRange.map { calendar.startOfDay(for: $0.start) }
-    }
-
-    private var journeyStartDay: Date? {
-        importedHistoryRange.map { calendar.startOfDay(for: $0.end) }
-    }
-
     private var monthDays: [StatsCalendarDay] {
+        let calendar = self.calendar
+        let displayMonth = self.displayMonth
+        let importedStart = importedHistoryRange.map { calendar.startOfDay(for: $0.start) }
+        let journeyStart = importedHistoryRange.map { calendar.startOfDay(for: $0.end) }
         guard
             let interval = calendar.dateInterval(of: .month, for: displayMonth),
             let dayRange = calendar.range(of: .day, in: .month, for: displayMonth)
@@ -61,13 +57,13 @@ struct ActivityCalendarCard: View {
             guard let date = calendar.date(byAdding: .day, value: day - 1, to: interval.start) else {
                 continue
             }
-            result.append(
-                makeCalendarDay(
-                    slot: result.count,
-                    date: date,
-                    stepsByDay: stepsByDay
-                )
-            )
+            let dateKey = calendar.startOfDay(for: date)
+            let imported = importedStart.map { dateKey >= $0 } == true &&
+                journeyStart.map { dateKey < $0 } == true
+            result.append(StatsCalendarDay(slot: result.count, date: dateKey,
+                                           steps: stepsByDay[dateKey] ?? 0,
+                                           isImportedFromAppleHealth: imported,
+                                           isJourneyStart: dateKey == journeyStart))
         }
         return result
     }
@@ -79,7 +75,7 @@ struct ActivityCalendarCard: View {
                 day: day,
                 dailyGoal: dailyGoal,
                 discoveryEvents: discoveryEvents,
-                workouts: workouts,
+                historyDefaults: historyDefaults,
                 distanceUnit: distanceUnit
             )
                 .presentationDetents([.fraction(0.86), .large])
@@ -100,10 +96,10 @@ struct ActivityCalendarCard: View {
                 journeyStartDate: monthDays.first(where: \.isJourneyStart)?.date
             )
 
-            LazyVGrid(columns: columns, spacing: 7) {
+            LazyVGrid(columns: columns, spacing: 5) {
                 ForEach(Array(weekdays.enumerated()), id: \.offset) { _, weekday in
                     Text(weekday)
-                        .font(NanoFont.aldrich(10))
+                        .font(.custom("Jersey20-Regular", size: 16, relativeTo: .body))
                         .foregroundStyle(NanoTheme.teal)
                         .frame(maxWidth: .infinity)
                 }
@@ -119,7 +115,7 @@ struct ActivityCalendarCard: View {
                 }
             }
         }
-        .statsPanel(padding: 16)
+        .statsPanel(padding: 12)
     }
 
     /// Tally above the grid: goal days this month and the current streak. The best
@@ -158,18 +154,18 @@ struct ActivityCalendarCard: View {
                 .foregroundStyle(tint)
             VStack(alignment: .leading, spacing: 1) {
                 Text(value)
-                    .font(NanoFont.aldrich(15))
+                    .font(.custom("Jersey20-Regular", size: 22, relativeTo: .body))
                     .foregroundStyle(NanoTheme.text)
                     .lineLimit(1).minimumScaleFactor(0.7)
                 Text(label)
-                    .font(NanoFont.aldrich(7)).tracking(1)
+                    .font(NanoFont.Silk.aldrich(9)).tracking(0.5)
                     .foregroundStyle(NanoTheme.mutedText)
             }
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 10)
         .frame(maxWidth: .infinity, minHeight: 46)
-        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(NanoTheme.ink.opacity(0.045)))
+        .background(PixelRect(cornerRadius: 14, style: .continuous).fill(NanoTheme.ink.opacity(0.045)))
         .accessibilityElement(children: .combine)
     }
 
@@ -182,7 +178,7 @@ struct ActivityCalendarCard: View {
             Spacer()
 
             Text(displayMonth.formatted(.dateTime.month(.wide).year()))
-                .font(NanoFont.aldrich(17))
+                .font(NanoFont.Silk.aldrich(17))
 
             Spacer()
 
@@ -197,26 +193,6 @@ struct ActivityCalendarCard: View {
         selectedDay = day
     }
 
-    private func makeCalendarDay(
-        slot: Int,
-        date: Date,
-        stepsByDay: [Date: Int]
-    ) -> StatsCalendarDay {
-        let day = calendar.startOfDay(for: date)
-        let isImported = importedHistoryStartDay.map { day >= $0 } == true
-            && journeyStartDay.map { day < $0 } == true
-        let isJourneyStart = journeyStartDay.map {
-            calendar.isDate(day, inSameDayAs: $0)
-        } == true
-
-        return StatsCalendarDay(
-            slot: slot,
-            date: day,
-            steps: stepsByDay[day] ?? 0,
-            isImportedFromAppleHealth: isImported,
-            isJourneyStart: isJourneyStart
-        )
-    }
 }
 
 private struct CalendarProvenanceLegend: View {
@@ -256,7 +232,7 @@ private struct CalendarProvenanceLegend: View {
         HStack(spacing: 5) {
             CalendarProvenanceMarker(kind: marker)
             Text(title)
-                .font(NanoFont.aldrich(8))
+                .font(NanoFont.Silk.aldrich(8))
                 .tracking(0.65)
                 .foregroundStyle(NanoTheme.secondaryText)
                 .lineLimit(1)
@@ -305,7 +281,7 @@ private struct CalendarArrow: View {
                 .foregroundStyle(enabled ? NanoTheme.text : NanoTheme.mutedText)
                 .frame(width: 36, height: 36)
                 .background(
-                    RoundedRectangle(cornerRadius: 12)
+                    PixelRect(cornerRadius: 12)
                         .fill(NanoTheme.elevated.opacity(0.68))
                 )
         }
@@ -326,21 +302,19 @@ private struct StatsCalendarCell: View {
         return min(Double(day.steps) / Double(dailyGoal), 1)
     }
 
-    private var isFuture: Bool {
-        guard let date = day.date else { return false }
-        return calendar.startOfDay(for: date) > calendar.startOfDay(for: Date())
-    }
-
     var body: some View {
         Group {
             if let date = day.date {
+                let isFuture = calendar.compare(date, to: Date(), toGranularity: .day) == .orderedDescending
                 Button(action: action) {
-                    VStack(spacing: 1) {
+                    VStack(spacing: 2) {
                         Text(date.formatted(.dateTime.day()))
-                            .font(NanoFont.aldrich(12))
+                            .font(.custom("Jersey20-Regular", size: 21, relativeTo: .body))
                             .foregroundStyle(ratio >= 1 ? NanoTheme.onAccent : NanoTheme.text)
-                        Text(day.steps > 0 ? day.steps.formatted(.number.notation(.compactName)) : "")
-                            .font(NanoFont.aldrich(8))
+                        Text(day.steps > 0 ? day.steps.formatted(.number.notation(.compactName).precision(.fractionLength(0...1))) : "")
+                            .font(.custom("Jersey20-Regular", size: 15, relativeTo: .caption))
+                            .lineLimit(1).minimumScaleFactor(0.8)
+                            .padding(.horizontal, 2)
                             .foregroundStyle(ratio >= 1 ? NanoTheme.onAccent : NanoTheme.teal)
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -348,10 +322,10 @@ private struct StatsCalendarCell: View {
                     .overlay(alignment: .topTrailing) {
                         if day.isJourneyStart {
                             CalendarProvenanceMarker(kind: .journeyStart)
-                                .padding(5)
+                                .padding(3)
                         } else if day.isImportedFromAppleHealth {
                             CalendarProvenanceMarker(kind: .imported)
-                                .padding(6)
+                                .padding(4)
                         }
                     }
                 }
@@ -363,13 +337,13 @@ private struct StatsCalendarCell: View {
                 Color.clear
             }
         }
-        .aspectRatio(0.82, contentMode: .fit)
+        .frame(height: 52)
     }
 
     private func cellBackground(_ date: Date) -> some View {
         let hasSteps = day.steps > 0
         let isToday = calendar.isDateInToday(date)
-        return RoundedRectangle(cornerRadius: 10)
+        return RoundedRectangle(cornerRadius: 7, style: .continuous)
             .fill(
                 ratio >= 1
                     ? NanoTheme.teal
@@ -428,8 +402,20 @@ private struct DailyFieldReportView: View {
     let day: StatsCalendarDay
     let dailyGoal: Int
     let discoveryEvents: [CreatureDiscoveryEvent]
-    let workouts: [WorkoutHistoryRecord]
     let distanceUnit: DistanceUnitPreference
+
+    // Only the report needs workout history. Health saves should never
+    // invalidate the calendar or the chart while the page is scrolling.
+    @StateObject private var history: WorkoutHistoryStore
+
+    init(day: StatsCalendarDay, dailyGoal: Int, discoveryEvents: [CreatureDiscoveryEvent],
+         historyDefaults: UserDefaults, distanceUnit: DistanceUnitPreference) {
+        self.day = day
+        self.dailyGoal = dailyGoal
+        self.discoveryEvents = discoveryEvents
+        self.distanceUnit = distanceUnit
+        _history = StateObject(wrappedValue: WorkoutHistoryStore(defaults: historyDefaults))
+    }
 
     @Environment(\.dismiss) private var dismiss
     @State private var selectedWorkout: WorkoutHistoryRecord?
@@ -460,7 +446,7 @@ private struct DailyFieldReportView: View {
     private var workoutsForDay: [WorkoutHistoryRecord] {
         guard let date = day.date else { return [] }
         let calendar = Calendar.autoupdatingCurrent
-        return workouts
+        return history.workouts
             .filter { calendar.isDate($0.startedAt, inSameDayAs: date) }
             .sorted { $0.startedAt < $1.startedAt }
     }
@@ -475,7 +461,7 @@ private struct DailyFieldReportView: View {
                     HStack(alignment: .top, spacing: 14) {
                         VStack(alignment: .leading, spacing: 7) {
                             Text("DAILY FIELD REPORT")
-                                .font(NanoFont.aldrich(12))
+                                .font(NanoFont.Silk.aldrich(12))
                                 .tracking(1.7)
                                 .foregroundStyle(NanoTheme.teal)
                             Text(
@@ -487,7 +473,7 @@ private struct DailyFieldReportView: View {
                                         .year()
                                 ).uppercased() ?? ""
                             )
-                            .font(NanoFont.aldrich(18))
+                            .font(NanoFont.Silk.aldrich(18))
                             .lineLimit(2)
                             .minimumScaleFactor(0.72)
                         }
@@ -512,17 +498,17 @@ private struct DailyFieldReportView: View {
 
                     VStack(spacing: 10) {
                         Text(day.steps.formatted())
-                            .font(NanoFont.aldrich(48))
+                            .font(NanoFont.Silk.aldrich(48))
                             .foregroundStyle(NanoTheme.text)
                         Text("STEPS RECORDED")
-                            .font(NanoFont.aldrich(10))
+                            .font(NanoFont.Silk.aldrich(10))
                             .tracking(1.7)
                             .foregroundStyle(NanoTheme.teal)
 
                         GeometryReader { proxy in
                             ZStack(alignment: .leading) {
-                                Capsule().fill(NanoTheme.teal.opacity(0.12))
-                                Capsule()
+                                PixelRect(cornerRadius: 8).fill(NanoTheme.teal.opacity(0.12))
+                                PixelRect(cornerRadius: 8)
                                     .fill(
                                         LinearGradient(
                                             colors: [NanoTheme.teal, NanoTheme.teal.opacity(0.64)],
@@ -561,15 +547,15 @@ private struct DailyFieldReportView: View {
                     VStack(spacing: 16) {
                         HStack {
                             Text("DISCOVERY LOG")
-                                .font(NanoFont.aldrich(13))
+                                .font(NanoFont.Silk.aldrich(13))
                                 .tracking(1.2)
                             Spacer()
                             Text(discoveriesForDay.count.formatted())
-                                .font(NanoFont.aldrich(11))
+                                .font(NanoFont.Silk.aldrich(11))
                                 .foregroundStyle(NanoTheme.teal)
                                 .frame(width: 34, height: 34)
                                 .background(
-                                    RoundedRectangle(cornerRadius: 11)
+                                    PixelRect(cornerRadius: 11)
                                         .fill(NanoTheme.teal.opacity(0.08))
                                         .stroke(NanoTheme.teal.opacity(0.35), lineWidth: 1)
                                 )
@@ -581,9 +567,9 @@ private struct DailyFieldReportView: View {
                                     .font(.system(size: 30, weight: .medium))
                                     .foregroundStyle(NanoTheme.mutedText)
                                 Text("NO NEW SPECIMENS")
-                                    .font(NanoFont.aldrich(13))
+                                    .font(NanoFont.Silk.aldrich(13))
                                 Text("No egg, hatch, or evolution signals were recorded for this date.")
-                                    .font(NanoFont.aldrich(10))
+                                    .font(NanoFont.Silk.aldrich(10))
                                     .foregroundStyle(NanoTheme.secondaryText)
                                     .multilineTextAlignment(.center)
                                     .lineSpacing(4)
@@ -628,13 +614,13 @@ private struct DailyFieldReportView: View {
 
                         VStack(alignment: .leading, spacing: 5) {
                             Text(workout.name.localizedForDisplay)
-                                .font(NanoFont.aldrich(12))
+                                .font(NanoFont.Silk.aldrich(12))
                                 .foregroundStyle(NanoTheme.text)
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.8)
 
                             Text(workoutSummary(workout))
-                                .font(NanoFont.spaceMono(9))
+                                .font(NanoFont.Silk.spaceMono(9))
                                 .foregroundStyle(NanoTheme.secondaryText)
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.78)
@@ -658,11 +644,11 @@ private struct DailyFieldReportView: View {
             } label: {
                 HStack {
                     Text("WORKOUTS")
-                        .font(NanoFont.aldrich(13))
+                        .font(NanoFont.Silk.aldrich(13))
                         .tracking(1.2)
                     Spacer()
                     Text(workoutsForDay.count.formatted())
-                        .font(NanoFont.spaceMono(11, bold: true))
+                        .font(NanoFont.Silk.spaceMono(11, bold: true))
                         .foregroundStyle(NanoTheme.orange)
                 }
                 .frame(minHeight: 32)
@@ -671,7 +657,7 @@ private struct DailyFieldReportView: View {
         }
         .padding(16)
         .background(
-            RoundedRectangle(cornerRadius: 20, style: .continuous)
+            PixelRect(cornerRadius: 20, style: .continuous)
                 .fill(NanoTheme.surface)
                 .stroke(NanoTheme.orange.opacity(0.34), lineWidth: 1)
         )
@@ -721,13 +707,13 @@ private struct ImportedHistoryProvenanceView: View {
 
             VStack(alignment: .leading, spacing: 3) {
                 Text("APPLE HEALTH HISTORY")
-                    .font(NanoFont.aldrich(10))
+                    .font(NanoFont.Silk.aldrich(10))
                     .tracking(1.1)
                     .foregroundStyle(NanoTheme.text)
                     .lineLimit(1)
                     .minimumScaleFactor(0.85)
                 Text("Imported before your Nanobeasts journey")
-                    .font(NanoFont.aldrich(9))
+                    .font(NanoFont.Silk.aldrich(9))
                     .foregroundStyle(NanoTheme.secondaryText)
                     .lineLimit(1)
                     .minimumScaleFactor(0.78)
@@ -738,7 +724,7 @@ private struct ImportedHistoryProvenanceView: View {
         .padding(.horizontal, 12)
         .padding(.vertical, 10)
         .background(
-            RoundedRectangle(cornerRadius: 15, style: .continuous)
+            PixelRect(cornerRadius: 15, style: .continuous)
                 .fill(NanoTheme.surface.opacity(0.72))
                 .stroke(NanoTheme.secondaryText.opacity(0.18), lineWidth: 1)
         )
@@ -755,21 +741,21 @@ private struct DiscoveryLogRow: View {
                 .frame(width: 62, height: 62)
                 .padding(5)
                 .background(
-                    RoundedRectangle(cornerRadius: 15)
+                    PixelRect(cornerRadius: 15)
                         .fill(NanoTheme.background)
                         .stroke(NanoTheme.teal.opacity(0.30), lineWidth: 1)
                 )
 
             VStack(alignment: .leading, spacing: 5) {
                 Text(event.kind.title)
-                    .font(NanoFont.aldrich(8))
+                    .font(NanoFont.Silk.aldrich(8))
                     .tracking(1.1)
                     .foregroundStyle(NanoTheme.teal)
                 Text(event.name.uppercased())
-                    .font(NanoFont.aldrich(13))
+                    .font(NanoFont.Silk.aldrich(13))
                     .lineLimit(2)
                 Text(event.timestamp.formatted(.dateTime.hour().minute()))
-                    .font(NanoFont.aldrich(9))
+                    .font(NanoFont.Silk.aldrich(9))
                     .foregroundStyle(NanoTheme.secondaryText)
             }
 
@@ -794,10 +780,10 @@ private struct ReportMetric: View {
                 .foregroundStyle(NanoTheme.teal)
             Text(value)
                 .lineLimit(1).minimumScaleFactor(0.75)
-                .font(NanoFont.aldrich(18))
+                .font(NanoFont.Silk.aldrich(18))
             Text(label)
                 .lineLimit(1).minimumScaleFactor(0.75)
-                .font(NanoFont.aldrich(9))
+                .font(NanoFont.Silk.aldrich(9))
                 .tracking(1)
                 .foregroundStyle(NanoTheme.secondaryText)
         }

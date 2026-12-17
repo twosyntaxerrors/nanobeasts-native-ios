@@ -1,4 +1,3 @@
-import CryptoKit
 import SwiftUI
 import UIKit
 
@@ -89,60 +88,16 @@ actor BadgeArtworkImageCache {
         maxPixel.map { "badge:\(url.absoluteString)@\($0)" } ?? "badge:\(url.absoluteString)"
     }
 
-    private var processedData: [URL: Data] = [:]
     private var activeLoads: [URL: Task<Data, Error>] = [:]
-    private let cacheDirectory: URL
 
-    init() {
-        cacheDirectory = FileManager.default.urls(
-            for: .cachesDirectory,
-            in: .userDomainMask
-        )[0]
-        .appending(path: "nanobeasts-badge-artwork-v2", directoryHint: .isDirectory)
-
-        try? FileManager.default.createDirectory(
-            at: cacheDirectory,
-            withIntermediateDirectories: true
-        )
-    }
-
+    /// R2 supplies finished transparent sprites. Share its disk cache and keep
+    /// the original lossless bytes for the spinning medallion and share sheet.
     func data(for url: URL) async throws -> Data {
-        if let cached = processedData[url] {
-            return cached
-        }
-
-        let localURL = cachedURL(for: url)
-        if let cached = try? Data(contentsOf: localURL, options: .mappedIfSafe),
-           !cached.isEmpty {
-            processedData[url] = cached
-            return cached
-        }
-
-        if let activeLoad = activeLoads[url] {
-            return try await activeLoad.value
-        }
-
-        let load = Task<Data, Error>(priority: .userInitiated) {
-            let sourceData = try await R2ArtworkCache.shared.data(for: url)
-            return await Task.detached(priority: .userInitiated) {
-                UIImage(data: sourceData)?
-                    .trimmingTransparentCanvas()
-                    .pngData()
-                    ?? sourceData
-            }.value
-        }
-        activeLoads[url] = load
-
-        do {
-            let data = try await load.value
-            processedData[url] = data
-            activeLoads[url] = nil
-            try? data.write(to: localURL, options: .atomic)
-            return data
-        } catch {
-            activeLoads[url] = nil
-            throw error
-        }
+        if let active = activeLoads[url] { return try await active.value }
+        let task = Task { try await R2ArtworkCache.shared.data(for: url) }
+        activeLoads[url] = task
+        defer { activeLoads[url] = nil }
+        return try await task.value
     }
 
     func prefetch(urls: [URL], maxPixel: Int? = nil) async {
@@ -163,12 +118,6 @@ actor BadgeArtworkImageCache {
         }
     }
 
-    private func cachedURL(for url: URL) -> URL {
-        let digest = SHA256.hash(data: Data(url.absoluteString.utf8))
-            .map { String(format: "%02x", $0) }
-            .joined()
-        return cacheDirectory.appending(path: "\(digest).png")
-    }
 }
 
 enum StatsBadgeCatalog {
@@ -739,23 +688,13 @@ struct RecentAchievementsRow: View {
 
     @State private var destination: BadgeDestination?
 
-    private var unlocked: [StatsBadge] {
-        StatsBadge.recentUnlocked(in: sections)
-    }
-
-    private var artworkPrefetchID: String {
-        unlocked.map(\.id).joined(separator: "|")
-    }
-
-    private var unlockedArtworkURLs: [URL] {
-        unlocked.compactMap(\.artworkURL)
-    }
-
     var body: some View {
+        let unlocked = Array(StatsBadge.recentUnlocked(in: sections).prefix(4))
+        let unlockedArtworkURLs = unlocked.compactMap(\.artworkURL)
         VStack(alignment: .leading, spacing: 12) {
             StatsSectionHeader(number: sectionNumber, title: String(localized: "ACHIEVEMENTS")) {
                 Button {
-                    destination = BadgeDestination(highlightBadgeID: nil)
+                    destination = BadgeDestination(badge: nil)
                 } label: {
                     HStack(spacing: 6) {
                         Text("\(unlockedCount)/\(totalCount)")
@@ -763,7 +702,7 @@ struct RecentAchievementsRow: View {
                         Text("VIEW ALL")
                         Image(systemName: "chevron.right")
                     }
-                    .font(NanoFont.aldrich(10))
+                    .font(NanoFont.Silk.aldrich(10))
                     .foregroundStyle(NanoTheme.teal)
                     .frame(minHeight: 44)
                     .contentShape(Rectangle())
@@ -780,16 +719,16 @@ struct RecentAchievementsRow: View {
                                 .font(.title2)
                                 .foregroundStyle(NanoTheme.teal)
                             Text("Earn badges for steps, streaks, and discoveries.\nTap View All to find your first goal.")
-                                .font(NanoFont.aldrich(9))
+                                .font(NanoFont.Silk.aldrich(9))
                                 .foregroundStyle(NanoTheme.secondaryText)
                                 .multilineTextAlignment(.center)
                         }
                         .frame(width: 250, height: 120)
                         .nanoHUDCard()
                     } else {
-                        ForEach(Array(unlocked.prefix(4))) { badge in
+                        ForEach(unlocked) { badge in
                             Button {
-                                destination = BadgeDestination(highlightBadgeID: badge.id)
+                                destination = BadgeDestination(badge: badge)
                             } label: {
                                 AchievementCard(badge: badge)
                             }
@@ -799,15 +738,24 @@ struct RecentAchievementsRow: View {
                 }
             }
         }
+#if DEBUG
+        .onReceive(NotificationCenter.default.publisher(for: PerfBenchmark.previewBadge)) { _ in
+            guard PerfProbe.mode == "modes" else { return }
+            destination = BadgeDestination(badge: unlocked.first)
+        }
+#endif
         .sheet(item: $destination) { destination in
-            BadgeCollectionView(
-                sections: sections,
-                highlightBadgeID: destination.highlightBadgeID
-            )
+            Group {
+                if let badge = destination.badge {
+                    BadgeDetailView(badge: badge)
+                } else {
+                    BadgeCollectionView(sections: sections, highlightBadgeID: nil)
+                }
+            }
             .presentationDetents([.large])
             .presentationDragIndicator(.visible)
         }
-        .task(id: artworkPrefetchID) {
+        .task(id: unlockedArtworkURLs) {
             await BadgeArtworkImageCache.shared.prefetch(
                 urls: unlockedArtworkURLs,
                 maxPixel: AchievementCard.artworkMaxPixel
@@ -818,7 +766,7 @@ struct RecentAchievementsRow: View {
 
 private struct BadgeDestination: Identifiable {
     let id = UUID()
-    let highlightBadgeID: String?
+    let badge: StatsBadge?
 }
 
 private struct BadgeArtworkView: View {
@@ -848,11 +796,9 @@ private struct BadgeArtworkView: View {
             if badge.unlocked, badge.artworkURL != nil {
                 if let image {
                     Image(uiImage: image)
-                        .resizable()
+                        .resizable().interpolation(.none)
                         .scaledToFit()
                         .padding(size * 0.025)
-                        .shadow(color: badge.tint.opacity(0.32), radius: size * 0.10)
-                        .modifier(ScrollFriendlyShadow(enabled: maxPixel != nil, margin: size * 0.25))
                 } else if failed {
                     fallbackMedallion
                 } else {
@@ -899,67 +845,35 @@ private struct BadgeArtworkView: View {
     }
 
     private var fallbackMedallion: some View {
-        Image(systemName: badge.unlocked ? badge.symbol : "lock.fill")
-            .font(.system(size: size * 0.38, weight: .semibold))
-            .foregroundStyle(badge.unlocked ? badge.tint : NanoTheme.mutedText)
-            .frame(width: size * 0.82, height: size * 0.82)
-            .background(
-                Circle()
-                    .fill(NanoTheme.surface)
-                    .stroke(
-                        badge.unlocked ? badge.tint : NanoTheme.mutedText,
-                        style: StrokeStyle(
-                            lineWidth: max(2, size * 0.024),
-                            dash: badge.unlocked ? [] : [5, 4]
-                        )
-                    )
-            )
-    }
-}
-
-/// Flattens a small badge's glow into one bitmap so it isn't redrawn every
-/// scroll frame. Large, animated medallions keep the live shadow.
-private struct ScrollFriendlyShadow: ViewModifier {
-    let enabled: Bool
-    let margin: CGFloat
-
-    func body(content: Content) -> some View {
-        if enabled {
-            content.flattenedShadows(margin: margin)
-        } else {
-            content
-        }
+        Image(uiImage: badge.fallbackShareImage())
+            .resizable().interpolation(.none).scaledToFit()
+            .frame(width: size * 0.72, height: size * 0.72)
     }
 }
 
 private struct AchievementCard: View {
-    /// 72pt at 3x.
-    static let artworkMaxPixel = 216
+    static let artworkMaxPixel = 252
 
     let badge: StatsBadge
 
     var body: some View {
         VStack(spacing: 10) {
-            BadgeArtworkView(badge: badge, size: 72, maxPixel: Self.artworkMaxPixel)
+            BadgeArtworkView(badge: badge, size: 84, maxPixel: Self.artworkMaxPixel)
             Text(badge.title)
-                .font(NanoFont.aldrich(10))
+                .font(NanoFont.Silk.aldrich(10))
                 .foregroundStyle(NanoTheme.text)
                 .lineLimit(badge.title.contains(" ") ? 2 : 1)
                 .minimumScaleFactor(0.75)
                 .multilineTextAlignment(.center)
             Text(badge.completedAt?.formatted(.dateTime.month(.abbreviated).day()) ?? String(localized: "UNLOCKED"))
-                .font(NanoFont.aldrich(7))
+                .font(NanoFont.Silk.aldrich(7))
                 .foregroundStyle(badge.tint)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
         }
-        .frame(width: 132)
-        .frame(minHeight: 154)
-        .background(
-            RoundedRectangle(cornerRadius: 18)
-                .fill(NanoTheme.surface)
-                .stroke(badge.tint.opacity(0.48), lineWidth: 1)
-        )
+        .frame(width: 112)
+        .frame(minHeight: 138)
+        .contentShape(Rectangle())
     }
 }
 
@@ -1017,10 +931,7 @@ struct BadgeCollectionView: View {
                                         Button {
                                             selectedBadge = badge
                                         } label: {
-                                            BadgeGridCell(
-                                                badge: badge,
-                                                highlighted: badge.id == highlightBadgeID
-                                            )
+                                            BadgeGridCell(badge: badge)
                                         }
                                         .buttonStyle(BadgeCollectionPressStyle())
                                         .id(badge.id)
@@ -1103,7 +1014,7 @@ struct BadgeCollectionView: View {
     private var collectionToolbar: some View {
         HStack {
             Text("COLLECTION")
-                .font(NanoFont.aldrich(10))
+                .font(NanoFont.Silk.aldrich(10))
                 .tracking(1.8)
                 .foregroundStyle(NanoTheme.secondaryText)
             Spacer()
@@ -1144,12 +1055,10 @@ private struct BadgeCollectionPressStyle: ButtonStyle {
 
 private struct BadgeGridCell: View {
     let badge: StatsBadge
-    let highlighted: Bool
 
     var body: some View {
         VStack(spacing: 12) {
             BadgeArtworkView(badge: badge, size: 102)
-                .shadow(color: badge.unlocked ? badge.tint.opacity(0.16) : .clear, radius: 14)
                 .padding(.vertical, 8)
                 .accessibilityHidden(true)
             Text(badge.title)
@@ -1170,15 +1079,7 @@ private struct BadgeGridCell: View {
         .padding(.horizontal, 10)
         .padding(.vertical, 16)
         .frame(maxWidth: .infinity)
-        .background {
-            RoundedRectangle(cornerRadius: 24, style: .continuous)
-                .fill(LinearGradient(colors: [NanoTheme.ink.opacity(badge.unlocked ? 0.055 : 0.025), NanoTheme.ink.opacity(0.015)], startPoint: .topLeading, endPoint: .bottomTrailing))
-                .overlay {
-                    RoundedRectangle(cornerRadius: 24, style: .continuous)
-                        .strokeBorder(highlighted ? badge.tint.opacity(0.5) : NanoTheme.ink.opacity(0.07), lineWidth: 1)
-                }
-        }
-        .contentShape(RoundedRectangle(cornerRadius: 24))
+        .contentShape(Rectangle())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(badge.title), \(badge.unlocked ? "earned" : "locked")")
         .accessibilityHint("Opens achievement details")
@@ -1200,7 +1101,7 @@ private struct BadgeDetailView: View {
                 VStack(spacing: 0) {
                     HStack {
                         Text("NANOBEASTS / ACHIEVEMENTS")
-                            .font(NanoFont.aldrich(10))
+                            .font(NanoFont.Silk.aldrich(10))
                             .tracking(1.5)
                             .foregroundStyle(NanoTheme.secondaryText)
                         Spacer()
@@ -1216,18 +1117,6 @@ private struct BadgeDetailView: View {
                     }
 
                     ZStack {
-                        Circle()
-                            .fill(RadialGradient(
-                                colors: [accent.opacity(0.18), accent.opacity(0.04), .clear],
-                                center: .center, startRadius: 12, endRadius: 165
-                            ))
-                            .frame(width: 330, height: 330)
-                        Circle()
-                            .strokeBorder(accent.opacity(0.10), lineWidth: 1)
-                            .frame(width: 276, height: 276)
-                        Circle()
-                            .strokeBorder(NanoTheme.ink.opacity(0.035), lineWidth: 1)
-                            .frame(width: 310, height: 310)
                         SpinningBadgeMedallion(badge: badge, appeared: appeared, size: 220)
                     }
                     .frame(height: 330)
@@ -1242,7 +1131,7 @@ private struct BadgeDetailView: View {
                             .foregroundStyle(accent)
                             .padding(.horizontal, 14)
                             .padding(.vertical, 9)
-                            .background(accent.opacity(0.09), in: Capsule())
+                            .background(accent.opacity(0.09), in: PixelRect(cornerRadius: 8))
 
                         Text(badge.title)
                             .font(.system(.largeTitle, design: .rounded, weight: .bold))
@@ -1318,7 +1207,7 @@ private struct BadgeProgressCard: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline) {
                 Text(progress.caption)
-                    .font(NanoFont.aldrich(10))
+                    .font(NanoFont.Silk.aldrich(10))
                     .tracking(1.5)
                     .foregroundStyle(NanoTheme.secondaryText)
                 Spacer(minLength: 8)
@@ -1341,8 +1230,8 @@ private struct BadgeProgressCard: View {
             GeometryReader { geometry in
                 let fraction = filled || reduceMotion ? progress.fraction : 0
                 ZStack(alignment: .leading) {
-                    Capsule().fill(NanoTheme.ink.opacity(0.08))
-                    Capsule()
+                    PixelRect(cornerRadius: 8).fill(NanoTheme.ink.opacity(0.08))
+                    PixelRect(cornerRadius: 8)
                         .fill(LinearGradient(colors: [tint.opacity(0.7), tint],
                                              startPoint: .leading, endPoint: .trailing))
                         // A sliver of fill reads as "started" rather than empty.
@@ -1367,10 +1256,10 @@ private struct BadgeProgressCard: View {
         .padding(18)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background {
-            RoundedRectangle(cornerRadius: 22, style: .continuous)
+            PixelRect(cornerRadius: 22, style: .continuous)
                 .fill(NanoTheme.ink.opacity(0.04))
                 .overlay {
-                    RoundedRectangle(cornerRadius: 22, style: .continuous)
+                    PixelRect(cornerRadius: 22, style: .continuous)
                         .strokeBorder(tint.opacity(0.22), lineWidth: 1)
                 }
         }
@@ -1389,116 +1278,170 @@ private struct BadgeProgressCard: View {
     }
 }
 
+/// A badge drops and spins over the backdrop for its award category.
 struct BadgeAwardCelebrationView: View {
     let badge: StatsBadge
     var onAcknowledged: (() -> Void)? = nil
 
     @Environment(AppStore.self) private var store
-    @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
     @AccessibilityFocusState private var titleHasFocus: Bool
-    @State private var appeared = false
     @State private var acknowledged = false
+    @State private var dimmed = false
+    @State private var landed = false
+    @State private var words = false
+    @State private var button = false
+    @State private var leaving = false
 
     private var reduceMotion: Bool { systemReduceMotion || store.reduceMotion }
+    // Keep awards distinct even when several are earned in the same habitat.
+    private var colors: (top: Color, bottom: Color, accent: Color) {
+        switch badge.id.split(separator: "-").first {
+        case "steps", "distance":
+            return (Color(hex: "203B76"), Color(hex: "0C152F"), Color(hex: "9DC6FF"))
+        case "double", "streak":
+            return (Color(hex: "532D76"), Color(hex: "1D1438"), Color(hex: "D7B2FF"))
+        case "goal", "weekend":
+            return (Color(hex: "713B30"), Color(hex: "27151E"), Color(hex: "FFD08B"))
+        default:
+            return (Color(hex: "5A274C"), Color(hex: "1F142C"), Color(hex: "FFACCA"))
+        }
+    }
 
     var body: some View {
+        let palette = colors
+        let accent = palette.accent
+        let cream = Color(hex: "FFF9ED")
+        let still = reduceMotion
         GeometryReader { geometry in
-            ScrollView {
-                VStack(spacing: 20) {
-                    HStack {
-                        Label("BADGE UNLOCKED", systemImage: "checkmark.seal.fill")
-                            .font(.system(.caption, design: .rounded, weight: .semibold))
-                            .tracking(1.2)
-                            .foregroundStyle(NanoTheme.teal)
-                        Spacer(minLength: 8)
-                        Button(action: acknowledgeAndDismiss) {
-                            Image(systemName: "xmark")
-                                .font(.system(size: 15, weight: .semibold))
-                                .frame(width: 44, height: 44)
-                                .background(NanoTheme.ink.opacity(0.06), in: Circle())
-                        }
-                        .buttonStyle(BadgePressStyle(suppressMotion: reduceMotion))
-                        .accessibilityLabel("Close achievement")
-                    }
+            let s = min(geometry.size.width / 390, 1.2)
+            ZStack {
+                LinearGradient(colors: [palette.top, palette.bottom],
+                               startPoint: .topLeading, endPoint: .bottomTrailing)
+                    .ignoresSafeArea()
+
+                if (landed || still), !still {
+                    MaturityConfettiBurst().allowsHitTesting(false).ignoresSafeArea()
+                }
+
+                VStack(spacing: 0) {
+                    Spacer(minLength: 0)
+                    Text("BADGE UNLOCKED")
+                        .font(HomeV3Font.tiny(14 * s)).tracking(4 * s)
+                        .foregroundStyle(accent)
+                        .opacity(words || still ? 1 : 0)
+                        .offset(y: words || still ? 0 : -10)
 
                     ZStack {
-                        Circle()
-                            .fill(RadialGradient(colors: [badge.tint.opacity(0.23), .clear],
-                                                 center: .center, startRadius: 25, endRadius: 116))
-                            .frame(width: 232, height: 232)
-                        Circle().stroke(badge.tint.opacity(0.12), lineWidth: 1)
-                            .frame(width: 208, height: 208)
-                        SpinningBadgeMedallion(badge: badge, appeared: appeared, size: 178,
-                                              suppressMotion: reduceMotion)
+                        if !still {
+                            PixelSparkBurst(colors: [accent, cream, palette.top], fired: landed)
+                        }
+                        SpinningBadgeMedallion(badge: badge, appeared: landed || still, size: 210 * s,
+                                               suppressMotion: reduceMotion)
+                            .offset(y: landed || still ? 0 : -geometry.size.height * 0.7)
                     }
-                    .frame(height: 232)
+                    .frame(height: 280 * s)
                     .accessibilityHidden(true)
 
-                    VStack(spacing: 10) {
-                        Text(badge.title)
-                            .font(.system(.title, design: .rounded, weight: .bold))
-                            .accessibilityAddTraits(.isHeader)
-                            .accessibilityFocused($titleHasFocus)
-                        Text(badge.description)
-                            .font(.subheadline)
-                            .foregroundStyle(NanoTheme.secondaryText)
-                            .lineSpacing(3)
-                        if let date = badge.completedAt {
-                            Text("Earned \(date.formatted(date: .abbreviated, time: .omitted))")
-                                .font(.caption)
-                                .foregroundStyle(NanoTheme.secondaryText)
-                                .padding(.top, 4)
-                        }
-                    }
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
+                    Text(badge.title.uppercased())
+                        .font(HomeV3Font.jersey(46 * s)).tracking(2)
+                        .foregroundStyle(cream)
+                        .shadow(color: .black.opacity(0.6), radius: 0, x: 0, y: 4)
+                        .multilineTextAlignment(.center)
+                        .lineLimit(2).minimumScaleFactor(0.6)
+                        .scaleEffect(words || still ? 1 : 1.4)
+                        .opacity(words || still ? 1 : 0)
+                        .accessibilityAddTraits(.isHeader)
+                        .accessibilityFocused($titleHasFocus)
+                    Text(badge.description)
+                        .font(HomeV3Font.jersey(22 * s))
+                        .foregroundStyle(cream.opacity(0.86))
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.top, 8 * s)
+                        .opacity(words || still ? 1 : 0)
+                    Spacer(minLength: 0)
+                    Spacer(minLength: 0)
 
-                    VStack(spacing: 8) {
-                        BadgeShareButton(badge: badge, accentColor: NanoTheme.teal, suppressMotion: reduceMotion)
-                        Button(action: acknowledgeAndDismiss) {
-                            Text("Done")
-                                .font(.system(.subheadline, design: .rounded, weight: .semibold))
-                                .frame(maxWidth: .infinity, minHeight: 44)
-                        }
-                        .buttonStyle(BadgePressStyle(suppressMotion: reduceMotion))
+                    Button(action: finish) {
+                        Text("Collect badge")
+                            .font(HomeV3Font.jersey(26 * s))
+                            .foregroundStyle(palette.bottom)
+                            .frame(maxWidth: .infinity, minHeight: 56)
+                            .background(accent, in: PixelRect(cornerRadius: 12))
+                            .background(palette.top,
+                                        in: PixelRect(cornerRadius: 12).offset(y: 5))
+                            .contentShape(Rectangle())
                     }
-                    .padding(.top, 6)
+                    .buttonStyle(BadgePressStyle(suppressMotion: reduceMotion))
+                    .opacity(button || still ? 1 : 0)
+                    .offset(y: button || still ? 0 : 16)
+                    .padding(.bottom, 10)
                 }
-                .padding(24)
-                .frame(maxWidth: 390)
-                .background(NanoTheme.surface, in: RoundedRectangle(cornerRadius: 32))
-                .overlay(RoundedRectangle(cornerRadius: 32).stroke(NanoTheme.ink.opacity(0.09), lineWidth: 1))
-                .shadow(color: NanoTheme.shadow.opacity(0.35), radius: 32, y: 14)
-                .opacity(appeared ? 1 : 0)
-                .scaleEffect(appeared || reduceMotion ? 1 : 0.96)
-                .padding(22)
-                .frame(maxWidth: .infinity, minHeight: geometry.size.height)
+                .padding(.horizontal, 28 * s)
+                .safeAreaPadding(.vertical, 12)
+                .frame(width: min(geometry.size.width, 480))
             }
-            .scrollIndicators(.hidden)
+            .frame(width: geometry.size.width, height: geometry.size.height)
         }
-        .foregroundStyle(NanoTheme.text)
-        .background(Color.black.opacity(0.64).ignoresSafeArea())
-        .preferredColorScheme(.dark)
-        .interactiveDismissDisabled()
-        .accessibilityAction(.escape, acknowledgeAndDismiss)
+        .opacity(dimmed && !leaving ? 1 : 0)
+        .foregroundStyle(cream)
+        .accessibilityAction(.escape, finish)
         .task {
-            guard !appeared else { return }
-            if store.hapticsEnabled {
-                UINotificationFeedbackGenerator().notificationOccurred(.success)
-            }
-            withAnimation(.timingCurve(0.23, 1, 0.32, 1, duration: 0.24)) { appeared = true }
-            try? await Task.sleep(for: .milliseconds(260))
-            guard !Task.isCancelled else { return }
+            if store.hapticsEnabled, reduceMotion { UINotificationFeedbackGenerator().notificationOccurred(.success) }
+            withAnimation(.easeOut(duration: 0.3)) { dimmed = true }
+            guard !reduceMotion else { titleHasFocus = true; return }
+            try? await Task.sleep(for: .milliseconds(200))
+            withAnimation(.timingCurve(0.5, 0, 0.9, 0.5, duration: 0.36)) { landed = true }
+            try? await Task.sleep(for: .milliseconds(360))
+            if store.hapticsEnabled { UIImpactFeedbackGenerator(style: .heavy).impactOccurred(intensity: 1) }
+            try? await Task.sleep(for: .milliseconds(180))
+            if store.hapticsEnabled { UINotificationFeedbackGenerator().notificationOccurred(.success) }
+            withAnimation(.spring(response: 0.4, dampingFraction: 0.62)) { words = true }
+            try? await Task.sleep(for: .milliseconds(450))
+            withAnimation(.easeOut(duration: 0.35)) { button = true }
             titleHasFocus = true
         }
     }
 
-    private func acknowledgeAndDismiss() {
+    private func finish() {
         guard !acknowledged else { return }
         acknowledged = true
-        onAcknowledged?()
-        dismiss()
+        withAnimation(.easeIn(duration: 0.28)) { leaving = true }
+        Task {
+            try? await Task.sleep(for: .milliseconds(300))
+            onAcknowledged?()
+        }
+    }
+}
+
+/// Square pixel sparks thrown out from the badge as it lands.
+private struct PixelSparkBurst: View {
+    let colors: [Color]
+    let fired: Bool
+    @State private var out = false
+    private let sparks: [(angle: Double, distance: CGFloat, size: CGFloat)] = (0..<28).map { (i: Int) in
+        let angle: Double = Double(i) / 28.0 * 2.0 * Double.pi + Double(i % 3) * 0.13
+        let distance = CGFloat(120 + (i * 37) % 90)
+        let size = CGFloat(6 + (i * 5) % 8)
+        return (angle, distance, size)
+    }
+    var body: some View {
+        ZStack {
+            ForEach(sparks.indices, id: \.self) { i in
+                let spark = sparks[i]
+                Rectangle().fill(colors[i % colors.count])
+                    .frame(width: spark.size, height: spark.size)
+                    .offset(x: out ? cos(spark.angle) * spark.distance : 0,
+                            y: out ? sin(spark.angle) * spark.distance : 0)
+                    .opacity(fired ? (out ? 0 : 1) : 0)
+            }
+        }
+        .onChange(of: fired) { _, now in
+            guard now else { return }
+            withAnimation(.easeOut(duration: 0.85)) { out = true }
+        }
+        .allowsHitTesting(false)
     }
 }
 
@@ -1519,6 +1462,8 @@ private struct BadgeShareButton: View {
     let badge: StatsBadge
     var accentColor: Color? = nil
     var suppressMotion = false
+    var labelFont: Font? = nil
+    var labelInk: Color? = nil
 
     @State private var shareImage: UIImage?
     @State private var presentsShareSheet = false
@@ -1536,12 +1481,12 @@ private struct BadgeShareButton: View {
                 }
                 Text(isPreparing ? String(localized: "Preparing…") : String(localized: "Share achievement"))
             }
-            .font(.system(.subheadline, design: .rounded, weight: .semibold))
+            .font(labelFont ?? .system(.subheadline, design: .rounded, weight: .semibold))
             .frame(maxWidth: .infinity, minHeight: 52)
-            .background(accentColor ?? badge.tint, in: RoundedRectangle(cornerRadius: 17))
+            .background(accentColor ?? badge.tint, in: PixelRect(cornerRadius: 17))
         }
         .buttonStyle(BadgePressStyle(suppressMotion: suppressMotion))
-        .foregroundStyle(.black)
+        .foregroundStyle(labelInk ?? .black)
         .disabled(isPreparing)
         .sheet(isPresented: $presentsShareSheet) {
             if let shareImage {
@@ -1577,14 +1522,13 @@ private struct BadgeShareArtwork: View {
     var body: some View {
         VStack(spacing: 16) {
             Text("NANOBEASTS")
-                .font(NanoFont.aldrich(17)).tracking(3)
+                .font(NanoFont.Silk.aldrich(17)).tracking(3)
                 .foregroundStyle(NanoTheme.teal)
             Text("ACHIEVEMENT UNLOCKED")
                 .font(.system(size: 10, weight: .semibold, design: .rounded)).tracking(2)
                 .foregroundStyle(NanoTheme.text.opacity(0.7))
-            Image(uiImage: artwork).resizable().scaledToFit()
+            Image(uiImage: artwork).resizable().interpolation(.none).scaledToFit()
                 .frame(width: 190, height: 190)
-                .shadow(color: badge.tint.opacity(0.35), radius: 24)
                 .padding(.vertical, 4)
             Text(badge.title)
                 .font(.system(size: 27, weight: .bold, design: .rounded))
@@ -1601,14 +1545,8 @@ private struct BadgeShareArtwork: View {
         .foregroundStyle(NanoTheme.text)
         .padding(30)
         .frame(width: 360, height: 560)
-        .background {
-            ZStack {
-                Color(red: 0.035, green: 0.045, blue: 0.05)
-                RadialGradient(colors: [badge.tint.opacity(0.15), .clear], center: .center,
-                               startRadius: 15, endRadius: 220)
-            }
-        }
-        .overlay(RoundedRectangle(cornerRadius: 24).stroke(NanoTheme.teal.opacity(0.2)).padding(12))
+        .background(Color(hex: "0B1020"))
+        .overlay(PixelRect(cornerRadius: 24).stroke(NanoTheme.teal.opacity(0.2)).padding(12))
     }
 
     @MainActor
@@ -1652,7 +1590,7 @@ private struct SpinningBadgeMedallion: View {
     @State private var dragStart: Double?
     @State private var hasIntroSpun = false
 
-    private var canSpin: Bool { badge.unlocked && !reduceMotion }
+    private var canSpin: Bool { !reduceMotion }
 
     var body: some View {
         BadgeArtworkView(
@@ -1663,20 +1601,8 @@ private struct SpinningBadgeMedallion: View {
                 artworkReady = true
             }
         )
-            .overlay {
-                if !badge.unlocked || badge.artworkURL == nil {
-                    Circle()
-                        .trim(from: 0.08, to: 0.42)
-                        .stroke(NanoTheme.ink.opacity(0.42), lineWidth: 2)
-                        .padding(size * 0.11)
-                        .rotationEffect(.degrees(appeared && !reduceMotion ? 520 : 0))
-                        .animation(reduceMotion ? nil : .timingCurve(0.23, 1, 0.32, 1, duration: 0.72),
-                                   value: appeared)
-                }
-            }
             .rotation3DEffect(.degrees(rotation), axis: (0, 1, 0), perspective: 0.55)
             .scaleEffect(appeared || reduceMotion ? 1 : 0.95)
-            .shadow(color: badge.tint.opacity(badge.unlocked ? 0.48 : 0), radius: 24)
             .contentShape(Circle())
             .onTapGesture { spin(turns: 1, duration: 1.1) }
             .simultaneousGesture(DragGesture(minimumDistance: 6)
@@ -1724,107 +1650,48 @@ private struct SpinningBadgeMedallion: View {
 private extension StatsBadge {
     @MainActor
     func fallbackShareImage() -> UIImage {
-        let canvasSize = CGSize(width: 1_024, height: 1_024)
-        let renderer = UIGraphicsImageRenderer(size: canvasSize)
-        return renderer.image { context in
-            let bounds = CGRect(origin: .zero, size: canvasSize)
-            context.cgContext.clear(bounds)
-
-            let medallion = bounds.insetBy(dx: 92, dy: 92)
-            context.cgContext.setFillColor(UIColor(NanoTheme.surface).cgColor)
-            context.cgContext.fillEllipse(in: medallion)
-            context.cgContext.setStrokeColor(UIColor(tint).cgColor)
-            context.cgContext.setLineWidth(26)
-            context.cgContext.strokeEllipse(in: medallion.insetBy(dx: 13, dy: 13))
-
-            let configuration = UIImage.SymbolConfiguration(
-                pointSize: 390,
-                weight: .semibold
-            )
-            let symbolImage = UIImage(
-                systemName: unlocked ? symbol : "lock.fill",
-                withConfiguration: configuration
-            )?.withTintColor(UIColor(unlocked ? tint : NanoTheme.mutedText))
-            if let symbolImage {
-                let symbolSize = symbolImage.size
-                let origin = CGPoint(
-                    x: (canvasSize.width - symbolSize.width) / 2,
-                    y: (canvasSize.height - symbolSize.height) / 2
-                )
-                symbolImage.draw(at: origin)
-            }
-        }
+        let color = UIColor(unlocked ? tint : NanoTheme.mutedText)
+        let key = "badge-fallback-\(id)-\(unlocked)-\(color)"
+        if let cached = NanoImageMemoryCache.shared.image(for: key) { return cached }
+        let config = UIImage.SymbolConfiguration(pointSize: 72, weight: .heavy)
+        let symbol = UIImage(systemName: unlocked ? self.symbol : "lock.fill", withConfiguration: config)
+        let icon = symbol?.withTintColor(color, renderingMode: .alwaysOriginal) ?? UIImage()
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let image = UIGraphicsImageRenderer(size: CGSize(width: 100, height: 100), format: format).image { _ in
+            let ratio = 90 / max(1, max(icon.size.width, icon.size.height))
+            let w = icon.size.width * ratio, h = icon.size.height * ratio
+            icon.draw(in: CGRect(x: 50-w/2, y: 50-h/2, width: w, height: h))
+        }.pixelBadge(side: 24)
+        NanoImageMemoryCache.shared.insert(image, for: key)
+        return image
     }
 }
 
 private extension UIImage {
-    func trimmingTransparentCanvas() -> UIImage {
+    /// Downsample once, then snap alpha and colour levels to keep the enlarged
+    /// pixel edges solid on both dark and light backgrounds.
+    func pixelBadge(side: Int) -> UIImage {
         guard let cgImage else { return self }
-        let width = cgImage.width
-        let height = cgImage.height
-        guard width > 0, height > 0 else { return self }
-
-        let bytesPerPixel = 4
-        let bytesPerRow = width * bytesPerPixel
-        var pixels = [UInt8](repeating: 0, count: height * bytesPerRow)
-        let rendered = pixels.withUnsafeMutableBytes { buffer -> Bool in
-            guard let context = CGContext(
-                data: buffer.baseAddress,
-                width: width,
-                height: height,
-                bitsPerComponent: 8,
-                bytesPerRow: bytesPerRow,
-                space: CGColorSpaceCreateDeviceRGB(),
-                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
-                    | CGBitmapInfo.byteOrder32Big.rawValue
-            ) else {
-                return false
+        let scale = Double(side) / Double(max(cgImage.width, cgImage.height))
+        let w = max(1, Int((Double(cgImage.width) * scale).rounded()))
+        let h = max(1, Int((Double(cgImage.height) * scale).rounded()))
+        guard let context = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8,
+            bytesPerRow: w * 4, space: CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.byteOrder32Big.rawValue),
+            let pixels = context.data?.assumingMemoryBound(to: UInt8.self) else { return self }
+        context.interpolationQuality = .high
+        context.draw(cgImage, in: CGRect(x: 0, y: 0, width: w, height: h))
+        for i in stride(from: 0, to: w * h * 4, by: 4) {
+            let alpha = Int(pixels[i+3])
+            for channel in i...i+2 {
+                let value = Int(pixels[channel]) * 255 / max(1, alpha)
+                pixels[channel] = alpha < 115 ? 0 : UInt8(clamping: ((value + 8) / 17) * 17)
             }
-            context.draw(
-                cgImage,
-                in: CGRect(x: 0, y: 0, width: width, height: height)
-            )
-            return true
+            pixels[i+3] = alpha < 115 ? 0 : 255
         }
-        guard rendered else { return self }
-
-        var minX = width
-        var minY = height
-        var maxX = -1
-        var maxY = -1
-        for y in 0..<height {
-            for x in 0..<width {
-                let offset = y * bytesPerRow + x * bytesPerPixel
-                let red = Int(pixels[offset])
-                let green = Int(pixels[offset + 1])
-                let blue = Int(pixels[offset + 2])
-                let alpha = pixels[offset + 3]
-                let colorRange = max(red, green, blue) - min(red, green, blue)
-                let isIllustratedContent =
-                    colorRange > 18 || max(red, green, blue) < 86
-                guard alpha > 24, isIllustratedContent else { continue }
-                minX = min(minX, x)
-                minY = min(minY, y)
-                maxX = max(maxX, x)
-                maxY = max(maxY, y)
-            }
-        }
-
-        guard maxX >= minX, maxY >= minY else { return self }
-        // Ignore the opaque gray shadows baked into some concept exports so
-        // every custom badge uses the same optical footprint as First Hatch.
-        let padding = max(Int(Double(max(width, height)) * 0.018), 2)
-        let cropRect = CGRect(
-            x: max(minX - padding, 0),
-            y: max(minY - padding, 0),
-            width: min(maxX + padding, width - 1) - max(minX - padding, 0) + 1,
-            height: min(maxY + padding, height - 1) - max(minY - padding, 0) + 1
-        )
-        guard let cropped = cgImage.cropping(to: cropRect) else { return self }
-        return UIImage(
-            cgImage: cropped,
-            scale: scale,
-            orientation: imageOrientation
-        )
+        guard let result = context.makeImage() else { return self }
+        return UIImage(cgImage: result)
     }
+
 }

@@ -147,7 +147,7 @@ assert 'previewFinishesAtReveal: timing == .afterReveal' in source
 assert 'previewStartsAtDex: true' in source
 assert 'showsTour: showsTour, onTourFinished:' in source
 health_view = (root / 'Nanobeasts/Components/NanoComponents.swift').read_text()
-assert '.presentationDetents(dynamicTypeSize.isAccessibilitySize ? [.large] : [.height(330)])' in health_view
+assert '.presentationDetents(dynamicTypeSize.isAccessibilitySize ? [.large] : [.height(lab ? 370 : 330)])' in health_view
 assert 'pendingHomeHealth = false' in source.split('private func restart()', 1)[1]
 assert '.task(id: pendingHomeHealth)' in source
 assert '.safeAreaInset(edge: .top' not in source
@@ -176,5 +176,5 @@ assert 'playsPrelude: !journey.hasReachedVideoCheckpoint' in later
 assert 'previewVideoPauseTime: journey.milestone == .firstEvolution && !journey.hasPurchased' in later
 assert 'onPreviewVideoPause: { journey.reachVideoCheckpoint() }' in later
 assert '? TutorialPaywallJourney.evolutionVideoCheckpoint : 0' in later
-assert '"Start Walking"' in root_view and '"Start exploring"' not in root_view
+assert '"Finish tour"' in root_view and '"Start exploring"' not in root_view
 print('Preview purchase, native maturity sequence, and progress isolation checks passed')

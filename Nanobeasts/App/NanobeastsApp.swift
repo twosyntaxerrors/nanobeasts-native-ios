@@ -106,7 +106,7 @@ struct NanobeastsApp: App {
 
     var body: some Scene {
         WindowGroup {
-            rootContent
+            entryContent
                 .environment(store)
                 .environment(friends)
                 .tint(NanoTheme.teal)
@@ -153,6 +153,21 @@ struct NanobeastsApp: App {
                     }
                 }
         }
+    }
+
+    @ViewBuilder
+    private var entryContent: some View {
+#if DEBUG
+        if ProcessInfo.processInfo.environment["NB_TUTORIAL"] == "1" {
+            TutorialRecording()
+        } else if PerfProbe.isEnabled {
+            rootContent
+        } else {
+            UpdateWelcome { rootContent }
+        }
+#else
+        UpdateWelcome { rootContent }
+#endif
     }
 
     @ViewBuilder

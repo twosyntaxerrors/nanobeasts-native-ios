@@ -2,6 +2,7 @@ import RevenueCat
 import SwiftUI
 
 struct RevenueCatPaywallScreen: View {
+    @Environment(\.labPreview) private var lab
     private enum Plan { case monthly, lifetime }
     @Environment(\.dismiss) private var dismiss
     @Environment(AppStore.self) private var store
@@ -30,6 +31,7 @@ struct RevenueCatPaywallScreen: View {
     @State private var errorMessage: String?
     @State private var previewNotice: String?
 
+    private var accent: Color { lab ? LabPalette.blue : NanoTheme.teal }
     private var copy: OnboardingCopy {
         .forGoals(selectedGoals, primaryGoal: primaryGoal, blockers: selectedBlockers)
     }
@@ -47,7 +49,10 @@ struct RevenueCatPaywallScreen: View {
                 }.transition(.opacity)
             }
         }
-        .background { PaywallBackdrop(tint: NanoTheme.teal).ignoresSafeArea() }
+        .background {
+            if lab { LabPalette.ink.ignoresSafeArea() }
+            else { PaywallBackdrop(tint: accent).ignoresSafeArea() }
+        }
         .preferredColorScheme(.dark)
         .task { await loadOffering() }
         .alert("Preview", isPresented: Binding(get: { previewNotice != nil },
@@ -59,16 +64,23 @@ struct RevenueCatPaywallScreen: View {
     @ViewBuilder private var paywallContent: some View {
         switch design {
         case .original:
-            PaywallPage(copy: copy, firstName: playerName, tint: NanoTheme.teal,
+            PaywallPage(copy: copy, firstName: playerName, tint: accent,
                         milestone: isPreview ? previewMilestone : nil) {
                 topBar
+                if lab {
+                    HStack(spacing: 12) {
+                        ForEach(["pixel-glitchlet-egg", "pixel-glitchlet", "pixel-devicore"], id: \.self) { name in
+                            UpdateArt.view(name).resizable().interpolation(.none).scaledToFit().frame(width: 62, height: 72)
+                        }
+                    }.accessibilityHidden(true)
+                }
             } offers: {
                 offerSection
             } checkout: {
                 purchaseFooter
             }
         case .refined:
-            RefinedPaywallPage(family: evolutionFamily, tint: NanoTheme.teal) {
+            RefinedPaywallPage(family: evolutionFamily, tint: accent) {
                 topBar
             } offers: {
                 offerSection
@@ -94,8 +106,9 @@ struct RevenueCatPaywallScreen: View {
 
     private var winbackPopup: some View {
         LifetimeWinbackPopup(amount: winbackAmount, standardAmount: lifetimeAmount,
-            tint: NanoTheme.teal, discountPercent: winbackDiscountPercent, errorMessage: errorMessage,
+            tint: accent, discountPercent: winbackDiscountPercent, errorMessage: errorMessage,
             isPurchasing: isPurchasing, isDisabled: isPurchasing || isRestoring,
+            mascotImage: UpdateArt.view(lab ? "pixel-glitchlet" : "WinbackGlitchletSmiling"),
             onPurchase: { Task { await purchaseSelectedPlan(package: winbackPackage) } },
             onDismiss: closePaywall)
         .padding(.horizontal, 24)
@@ -107,13 +120,13 @@ struct RevenueCatPaywallScreen: View {
                 ? AnyLayout(VStackLayout(spacing: 18)) : AnyLayout(HStackLayout(spacing: 12))
             layout {
                 PaywallPlanCard(title: String(localized: "MONTHLY"), price: monthlyAmount, period: String(localized: "/month"),
-                    detail: String(localized: "Billed monthly"), selected: selectedPlan == .monthly, tint: NanoTheme.teal) {
+                    detail: String(localized: "Billed monthly"), selected: selectedPlan == .monthly, tint: accent) {
                     withAnimation(.snappy(duration: 0.25)) { selectedPlan = .monthly }
                 }
                 PaywallPlanCard(title: String(localized: "LIFETIME"), price: lifetimeAmount,
                     period: standardPackage == nil || isLoadingPlans ? "" : String(localized: " once"),
                     detail: String(localized: "Yours forever. No renewal."), badge: String(localized: "BEST VALUE"),
-                    selected: selectedPlan == .lifetime, tint: NanoTheme.teal) {
+                    selected: selectedPlan == .lifetime, tint: accent) {
                     withAnimation(.snappy(duration: 0.25)) { selectedPlan = .lifetime }
                 }
             }
@@ -129,7 +142,7 @@ struct RevenueCatPaywallScreen: View {
                     .multilineTextAlignment(.center)
                 if !isLoadingPlans && (monthlyPackage == nil || standardPackage == nil) {
                     Button("Try again") { Task { await loadOffering() } }
-                        .font(.caption.weight(.semibold)).tint(NanoTheme.teal)
+                        .font(.caption.weight(.semibold)).tint(accent)
                         .frame(minHeight: 44)
                 }
             }
@@ -139,7 +152,7 @@ struct RevenueCatPaywallScreen: View {
     private var purchaseFooter: some View {
         VStack(spacing: 12) {
             PaywallCheckout(title: purchaseButtonTitle, summary: purchaseSummary,
-                renewalNotice: purchaseDisclosure, tint: NanoTheme.teal,
+                renewalNotice: purchaseDisclosure, tint: accent,
                 reassurance: selectedPlan == .monthly ? String(localized: "Cancel anytime") : String(localized: "One-time purchase"),
                 isPurchasing: isPurchasing, isRestoring: isRestoring,
                 isDisabled: isPurchasing || isRestoring || isLoadingPlans || selectedPackage == nil,
@@ -175,7 +188,7 @@ struct RevenueCatPaywallScreen: View {
             .buttonStyle(.plain).foregroundStyle(NanoTheme.secondaryText)
             Spacer()
             if isPreview {
-                Text("\(design.previewTitle) · NO CHARGE").font(.system(size: 9, weight: .medium))
+                Text("\(design.previewTitle) · NO CHARGE").font(lab ? LabPalette.type(16) : .system(size: 9, weight: .medium))
                     .foregroundStyle(NanoTheme.secondaryText)
             }
 #if DEBUG

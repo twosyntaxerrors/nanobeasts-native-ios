@@ -2,6 +2,11 @@ import SwiftUI
 
 /// Shared by the shipping paywall and the lightweight macOS layout renderer.
 struct PaywallIntroduction: View {
+#if os(iOS)
+    @Environment(\.labPreview) private var lab
+#else
+    private let lab = false
+#endif
     let copy: OnboardingCopy
     let tint: Color
     var firstName: String = ""
@@ -21,7 +26,7 @@ struct PaywallIntroduction: View {
         VStack(spacing: 28) {
             VStack(spacing: 20) {
                 Text(headline)
-                    .font(.system(size: headlineSize, weight: .bold))
+                    .font(lab ? .custom("Jersey20-Regular", size: 32) : .system(size: headlineSize, weight: .bold))
                     .tracking(-0.6)
                     .foregroundStyle(.white)
                     .multilineTextAlignment(.center)
@@ -120,6 +125,11 @@ struct PaywallPageContent<Header: View, Offers: View, Checkout: View>: View {
 }
 
 struct PaywallPlanCard: View {
+#if os(iOS)
+    @Environment(\.labPreview) private var lab
+#else
+    private let lab = false
+#endif
     let title: String
     let price: String
     let period: String
@@ -136,9 +146,9 @@ struct PaywallPlanCard: View {
         Button(action: action) {
             VStack(spacing: 8) {
                 Text(title)
-                    .font(.system(size: 11, weight: .bold)).tracking(1.5)
+                    .font(lab ? .custom("Jersey20-Regular", size: 17) : .system(size: 11, weight: .bold)).tracking(1.5)
                     .foregroundStyle(selected ? .white : .white.opacity(0.65))
-                Text("\(Text(price).font(.system(size: priceSize, weight: .bold)))\(Text(period).font(.caption))")
+                Text("\(Text(price).font(priceFont))\(Text(period).font(.caption))")
                     .foregroundStyle(.white)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
@@ -151,12 +161,12 @@ struct PaywallPlanCard: View {
             .padding(.horizontal, 8).padding(.top, 26).padding(.bottom, 15)
             .frame(maxWidth: .infinity, minHeight: 115)
             .background(selected ? tint.opacity(0.07) : Color.white.opacity(0.025),
-                        in: RoundedRectangle(cornerRadius: 20))
-            .overlay(RoundedRectangle(cornerRadius: 20)
+                        in: RoundedRectangle(cornerRadius: lab ? 5 : 20))
+            .overlay(RoundedRectangle(cornerRadius: lab ? 5 : 20)
                 .stroke(selected ? tint : Color.white.opacity(0.15), lineWidth: selected ? 2 : 1))
             .overlay(alignment: .top) {
                 if let badge {
-                    Text(badge).font(.system(size: 10, weight: .bold)).tracking(0.5)
+                    Text(badge).font(lab ? .custom("Jersey20-Regular", size: 15) : .system(size: 10, weight: .bold)).tracking(0.5)
                         .foregroundStyle(.black)
                         .padding(.horizontal, 14).padding(.vertical, 5)
                         .background(tint, in: Capsule()).offset(y: -10)
@@ -177,6 +187,7 @@ struct PaywallPlanCard: View {
         .accessibilityLabel("\(title), \(price)\(period). \(detail). \(accessibilityBillingDetail ?? ""). \(badge ?? "")")
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
+    private var priceFont: Font { lab ? .custom("Jersey20-Regular", size: 28) : .system(size: priceSize, weight: .bold) }
 }
 
 /// A quiet, static field of stars echoes the reference without a busy grid.
@@ -201,6 +212,11 @@ struct PaywallBackdrop: View {
 }
 
 struct PaywallCheckout: View {
+#if os(iOS)
+    @Environment(\.labPreview) private var lab
+#else
+    private let lab = false
+#endif
     let title: String
     let summary: String
     let renewalNotice: String
@@ -234,12 +250,12 @@ struct PaywallCheckout: View {
             Button(action: onPurchase) {
                 HStack(spacing: 9) {
                     if isPurchasing { ProgressView().tint(.black) }
-                    Text(isPurchasing ? String(localized: "Connecting securely…") : title).font(.headline)
+                    Text(isPurchasing ? String(localized: "Connecting securely…") : title).font(lab ? .custom("Jersey20-Regular", size: 22) : .headline)
                 }
-                .foregroundStyle(.black)
+                .foregroundStyle(lab ? Color.white : Color.black)
                 .frame(maxWidth: .infinity, minHeight: 56)
                 .padding(.vertical, 2)
-                .background(tint, in: RoundedRectangle(cornerRadius: 18))
+                .background(lab ? Color(red: 0.12, green: 0.35, blue: 0.85) : tint, in: RoundedRectangle(cornerRadius: lab ? 5 : 18))
             }
             .buttonStyle(.plain).disabled(isDisabled)
             .opacity(isDisabled && !isPurchasing && !isRestoring ? 0.5 : 1)
@@ -278,6 +294,11 @@ struct PaywallCheckout: View {
 
 /// Mascot-led dismissal offer; localized pricing and purchases stay in the screen.
 struct LifetimeWinbackPopup: View {
+#if os(iOS)
+    @Environment(\.labPreview) private var lab
+#else
+    private let lab = false
+#endif
     let amount: String
     let standardAmount: String
     let tint: Color
@@ -320,7 +341,7 @@ struct LifetimeWinbackPopup: View {
                 HStack(spacing: 8) {
                     if isPurchasing { ProgressView().tint(.black) }
                     Text(isPurchasing ? String(localized: "Connecting securely…") : String(localized: "Unlock Forever"))
-                        .font(.headline).fixedSize(horizontal: false, vertical: true)
+                        .font(lab ? .custom("Jersey20-Regular", size: 22) : .headline).fixedSize(horizontal: false, vertical: true)
                 }
                 .frame(maxWidth: .infinity, minHeight: 56).padding(.vertical, 2)
                 .foregroundStyle(.black)
@@ -341,7 +362,7 @@ struct LifetimeWinbackPopup: View {
     private var offerCard: some View {
         VStack(spacing: 0) {
             Text("Lifetime offer")
-                .font(.system(size: titleSize, weight: .bold, design: .rounded))
+                .font(lab ? .custom("Jersey20-Regular", size: 28) : .system(size: titleSize, weight: .bold, design: .rounded))
                 .foregroundStyle(.white.opacity(0.42))
                 .fixedSize(horizontal: false, vertical: true)
 

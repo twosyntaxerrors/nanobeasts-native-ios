@@ -225,11 +225,20 @@ final class WorkoutLocationTracker: NSObject, ObservableObject {
         locationError = nil
     }
 
-    /// Simulator capture: walks a route point by point so tiles fill in as they do on a
+#endif
+#if DEBUG
+    /// Debug capture: walks a route point by point so tiles fill in as they do on a
     /// real walk, with earlier walks already painted around it.
-    func playTerritoryDemo(route walk: [CLLocationCoordinate2D], earlierWalks: [[CLLocationCoordinate2D]]) {
-        exploredRoutes = earlierWalks
-        route = walk.prefix(1).map { $0 }
+    func playTerritoryDemo(route original: [CLLocationCoordinate2D], earlierWalks: [[CLLocationCoordinate2D]]) {
+        // Follow adjacent Mission blocks without doubling back over painted tiles.
+        let walk = PerfProbe.streetTake ? [
+            (37.76042,-122.42148), (37.75691,-122.42114), (37.75704,-122.41891),
+            (37.75717,-122.41674), (37.75878,-122.41689), (37.75871,-122.41799),
+            (37.75864,-122.41908), (37.75855,-122.42051), (37.75762,-122.42042)
+        ].map { CLLocationCoordinate2D(latitude: $0.0, longitude: $0.1) } : original
+        let emptyStart = PerfProbe.updateReel && ProcessInfo.processInfo.environment["NANOBEASTS_EMPTY_MAP"] == "1"
+        exploredRoutes = emptyStart ? [] : earlierWalks
+        route = emptyStart ? [] : Array(walk.prefix(1))
         routeBreakIndices = []
         clearedTerritory = Set(walk.prefix(1).map { WorkoutTerritoryCell(coordinate: $0) })
         distanceMiles = 0
@@ -249,7 +258,8 @@ final class WorkoutLocationTracker: NSObject, ObservableObject {
             }
         }
         Task { @MainActor [weak self] in
-            try? await Task.sleep(for: .seconds(1.5))
+            try? await Task.sleep(for: .seconds(emptyStart ? 4 : 1.5))
+            if emptyStart { self?.route = Array(walk.prefix(1)) }
             for point in points {
                 guard let self, let previous = self.route.last else { return }
                 let from = CLLocation(latitude: previous.latitude, longitude: previous.longitude)
@@ -258,11 +268,13 @@ final class WorkoutLocationTracker: NSObject, ObservableObject {
                 self.registerTerritory(from: previous, to: point, distance: to.distance(from: from))
                 self.route.append(point)
                 self.currentLocation = to
-                try? await Task.sleep(for: .milliseconds(45))
+                try? await Task.sleep(for: .milliseconds(PerfProbe.streetTake ? 85 : 45))
             }
         }
     }
 
+#endif
+#if targetEnvironment(simulator)
     func seedTerritoryDemo() {
         let coordinates = [
             CLLocationCoordinate2D(latitude: 40.6990, longitude: -73.9255),

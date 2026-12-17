@@ -471,7 +471,7 @@ struct WorkoutZoneCelebrationView: View {
     @State private var revealed = false
     @State private var stamped = false
 
-    private var accent: Color { Color(UIColor(NanoAccentPreference.primaryColor)) }
+    private var accent: Color { Color(UIColor(NanoAccentPreference.current.color)) }
 
     var body: some View {
         ZStack {
@@ -529,7 +529,7 @@ struct WorkoutZoneCelebrationView: View {
         .preferredColorScheme(.dark)
         .task {
             WorkoutZoneCelebrations.shared.shown(completion)
-            map = await WorkoutZoneCardRenderer.map(for: completion, accent: UIColor(NanoAccentPreference.primaryColor))
+            map = await WorkoutZoneCardRenderer.map(for: completion, accent: UIColor(NanoAccentPreference.current.color))
             withAnimation(reduceMotion ? .easeOut(duration: 0.2) : .spring(duration: 0.6, bounce: 0.25)) { revealed = true }
             if !reduceMotion { try? await Task.sleep(for: .milliseconds(650)) }
             // The stamp thuds onto the map.

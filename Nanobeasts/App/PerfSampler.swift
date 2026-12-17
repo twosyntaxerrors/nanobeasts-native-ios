@@ -47,6 +47,7 @@ final class PerfMainThreadSampler: @unchecked Sendable {
     func stop() { running = false }
 
     private func sample() {
+#if arch(arm64)
         var state = arm_thread_state64_t()
         var stateCount = mach_msg_type_number_t(
             MemoryLayout<arm_thread_state64_t>.size / MemoryLayout<natural_t>.size)
@@ -77,6 +78,7 @@ final class PerfMainThreadSampler: @unchecked Sendable {
         depths[count] = Int32(depth)
         times[count] = CACurrentMediaTime()
         count += 1
+#endif
     }
 
     private static func strip(_ address: UInt) -> UInt { address & 0x0000_000F_FFFF_FFFF }

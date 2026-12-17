@@ -11,7 +11,7 @@ struct StatsPanelModifier: ViewModifier {
     var padding: CGFloat = 18
 
     func body(content: Content) -> some View {
-        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+        let shape = PixelRect(cornerRadius: radius, style: .continuous)
         content
             .padding(padding)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -54,10 +54,10 @@ struct StatsSectionHeader<Trailing: View>: View {
     var body: some View {
         HStack(spacing: 10) {
             Text(String(format: "%02d", number))
-                .font(NanoFont.spaceMono(11, bold: true))
+                .font(NanoFont.Silk.spaceMono(11, bold: true))
                 .foregroundStyle(NanoTheme.teal)
             Text(title)
-                .font(NanoFont.aldrich(14))
+                .font(NanoFont.Silk.aldrich(14))
                 .tracking(1.4)
                 .foregroundStyle(NanoTheme.text)
                 .lineLimit(1)
@@ -109,11 +109,11 @@ struct StatsRangePicker: View {
                     withAnimation(.snappy(duration: 0.25)) { range = option }
                 } label: {
                     Text(option.rawValue.localizedForDisplay)
-                        .font(NanoFont.aldrich(12))
+                        .font(NanoFont.Silk.aldrich(12))
                         .foregroundStyle(range == option ? NanoTheme.onAccent : NanoTheme.secondaryText)
                         .frame(width: 38, height: 30)
-                        .background(Capsule().fill(range == option ? NanoTheme.teal : .clear))
-                        .contentShape(Capsule())
+                        .background(PixelRect(cornerRadius: 8).fill(range == option ? NanoTheme.teal : .clear))
+                        .contentShape(PixelRect(cornerRadius: 8))
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(option.accessibilityName)
@@ -121,7 +121,7 @@ struct StatsRangePicker: View {
             }
         }
         .padding(3)
-        .background(Capsule().fill(NanoTheme.ink.opacity(0.06)))
+        .background(PixelRect(cornerRadius: 8).fill(NanoTheme.ink.opacity(0.06)))
     }
 }
 
@@ -165,10 +165,10 @@ struct StatsTrendsCard: View {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("AVG / DAY")
-                        .font(NanoFont.aldrich(9)).tracking(1.2)
+                        .font(NanoFont.Silk.aldrich(9)).tracking(1.2)
                         .foregroundStyle(NanoTheme.secondaryText)
                     Text(snapshot.averageSteps.formatted())
-                        .font(NanoFont.aldrich(30))
+                        .font(NanoFont.Silk.aldrich(30))
                         .foregroundStyle(NanoTheme.text)
                         .contentTransition(.numericText())
                 }
@@ -177,7 +177,7 @@ struct StatsTrendsCard: View {
             }
 
             InsightText(line: snapshot.headline)
-                .font(NanoFont.aldrich(15))
+                .font(HomeV3Font.jersey(20))
                 .lineSpacing(2)
                 .fixedSize(horizontal: false, vertical: true)
 
@@ -197,7 +197,7 @@ struct StatsTrendsCard: View {
                 }
             }
             .padding(.vertical, 12)
-            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(NanoTheme.ink.opacity(0.04)))
+            .background(PixelRect(cornerRadius: 16, style: .continuous).fill(NanoTheme.ink.opacity(0.04)))
         }
     }
 
@@ -208,11 +208,11 @@ struct StatsTrendsCard: View {
     private func metric(_ title: String, _ value: String, tint: Color) -> some View {
         VStack(spacing: 3) {
             Text(value)
-                .font(NanoFont.aldrich(16))
+                .font(NanoFont.Silk.aldrich(16))
                 .foregroundStyle(tint)
                 .lineLimit(1).minimumScaleFactor(0.7)
             Text(title)
-                .font(NanoFont.aldrich(8)).tracking(1.1)
+                .font(NanoFont.Silk.aldrich(8)).tracking(1.1)
                 .foregroundStyle(NanoTheme.mutedText)
         }
         .frame(maxWidth: .infinity)
@@ -227,6 +227,13 @@ struct StatsTrendsCard: View {
         } ?? snapshot.best
     }
 
+    private func select(_ location: CGPoint, in bounds: CGRect, proxy: ChartProxy, unit: Calendar.Component) {
+        guard bounds.contains(location),
+              let date: Date = proxy.value(atX: location.x - bounds.minX) else { return }
+        if let selectedDate, Calendar.current.isDate(date, equalTo: selectedDate, toGranularity: unit) { return }
+        selectedDate = date
+    }
+
     private func chart(_ snapshot: TrendSnapshot) -> some View {
         let focus = highlighted(in: snapshot)
         let unit: Calendar.Component = snapshot.range == .year ? .month : .day
@@ -236,7 +243,7 @@ struct StatsTrendsCard: View {
                 BarMark(x: .value("Date", point.date, unit: unit),
                         y: .value("Steps", point.steps),
                         width: .ratio(snapshot.range == .month ? 0.7 : 0.55))
-                    .clipShape(RoundedRectangle(cornerRadius: snapshot.range == .month ? 3 : 6))
+                    .clipShape(PixelRect(cornerRadius: snapshot.range == .month ? 3 : 6))
                     .foregroundStyle(isFocus
                         ? LinearGradient(colors: [NanoTheme.teal, NanoTheme.teal.opacity(0.35)],
                                          startPoint: .top, endPoint: .bottom)
@@ -245,7 +252,7 @@ struct StatsTrendsCard: View {
                     .annotation(position: .top, spacing: 4) {
                         if isFocus, point.steps > 0 {
                             Text(point.steps.formatted(.number.notation(.compactName)))
-                                .font(NanoFont.spaceMono(10, bold: true))
+                                .font(NanoFont.Silk.spaceMono(10, bold: true))
                                 .foregroundStyle(NanoTheme.teal)
                         }
                     }
@@ -255,7 +262,7 @@ struct StatsTrendsCard: View {
                 .foregroundStyle(NanoTheme.text.opacity(0.32))
                 .annotation(position: .top, alignment: .leading, spacing: 2) {
                     Text("GOAL")
-                        .font(NanoFont.aldrich(7)).tracking(1)
+                        .font(NanoFont.Silk.aldrich(7)).tracking(1)
                         .foregroundStyle(NanoTheme.text.opacity(0.4))
                 }
         }
@@ -277,8 +284,24 @@ struct StatsTrendsCard: View {
                 }
             }
         }
-        .chartXSelection(value: $selectedDate)
-        .font(NanoFont.aldrich(9))
+        .chartOverlay { proxy in
+            GeometryReader { geometry in
+                if let plot = proxy.plotFrame {
+                    let bounds = geometry[plot]
+                    Color.clear.contentShape(Rectangle())
+                        .onTapGesture { location in
+                            select(location, in: bounds, proxy: proxy, unit: unit)
+                        }
+                        .simultaneousGesture(DragGesture(minimumDistance: 12).onChanged { drag in
+                            // Leave vertical swipes to the page. During a scrub,
+                            // only redraw when crossing into a different bar.
+                            guard abs(drag.translation.width) > abs(drag.translation.height) * 1.5 else { return }
+                            select(drag.location, in: bounds, proxy: proxy, unit: unit)
+                        })
+                }
+            }
+        }
+        .font(NanoFont.Silk.aldrich(9))
         .foregroundStyle(NanoTheme.secondaryText)
         .frame(height: 170)
         .animation(.snappy(duration: 0.3), value: snapshot.range)
@@ -302,7 +325,7 @@ struct StatsRhythmCard: View {
                         .font(.system(size: 22, weight: .semibold))
                         .foregroundStyle(NanoTheme.teal)
                     Text("Your daily rhythm appears after about a week of walking.")
-                        .font(NanoFont.spaceMono(12))
+                        .font(NanoFont.Silk.spaceMono(12))
                         .foregroundStyle(NanoTheme.secondaryText)
                         .multilineTextAlignment(.center)
                 }
@@ -317,13 +340,13 @@ struct StatsRhythmCard: View {
         VStack(spacing: 18) {
             VStack(spacing: 10) {
                 InsightText(line: rhythm.headline)
-                    .font(NanoFont.aldrich(20))
+                    .font(NanoFont.Silk.aldrich(20))
                 if let pace = rhythm.todayPace {
                     InsightText(line: pace, tint: rhythm.todayIsAhead ? NanoTheme.green : NanoTheme.orange,
                                 base: NanoTheme.secondaryText)
-                        .font(NanoFont.spaceMono(12))
+                        .font(NanoFont.Silk.spaceMono(12))
                         .padding(.horizontal, 12).padding(.vertical, 8)
-                        .background(Capsule().fill(NanoTheme.ink.opacity(0.05)))
+                        .background(PixelRect(cornerRadius: 8).fill(NanoTheme.ink.opacity(0.05)))
                 }
             }
             .multilineTextAlignment(.center)
@@ -335,7 +358,7 @@ struct StatsRhythmCard: View {
                     ForEach(0..<24, id: \.self) { hour in
                         let isPeak = rhythm.peakHours.contains(hour)
                         let fraction = CGFloat(rhythm.hourlyAverages[hour]) / CGFloat(peak)
-                        Capsule()
+                        PixelRect(cornerRadius: 8)
                             .fill(isPeak
                                   ? AnyShapeStyle(LinearGradient(colors: [NanoTheme.teal, NanoTheme.cyan],
                                                                  startPoint: .bottom, endPoint: .top))
@@ -353,7 +376,7 @@ struct StatsRhythmCard: View {
                         if index < labels.count - 1 { Spacer(minLength: 0) }
                     }
                 }
-                .font(NanoFont.spaceMono(9))
+                .font(NanoFont.Silk.spaceMono(9))
                 .foregroundStyle(NanoTheme.mutedText)
             }
             .accessibilityElement(children: .ignore)
@@ -366,7 +389,7 @@ struct StatsRhythmCard: View {
             }
 
             Text("Based on your last \(rhythm.sampledDays) days")
-                .font(NanoFont.spaceMono(10))
+                .font(NanoFont.Silk.spaceMono(10))
                 .foregroundStyle(NanoTheme.mutedText)
         }
     }
@@ -376,20 +399,20 @@ struct StatsRhythmCard: View {
         let peak = max(rhythm.weekdayAverages.max() ?? 1, 1)
         return VStack(alignment: .leading, spacing: 10) {
             Text("STRONGEST DAY")
-                .font(NanoFont.aldrich(8)).tracking(1.2)
+                .font(NanoFont.Silk.aldrich(8)).tracking(1.2)
                 .foregroundStyle(NanoTheme.secondaryText)
             Text(Calendar.autoupdatingCurrent.weekdaySymbols[rhythm.bestWeekday])
-                .font(NanoFont.aldrich(17))
+                .font(NanoFont.Silk.aldrich(17))
                 .foregroundStyle(NanoTheme.text)
                 .lineLimit(1).minimumScaleFactor(0.7)
             HStack(alignment: .bottom, spacing: 4) {
                 ForEach(0..<7, id: \.self) { day in
                     VStack(spacing: 4) {
-                        RoundedRectangle(cornerRadius: 2)
+                        PixelRect(cornerRadius: 2)
                             .fill(day == rhythm.bestWeekday ? NanoTheme.teal : NanoTheme.ink.opacity(0.14))
                             .frame(height: max(3, 30 * CGFloat(rhythm.weekdayAverages[day]) / CGFloat(peak)))
                         Text(symbols[day])
-                            .font(NanoFont.spaceMono(8))
+                            .font(NanoFont.Silk.spaceMono(8))
                             .foregroundStyle(day == rhythm.bestWeekday ? NanoTheme.teal : NanoTheme.mutedText)
                     }
                 }
@@ -398,7 +421,7 @@ struct StatsRhythmCard: View {
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(NanoTheme.ink.opacity(0.04)))
+        .background(PixelRect(cornerRadius: 18, style: .continuous).fill(NanoTheme.ink.opacity(0.04)))
         .accessibilityElement(children: .combine)
     }
 
@@ -407,19 +430,19 @@ struct StatsRhythmCard: View {
         let tint = lift >= 0 ? NanoTheme.green : NanoTheme.orange
         return VStack(alignment: .leading, spacing: 10) {
             Text("WEEKENDS")
-                .font(NanoFont.aldrich(8)).tracking(1.2)
+                .font(NanoFont.Silk.aldrich(8)).tracking(1.2)
                 .foregroundStyle(NanoTheme.secondaryText)
             Text("\(lift >= 0 ? "+" : "−")\(abs(lift))%")
-                .font(NanoFont.aldrich(26))
+                .font(NanoFont.Silk.aldrich(26))
                 .foregroundStyle(tint)
             Text(lift >= 0 ? "more than weekdays" : "less than weekdays")
-                .font(NanoFont.spaceMono(10))
+                .font(NanoFont.Silk.spaceMono(10))
                 .foregroundStyle(NanoTheme.secondaryText)
             Spacer(minLength: 0)
         }
         .padding(14)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(NanoTheme.ink.opacity(0.04)))
+        .background(PixelRect(cornerRadius: 18, style: .continuous).fill(NanoTheme.ink.opacity(0.04)))
         .accessibilityElement(children: .combine)
     }
 }
@@ -436,51 +459,51 @@ struct StatsRecordsGrid: View {
                 VStack(alignment: .leading, spacing: 8) {
                     HStack {
                         Text(record.title)
-                            .font(NanoFont.aldrich(8)).tracking(1.2)
+                            .font(NanoFont.Silk.aldrich(8)).tracking(1.2)
                             .foregroundStyle(NanoTheme.teal)
                             .lineLimit(1)
                         Spacer(minLength: 4)
                         if record.isNew {
                             Text("NEW")
-                                .font(NanoFont.aldrich(8)).tracking(1)
+                                .font(NanoFont.Silk.aldrich(8)).tracking(1)
                                 .foregroundStyle(NanoTheme.onAccent)
                                 .padding(.horizontal, 6).frame(height: 16)
-                                .background(Capsule().fill(NanoTheme.teal))
+                                .background(PixelRect(cornerRadius: 8).fill(NanoTheme.teal))
                         } else {
                             Text(String(format: "#%02d", index + 1))
-                                .font(NanoFont.spaceMono(9))
+                                .font(NanoFont.Silk.spaceMono(9))
                                 .foregroundStyle(NanoTheme.mutedText)
                         }
                     }
                     HStack(alignment: .lastTextBaseline, spacing: 4) {
                         Text(record.value)
-                            .font(NanoFont.aldrich(22))
+                            .font(NanoFont.Silk.aldrich(22))
                             .foregroundStyle(NanoTheme.text)
                             .lineLimit(1).minimumScaleFactor(0.6)
                         if !record.unit.isEmpty {
                             Text(record.unit)
-                                .font(NanoFont.aldrich(10))
+                                .font(NanoFont.Silk.aldrich(10))
                                 .foregroundStyle(NanoTheme.secondaryText)
                         }
                     }
                     Text(record.caption)
-                        .font(NanoFont.spaceMono(10))
+                        .font(NanoFont.Silk.spaceMono(10))
                         .foregroundStyle(NanoTheme.mutedText)
                         .lineLimit(1).minimumScaleFactor(0.8)
                 }
                 .padding(14)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background {
-                    RoundedRectangle(cornerRadius: 20, style: .continuous)
+                    PixelRect(cornerRadius: 20, style: .continuous)
                         .fill(NanoTheme.panel)
                         .overlay(alignment: .topLeading) {
                             // A notched accent along the top edge, like a dex data plate.
-                            Capsule().fill(NanoTheme.teal.opacity(0.7))
+                            PixelRect(cornerRadius: 8).fill(NanoTheme.teal.opacity(0.7))
                                 .frame(width: 22, height: 2)
                                 .padding(.leading, 14)
                         }
                         .overlay {
-                            RoundedRectangle(cornerRadius: 20, style: .continuous)
+                            PixelRect(cornerRadius: 20, style: .continuous)
                                 .strokeBorder(NanoTheme.ink.opacity(0.07), lineWidth: 1)
                         }
                 }
@@ -492,168 +515,168 @@ struct StatsRecordsGrid: View {
 
 // MARK: - Recap entry
 
-/// The Nanobeasts a recap is about: new forms first, then eggs, else the current companion.
-func recapLineup(_ recap: MonthRecap, fallback: CreatureStage) -> [CreatureStage] {
-    var seen = Set<String>()
-    let pool = (recap.newForms.reversed() + recap.discoveries.filter { $0.kind == .eggAcquired }.reversed())
-        .map(\.stage)
-        .filter { seen.insert($0.id).inserted }
-    return pool.isEmpty ? [fallback] : Array(pool.prefix(3))
+private extension MonthRecap {
+    var archiveTitle: String {
+        if isInProgress { return String(localized: "\(label) · In progress") }
+        if isPartial { return String(localized: "\(label) · Partial history") }
+        return label
+    }
 }
 
-/// Up to three overlapping creatures, the newest in front.
-struct RecapLineupView: View {
-    let stages: [CreatureStage]
-    var size: CGFloat = 96
+/// The archive is newest first. Skip gaps in recorded history when moving by one recap.
+private struct RecapMonthPicker: View {
+    let months: [MonthRecap]
+    let selected: MonthRecap
+    let choose: (Date) -> Void
 
     var body: some View {
-        ZStack {
-            ForEach(Array(stages.enumerated().reversed()), id: \.element.id) { position, stage in
-                // Downsampled to the display size: full 1024px art was decoded
-                // and shadowed for a card under 100pt wide.
-                CreatureArtworkView(stage: stage, maxPixel: Int(size * 3))
-                    .frame(width: size * (position == 0 ? 1 : 0.78), height: size * (position == 0 ? 1 : 0.78))
-                    .offset(x: CGFloat(position) * -size * 0.48, y: CGFloat(position) * -size * 0.08)
-                    .shadow(color: NanoTheme.shadow.opacity(0.35), radius: 10, y: 6)
+        let index = months.firstIndex { $0.id == selected.id } ?? 0
+        HStack(spacing: 4) {
+            if months.count > 1 {
+                arrow(index + 1, previous: true)
+                Menu {
+                    let byYear = Dictionary(grouping: months) { Calendar.current.component(.year, from: $0.month) }
+                    ForEach(byYear.keys.sorted(by: >), id: \.self) { year in
+                        Section(String(year)) {
+                            ForEach(byYear[year] ?? []) { month in
+                                Button { choose(month.month) } label: {
+                                    if month.id == selected.id { Label(month.archiveTitle, systemImage: "checkmark") }
+                                    else { Text(month.archiveTitle) }
+                                }
+                                .accessibilityAddTraits(month.id == selected.id ? .isSelected : [])
+                            }
+                        }
+                    }
+                } label: {
+                    HStack(spacing: 8) {
+                        title
+                        Image(systemName: "chevron.down").font(.system(size: 12, weight: .bold))
+                    }
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .contentShape(Rectangle())
+                }
+                .accessibilityLabel("Choose month")
+                .accessibilityValue(selected.archiveTitle)
+                .accessibilityIdentifier("recap.month")
+                arrow(index - 1, previous: false)
+            } else {
+                title.frame(maxWidth: .infinity, minHeight: 44)
             }
         }
-        .frame(width: size * (1 + 0.48 * CGFloat(max(stages.count - 1, 0))), height: size, alignment: .trailing)
-        .flattenedShadows(margin: 24)
-        .accessibilityHidden(true)
+        .foregroundStyle(.white)
+        .padding(.horizontal, 6)
+        .padding(.vertical, 3)
+        .background(.black.opacity(0.48))
+    }
+
+    private var title: some View {
+        Text(selected.label).font(HomeV3Font.jersey(28)).lineLimit(1).minimumScaleFactor(0.65)
+    }
+
+    private func arrow(_ index: Int, previous: Bool) -> some View {
+        let available = months.indices.contains(index)
+        return Button {
+            if available { choose(months[index].month) }
+        } label: {
+            Image(systemName: previous ? "chevron.left" : "chevron.right")
+                .font(.system(size: 15, weight: .bold))
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(!available)
+        .opacity(available ? 1 : 0.3)
+        .accessibilityLabel(previous ? "Previous month" : "Next month")
+        .accessibilityIdentifier(previous ? "recap.previous" : "recap.next")
     }
 }
 
 struct StatsRecapCard: View {
     let recap: MonthRecap
-    let fallbackStage: CreatureStage
+    let months: [MonthRecap]
+    let choose: (Date) -> Void
     let onOpen: () -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
 
-    private var subtitle: String {
-        let entries = recap.newForms.count
-        let discoveries = entries == 0 ? "" : String(localized: " · \(entries) new Dex entries")
-        return String(localized: "\(recap.totalSteps.formatted(.number.notation(.compactName))) steps\(discoveries)")
+    /// Match the opening frame, including egg-only and activity-only months.
+    private var cover: CreatureStage? {
+        recap.team.first ?? recap.discoveries.first(where: { $0.kind == .eggAcquired })?.stage
+    }
+
+    private var detail: String {
+        if recap.team.count > 1 { return String(localized: "\(recap.team.count) Nanobeasts") }
+        if let stage = recap.team.first { return stage.name }
+        if let egg = cover { return String(localized: "\(egg.name) collected") }
+        let active = recap.days.filter { $0.steps > 0 }.count
+        return active == 1 ? String(localized: "1 active day") : String(localized: "\(active) active days")
     }
 
     var body: some View {
-        Button(action: onOpen) {
-            VStack(alignment: .leading, spacing: 0) {
-                HStack(alignment: .top) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("YOUR MONTH IN THE FIELD")
-                            .font(NanoFont.aldrich(10)).tracking(1.5)
-                            .foregroundStyle(NanoTheme.text.opacity(0.75))
-                        Text(recap.monthName)
-                            .font(NanoFont.aldrich(34))
-                            .foregroundStyle(NanoTheme.text)
-                            .lineLimit(1).minimumScaleFactor(0.6)
-                        Text(subtitle)
-                            .font(NanoFont.spaceMono(11))
-                            .foregroundStyle(NanoTheme.text.opacity(0.8))
+        let habitat = cover.map { NanoHabitat.of($0) } ?? .wildflowerMeadow
+        let content = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading))
+            : AnyLayout(HStackLayout(alignment: .center, spacing: 4))
+        VStack(spacing: 0) {
+            RecapMonthPicker(months: months, selected: recap, choose: choose)
+            content {
+                VStack(alignment: .leading, spacing: 3) {
+                    if recap.isPartial {
+                        Text(recap.isInProgress ? "IN PROGRESS" : "PARTIAL HISTORY")
+                            .font(HomeV3Font.tiny(15)).tracking(1)
+                            .foregroundStyle(Color(hex: "FFDC76"))
                     }
-                    Spacer(minLength: 0)
+                    if recap.totalSteps > 0 {
+                        Text(recap.totalSteps == 1 ? "1 step" : "\(recap.totalSteps.formatted()) steps")
+                            .font(HomeV3Font.jersey(30)).lineLimit(1).minimumScaleFactor(0.68)
+                    }
+                    Text(detail).font(.subheadline.weight(.medium))
+                    Button(action: onOpen) {
+                        Label("Play recap", systemImage: "play.fill")
+                            .font(HomeV3Font.jersey(22))
+                            .foregroundStyle(.black)
+                            .padding(.horizontal, 16).frame(minHeight: 44)
+                            .background(.white, in: PixelRect(cornerRadius: 9))
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Play \(recap.archiveTitle) recap")
+                    .accessibilityIdentifier("recap.play")
+                    .padding(.top, 10)
                 }
-                HStack(alignment: .bottom) {
-                    HStack(spacing: 6) {
-                        Image(systemName: "play.fill").font(.system(size: 10, weight: .bold))
-                        Text("PLAY RECAP").font(NanoFont.aldrich(11)).tracking(1)
-                    }
-                    .foregroundStyle(.black)
-                    .padding(.horizontal, 14).frame(height: 34)
-                    .background(Capsule().fill(.white))
-                    Spacer(minLength: 8)
-                    RecapLineupView(stages: recapLineup(recap, fallback: fallbackStage), size: 92)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .layoutPriority(1)
+                if let cover {
+                    CreatureArtworkView(stage: cover, maxPixel: 384)
+                        .id(cover.id)
+                        .frame(minWidth: 80, maxWidth: 128, minHeight: 96, maxHeight: 128)
+                        .shadow(color: .black.opacity(0.6), radius: 1, y: 4)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
                 }
-                .padding(.top, 10)
             }
-            .padding(20)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background {
-                // Accent-tinted over a dark base so white type reads on every accent.
-                RoundedRectangle(cornerRadius: 28, style: .continuous)
-                    .fill(NanoTheme.panel)
-                    .overlay {
-                        LinearGradient(colors: [NanoTheme.teal.opacity(0.62), NanoTheme.cyan.opacity(0.22)],
-                                       startPoint: .topLeading, endPoint: .bottomTrailing)
-                    }
-                    .overlay(alignment: .topTrailing) {
-                        // Oversized month numeral as texture.
-                        Text(recap.month.formatted(.dateTime.month(.twoDigits)))
-                            .font(NanoFont.aldrich(150))
-                            .foregroundStyle(NanoTheme.text.opacity(0.08))
-                            .offset(x: 14, y: -34)
-                    }
-                    .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
-            }
+            .padding(.horizontal, 18).padding(.vertical, 14)
         }
-        .buttonStyle(.plain)
-        .environment(\.colorScheme, .dark)
-        .accessibilityLabel("\(recap.monthName) recap. \(subtitle).")
-        .accessibilityHint("Plays your monthly recap")
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .foregroundStyle(.white)
+        .background {
+            // Portrait art extends well above this landscape crop. It must never
+            // intercept taps meant for the month selector or the preceding report.
+            UpdateArt.view(habitat.imageName)
+                .resizable().interpolation(.none).scaledToFill()
+                .overlay {
+                    LinearGradient(colors: [.black.opacity(0.84), .black.opacity(0.6), .black.opacity(0.06)],
+                                   startPoint: .leading, endPoint: .trailing)
+                }
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+        }
+        .clipShape(PixelRect(cornerRadius: 22))
     }
 }
 
-/// Shown until the first finished month exists: what the recap is and when it unlocks.
 struct StatsRecapTeaser: View {
-    let companion: CreatureStage
-    var now = Date.now
-
-    private var calendar: Calendar { .autoupdatingCurrent }
-
-    private var month: DateInterval? { calendar.dateInterval(of: .month, for: now) }
-
-    private var unlockDay: Date? {
-        month.flatMap { calendar.date(byAdding: .day, value: -1, to: $0.end) }
-    }
-
-    private var daysLeft: Int {
-        guard let unlockDay else { return 0 }
-        return max(calendar.dateComponents([.day], from: calendar.startOfDay(for: now), to: unlockDay).day ?? 0, 1)
-    }
-
-    private var monthProgress: Double {
-        guard let month else { return 0 }
-        return min(max(now.timeIntervalSince(month.start) / month.duration, 0), 1)
-    }
-
     var body: some View {
-        HStack(alignment: .center, spacing: 14) {
-            VStack(alignment: .leading, spacing: 8) {
-                HStack(spacing: 6) {
-                    Image(systemName: "lock.fill").font(.system(size: 10, weight: .bold))
-                    Text("UNLOCKS \(unlockDay.map { $0.formatted(.dateTime.month(.abbreviated).day()) }?.uppercased() ?? "SOON")")
-                        .font(NanoFont.aldrich(10)).tracking(1.4)
-                }
-                .foregroundStyle(NanoTheme.teal)
-                Text("\(now.formatted(.dateTime.month(.wide))) recap")
-                    .font(NanoFont.aldrich(24))
-                    .foregroundStyle(NanoTheme.text)
-                    .lineLimit(1).minimumScaleFactor(0.7)
-                Text("Every step and Nanobeast you find this month goes in it.")
-                    .font(NanoFont.spaceMono(11))
-                    .foregroundStyle(NanoTheme.secondaryText)
-                    .fixedSize(horizontal: false, vertical: true)
-                VStack(alignment: .leading, spacing: 5) {
-                    GeometryReader { proxy in
-                        Capsule().fill(NanoTheme.ink.opacity(0.08))
-                            .overlay(alignment: .leading) {
-                                Capsule().fill(NanoTheme.teal)
-                                    .frame(width: proxy.size.width * monthProgress)
-                            }
-                    }
-                    .frame(height: 6)
-                    Text("\(daysLeft) days to go")
-                        .font(NanoFont.spaceMono(10))
-                        .foregroundStyle(NanoTheme.mutedText)
-                }
-                .padding(.top, 4)
-            }
-            CreatureArtworkView(stage: companion, maxPixel: 252)
-                .frame(width: 84, height: 84)
-                .saturation(0)
-                .opacity(0.35)
-                .accessibilityHidden(true)
-        }
-        .statsPanel(glow: 0.12)
-        .accessibilityElement(children: .combine)
+        Label("Log steps or discover a Nanobeast to start your monthly story.", systemImage: "figure.walk")
+            .font(HomeV3Font.jersey(21)).foregroundStyle(NanoTheme.text)
+            .statsPanel()
     }
 }

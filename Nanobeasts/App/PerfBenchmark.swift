@@ -1,7 +1,9 @@
 import Darwin
+import MapKit
 import QuartzCore
 import SwiftUI
 import SDWebImage
+import SpriteKit
 import UIKit
 
 /// Development-only performance probes. Every call is a no-op unless a Debug
@@ -16,6 +18,12 @@ import UIKit
 enum PerfProbe {
 #if DEBUG
     static let mode = ProcessInfo.processInfo.environment["NANOBEASTS_PERF"]
+    static let updateReel = mode == "habitat" && ProcessInfo.processInfo.environment["NANOBEASTS_UPDATE_REEL"] == "1"
+    static let streetTake = updateReel && ProcessInfo.processInfo.environment["NANOBEASTS_EMPTY_MAP"] == "1"
+        && ProcessInfo.processInfo.environment["NANOBEASTS_STEADY_MAP"] == "1"
+    static let menuReel = updateReel && ProcessInfo.processInfo.environment["NANOBEASTS_MENU_REEL"] == "1"
+    @MainActor static var reelForm: Int?
+    @MainActor static var reelFighter: String?
 #endif
 
     static var isEnabled: Bool {
@@ -153,6 +161,7 @@ final class PerfFrameClock: NSObject {
 @MainActor
 final class PerfBenchmark {
     static let shared = PerfBenchmark()
+    static let habitatCommand = Notification.Name("nanobeasts.perf.habitat")
     static let hubSectionRequest = Notification.Name("nanobeasts.perf.hub-section")
 
     private let clock = PerfFrameClock()
@@ -195,9 +204,38 @@ final class PerfBenchmark {
                            "refreshHz": UIScreen.main.maximumFramesPerSecond])
             windows.append(("launch", 0, readyAt))
             windows.append(("launch.settle", readyAt, CACurrentMediaTime()))
+            if PerfProbe.mode == "habitat" {
+                if PerfProbe.updateReel, ProcessInfo.processInfo.environment["NANOBEASTS_EMPTY_MAP"] == "1", let host {
+                    if await ScreenReel.shared.start(PerfProbe.streetTake ? "street-steady" : "street-empty") {
+                        host.showWorkouts(true)
+                        await clock.sleep(PerfProbe.streetTake ? 32 : 25)
+                        await ScreenReel.shared.stop()
+                        host.showWorkouts(false)
+                    }
+                } else if let reel = ProcessInfo.processInfo.environment["NANOBEASTS_REEL"] {
+                    await recordHabitatReel(reel.split(separator: ",").map(String.init))
+                } else {
+                    await captureScreens()
+                }
+            }
+            if PerfProbe.mode == "footage" { await HomeV3Screen.captureDemoLayers() }
+            if PerfProbe.mode == "scroll", let host {
+                for tab in [AppTab.stats, .dex] {
+                    await switchTab(tab, label: "tab.first.\(tab)", host: host)
+                    await scroll("scroll.\(tab)")
+                    await scroll("repeat.\(tab)", speed: 4_200)
+                }
+                await captureScreens()
+            }
             if PerfProbe.mode == "full" || PerfProbe.mode == "profile" { await runFullTour() }
-            if PerfProbe.mode == "snap" { await captureScreens() }
+            if PerfProbe.mode == "snap" || PerfProbe.mode == "modes" || PerfProbe.mode == "tourreel" || PerfProbe.mode == "labpreview" { await captureScreens() }
             if PerfProbe.mode == "anim" { await runAnimationPlayback() }
+            if PerfProbe.mode == "recaptest" {
+                host?.selectTab(.stats)
+                await clock.sleep(60)
+            }
+            if PerfProbe.mode == "walkclip" { await previewWalkMap() }
+            if PerfProbe.mode == "playhard" { await runPlayHard() }
             PerfProbe.mark("done")
             if PerfProbe.mode == "profile" {
                 PerfMainThreadSampler.shared.stop()
@@ -233,6 +271,73 @@ final class PerfBenchmark {
     }
 
     /// Saves the screens these changes touch to tmp/perf-snaps, for before/after review.
+    static let previewBadge = Notification.Name("PerfPreviewBadge")
+
+    private func previewWalkMap() async {
+        guard let window = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene })
+            .flatMap(\.windows).first(where: \.isKeyWindow) else { return }
+        let map = MKMapView(frame: CGRect(x: 12, y: 135, width: 366, height: 246))
+        let config = MKStandardMapConfiguration(elevationStyle: .flat)
+        config.emphasisStyle = .muted
+        map.preferredConfiguration = config
+        map.overrideUserInterfaceStyle = .dark
+        map.showsCompass = false
+        map.pointOfInterestFilter = .excludingAll
+        map.showsUserLocation = false
+        let delegate = WorkoutTerritoryMap.Coordinator()
+        map.delegate = delegate
+        window.addSubview(map)
+        let focus = CLLocationCoordinate2D(latitude: 40.7539, longitude: -73.9837)
+        let home = WorkoutHexGrid.key(focus).district
+        let overlay = WorkoutTerritoryOverlay()
+        let accent = UIColor(red: 0.19, green: 0.98, blue: 0.77, alpha: 1)
+        overlay.showsFog = true
+        overlay.setAppearance(isDark: true, accent: accent, district: home)
+        let center = MKMapPoint(focus)
+        let units = MKMapPointsPerMeterAtLatitude(focus.latitude)
+        func street(_ avenue: Double, _ block: Double) -> CLLocationCoordinate2D {
+            let east = avenue * 273, north = block * 80
+            return MKMapPoint(x: center.x + (east * 0.874 + north * 0.486) * units,
+                              y: center.y + (east * 0.486 - north * 0.874) * units).coordinate
+        }
+        var paths: [[CLLocationCoordinate2D]] = []
+        for i in -3...3 {
+            let x = Double(i)+0.5
+            paths.append([street(x,-7+Double(abs(i))),street(x,8-Double(abs(i)))])
+        }
+        for j in [-5,-4,-2,2,3,5,7] {
+            paths.append([street(-2.5,Double(j)),street(2.5,Double(j))])
+        }
+        overlay.exploredRoutes = paths
+        overlay.route = [street(-2.5,-3),street(-0.5,-3),street(-0.5,-1),street(0.5,-1),street(0.5,1),street(-0.5,1),street(-0.5,4),street(1.5,4)]
+        map.addOverlay(overlay, level: .aboveRoads)
+        func frame(_ phase: Double) {
+            let t = (1 - cos(phase * .pi)) * 0.5
+            let camera = MKMapCamera(lookingAtCenter: focus, fromDistance: 2950 - 2040*t, pitch: 8 + t * 49, heading: 4 + t * 32)
+            map.setCamera(camera, animated: false)
+        }
+        frame(0)
+        await clock.sleep(4)
+        frame(1)
+        await clock.sleep(3)
+        frame(0)
+        await clock.sleep(1.5)
+        let folder = FileManager.default.temporaryDirectory.appending(path: "walk-clip")
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 2
+        let render = UIGraphicsImageRenderer(bounds: map.bounds, format: format)
+        for i in 0...132 {
+            frame(Double(i)/132)
+            await clock.sleep(0.065)
+            autoreleasepool {
+                let capture = render.image { _ in map.drawHierarchy(in: map.bounds, afterScreenUpdates: true) }
+                try? capture.jpegData(compressionQuality: 0.96)?.write(to: folder.appending(path: String(format: "%03d.jpg", i)))
+            }
+        }
+        withExtendedLifetime(delegate) { map.delegate = nil; map.removeFromSuperview() }
+    }
+
     private func captureScreens() async {
         guard let host else { return }
         func snap(_ name: String) async {
@@ -252,6 +357,90 @@ final class PerfBenchmark {
             scrollView.contentOffset.y = min(scrollView.contentOffset.y + points,
                                              scrollView.contentSize.height - scrollView.bounds.height)
         }
+        if PerfProbe.mode == "habitat" {
+            func send(_ command: String) {
+                NotificationCenter.default.post(name: Self.habitatCommand, object: command)
+            }
+            if ProcessInfo.processInfo.environment["NANOBEASTS_SNAP_BADGE"] == "1" {
+                send("badge")
+                for frame in 1...4 { await snap("badge-\(frame)") }
+                return
+            }
+            for name in ["Ampaw", "Ampunch"] {
+                send(name)
+                for frame in 1...5 { await snap("habitat-\(name)-\(frame)") }
+                await clock.sleep(1)
+                send(name == "Ampaw" ? "close" : "entry")
+                await snap("habitat-\(name)-after")
+                await snap("habitat-\(name)-final")
+            }
+            return
+        }
+        if PerfProbe.mode == "scroll" {
+            await snap("dex")
+            host.selectTab(.stats)
+            await snap("stats")
+            scrollBy(560)
+            await snap("trends")
+            host.selectTab(.lab)
+            await snap("home")
+            host.showPlayHard(true)
+            await snap("roster")
+            scrollBy(340)
+            await snap("team")
+            return
+        }
+        if PerfProbe.mode == "labpreview" {
+            await snap("journey-home")
+            host.selectTab(.settings)
+            await clock.sleep(1)
+            if ProcessInfo.processInfo.environment["NANOBEASTS_REELS"] == "1" {
+                await snap("reel-opening")
+                await clock.sleep(2)
+                for page in [1, 2, 8] {
+                    NotificationCenter.default.post(name: RetroLabPreview.capturePage, object: page)
+                    await snap("reel-\(page)")
+                    if page == 1 || page == 8 {
+                        await clock.sleep(2.6)
+                        await snap("reel-end-\(page)")
+                    }
+                }
+                return
+            }
+            for page in Array(0...13) + Array(16...27) {
+                NotificationCenter.default.post(name: RetroLabPreview.capturePage, object: page)
+                if page == 11 || page == 12 { await clock.sleep(3.4) }
+                await snap("journey-\(page)")
+                if page == 6 || page == 7 {
+                    await clock.sleep(3)
+                    await snap("journey-result-\(page)")
+                }
+            }
+            return
+        }
+        if PerfProbe.mode == "tourreel" {
+            guard await ScreenReel.shared.start("tour") else { return }
+            await recordTour(host)
+            await ScreenReel.shared.stop()
+            return
+        }
+        if PerfProbe.mode == "modes" {
+            host.showModeChooser(true)
+            await snap("start-modes")
+            await clock.sleep(0.65)
+            host.showModeChooser(false)
+            await clock.sleep(0.7)
+            host.selectTab(.stats)
+            await snap("start-calendar")
+            scrollBy(10000)
+            await snap("start-badges")
+            NotificationCenter.default.post(name: Self.previewBadge, object: nil)
+            await snap("start-spin")
+            await snap("start-detail")
+            return
+        }
+        // Home v3 streams its idle, poster and habitat video on first launch.
+        await clock.sleep(8)
         await snap("home")
         host.selectTab(.dex); await snap("dex-top")
         scrollBy(1_400); await snap("dex-scrolled")
@@ -264,6 +453,118 @@ final class PerfBenchmark {
         scrollBy(6_000); await snap("history-older")
         host.showWorkouts(false)
         await clock.sleep(0.8)
+    }
+
+    /// Opens Swarm Mode; the run plays itself (see PlayHardScene's demo mode).
+    /// Saves the screen and the scene every few seconds to tmp/playhard-snaps
+    /// and logs frame pacing for each stretch. NANOBEASTS_PH_SPEED speeds the
+    /// game clock up so a long run fits; NANOBEASTS_PH_SECONDS sets how long.
+    private func recordTour(_ host: PerfHost) async {
+        // Stats, Dex, the mode picker and the Swarm Mode roster, recorded as one take.
+        func glide(_ points: CGFloat) async {
+            guard let scrollView = Self.mainScrollView() else { return }
+            let y = min(scrollView.contentOffset.y + points,
+                        max(0, scrollView.contentSize.height - scrollView.bounds.height))
+            UIView.animate(withDuration: 1.1, delay: 0, options: [.curveEaseInOut]) {
+                scrollView.contentOffset.y = y
+            }
+            await clock.sleep(1.6)
+        }
+        await clock.sleep(1.5)
+        await clock.sleep(1.0)
+        NotificationCenter.default.post(name: .nanoShowBadges, object: nil)
+        await clock.sleep(3.4)
+        Self.mainScrollView()?.setContentOffset(.zero, animated: true)
+        await clock.sleep(2.0)
+        await glide(520)
+        PerfProbe.mark("reel.dex")
+        host.selectTab(.dex); await clock.sleep(1.4)
+        if PerfProbe.updateReel {
+            NotificationCenter.default.post(name: Self.habitatCommand, object: "dex-found")
+            await clock.sleep(0.7)
+            await glide(370)
+            for command in ["dex-first", "dex-second"] {
+                NotificationCenter.default.post(name: Self.habitatCommand, object: command)
+                await clock.sleep(4.5)
+                NotificationCenter.default.post(name: Self.habitatCommand, object: "dex-close")
+                await clock.sleep(1)
+            }
+        } else {
+            await glide(600); await glide(600)
+        }
+        host.selectTab(.lab); await clock.sleep(1.8)
+        PerfProbe.mark("reel.modes")
+        host.showModeChooser(true); await clock.sleep(4.5)
+        host.showModeChooser(false); await clock.sleep(0.8)
+        if PerfProbe.menuReel { return }
+        if PerfProbe.updateReel {
+            PerfProbe.mark("reel.walk")
+            host.showWorkouts(true)
+            await clock.sleep(16)
+            host.showWorkouts(false)
+            await clock.sleep(1.5)
+        }
+        PerfProbe.mark("reel.roster")
+        host.showPlayHard(true); await clock.sleep(4)
+    }
+
+    private func runPlayHard() async {
+        guard let host else { return }
+        host.showPlayHard(true)
+        await clock.sleep(3)
+        if let seconds = ProcessInfo.processInfo.environment["NANOBEASTS_PH_REEL"].flatMap(Double.init) {
+            guard await ScreenReel.shared.start("swarm") else { return }
+            try? await Task.sleep(for: .seconds(seconds))
+            await ScreenReel.shared.stop()
+            return
+        }
+        if let warmup = ProcessInfo.processInfo.environment["NANOBEASTS_PH_CAPTURE"].flatMap(Double.init) {
+            await clock.sleep(warmup)
+            let target = FileManager.default.temporaryDirectory.appending(path: "swarm-frames")
+            try? FileManager.default.createDirectory(at: target, withIntermediateDirectories: true)
+            var views = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+                .flatMap(\.windows).map { $0 as UIView }
+            while let view = views.popLast() {
+                if let scene = (view as? SKView)?.scene as? PlayHardScene {
+                    scene.beginRecording()
+                    for _ in 0..<600 where scene.recordingPreview { await clock.sleep(0.1) }
+                    PerfProbe.mark("captured.\(scene.captureIndex)")
+                    return
+                }
+                views.append(contentsOf: view.subviews)
+            }
+            return
+        }
+        let folder = FileManager.default.temporaryDirectory.appending(path: "playhard-snaps")
+        try? FileManager.default.removeItem(at: folder)
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let total = Double(ProcessInfo.processInfo.environment["NANOBEASTS_PH_SECONDS"] ?? "") ?? 60
+        let every = Double(ProcessInfo.processInfo.environment["NANOBEASTS_PH_EVERY"] ?? "") ?? 6
+        var elapsed = 0.0
+        var index = 0
+        while elapsed < total {
+            let start = CACurrentMediaTime()
+            await clock.sleep(every)
+            elapsed += every
+            log("playhard.\(index)", clock.stats(from: start, to: CACurrentMediaTime()))
+            guard let window = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene })
+                .flatMap(\.windows).first(where: \.isKeyWindow) else { continue }
+            let name = String(format: "%02d", index)
+            let screen = UIGraphicsImageRenderer(bounds: window.bounds).image { _ in
+                window.drawHierarchy(in: window.bounds, afterScreenUpdates: false)
+            }
+            try? screen.pngData()?.write(to: folder.appending(path: "\(name)-screen.png"))
+            var stack: [UIView] = [window]
+            while let view = stack.popLast() {
+                if let skView = view as? SKView, let scene = skView.scene,
+                   let texture = skView.texture(from: scene) {
+                    try? UIImage(cgImage: texture.cgImage()).pngData()?.write(to: folder.appending(path: "\(name)-scene.png"))
+                    break
+                }
+                stack.append(contentsOf: view.subviews)
+            }
+            index += 1
+        }
     }
 
     private func switchTab(_ tab: AppTab, label: String, host: PerfHost) async {
@@ -467,6 +768,8 @@ final class PerfBenchmark {
 struct PerfHost {
     var selectTab: (AppTab) -> Void
     var showWorkouts: (Bool) -> Void
+    var showPlayHard: (Bool) -> Void = { _ in }
+    var showModeChooser: (Bool) -> Void = { _ in }
 }
 
 extension View {
@@ -504,4 +807,185 @@ private struct PerfBenchmarkHostModifier: ViewModifier {
             }
     }
 }
+#endif
+
+// MARK: - Screen reels (Debug footage)
+#if DEBUG
+
+import ReplayKit
+import AVFoundation
+
+/// Records the app's own screen with ReplayKit into tmp/reels/<name>.mp4, so
+/// trailer footage is the real app (habitat videos included). iOS asks the
+/// person once to allow it; nothing records without that.
+final class ScreenReel: @unchecked Sendable {
+    static let shared = ScreenReel()
+    private let lock = NSLock()
+    private var writer: AVAssetWriter?
+    private var input: AVAssetWriterInput?
+
+    @MainActor
+    func start(_ name: String) async -> Bool {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "reels")
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let url = folder.appending(path: name + ".mp4")
+        try? FileManager.default.removeItem(at: url)
+        let size = UIScreen.main.nativeBounds.size
+        guard let writer = try? AVAssetWriter(outputURL: url, fileType: .mp4) else { return false }
+        let input = AVAssetWriterInput(mediaType: .video, outputSettings: [
+            AVVideoCodecKey: AVVideoCodecType.hevc,
+            AVVideoWidthKey: Int(size.width), AVVideoHeightKey: Int(size.height),
+            AVVideoCompressionPropertiesKey: [AVVideoAverageBitRateKey: 24_000_000],
+        ])
+        input.expectsMediaDataInRealTime = true
+        writer.add(input)
+        lock.withLock { self.writer = writer; self.input = input }
+        do {
+            try await RPScreenRecorder.shared().startCapture { [weak self] buffer, type, error in
+                guard let self, type == .video, error == nil else { return }
+                self.lock.withLock {
+                    guard let writer = self.writer, let input = self.input else { return }
+                    if writer.status == .unknown {
+                        writer.startWriting()
+                        writer.startSession(atSourceTime: CMSampleBufferGetPresentationTimeStamp(buffer))
+                    }
+                    if writer.status == .writing, input.isReadyForMoreMediaData { input.append(buffer) }
+                }
+            }
+            PerfProbe.mark("reel.recording.\(name)")
+            return true
+        } catch {
+            PerfProbe.mark("reel.denied.\(error.localizedDescription)")
+            return false
+        }
+    }
+
+    @MainActor
+    func stop() async {
+        try? await RPScreenRecorder.shared().stopCapture()
+        let (writer, input) = lock.withLock { (self.writer, self.input) }
+        input?.markAsFinished()
+        await writer?.finishWriting()
+        lock.withLock { self.writer = nil; self.input = nil }
+        PerfProbe.mark("reel.saved")
+    }
+}
+
+extension PerfBenchmark {
+    /// NANOBEASTS_PERF=habitat with NANOBEASTS_REEL=Devicore,Drakling,… plays
+    /// each hatch or evolution on Home back to back while recording the screen.
+    @MainActor
+    func recordHabitatReel(_ names: [String]) async {
+        guard let manifest = HomeV3.manifest else { return }
+        func key(_ name: String) -> String? {
+            manifest.transitions.keys.first { $0.hasSuffix("-" + HomeV3.key(name) + "-evo") }
+                ?? manifest.transitions.keys.first { $0 == HomeV3.key(name) + "-hatch" }
+        }
+        // Warm every clip first, so each reveal starts the moment it's asked for.
+        for name in names {
+            if let k = key(name), let clip = manifest.transitions[k] {
+                _ = try? await R2ArtworkCache.shared.data(for: manifest.baseURL.appending(path: clip.clip))
+            }
+        }
+        let screen = UIApplication.shared
+        let idle = screen.isIdleTimerDisabled
+        screen.isIdleTimerDisabled = true
+        defer { screen.isIdleTimerDisabled = idle }
+        if PerfProbe.updateReel, let host,
+           let names = ProcessInfo.processInfo.environment["NANOBEASTS_MOVE_REEL"] {
+            guard await ScreenReel.shared.start("moves") else { return }
+            // Capture overlapping pages of the actual Found grid. The video editor
+            // moves the camera continuously without recording lazy layout stalls.
+            host.selectTab(.dex)
+            await clock.sleep(1.6)
+            NotificationCenter.default.post(name: Self.habitatCommand, object: "dex-found")
+            await clock.sleep(1.2)
+            if let scroll = Self.mainScrollView() {
+                let top = -scroll.adjustedContentInset.top
+                var offset: CGFloat = 0
+                for index in 0..<18 {
+                    scroll.setContentOffset(CGPoint(x: 0, y: top + offset), animated: false)
+                    await clock.sleep(0.8)
+                    let position = Int(((scroll.contentOffset.y - top) * UIScreen.main.scale).rounded())
+                    PerfProbe.mark("grid.\(index).\(position)")
+                    await clock.sleep(0.4)
+                    let end = scroll.contentSize.height - scroll.bounds.height + scroll.adjustedContentInset.bottom - top
+                    if offset >= end - 0.5 { break }
+                    offset = min(end, offset + 420)
+                }
+                scroll.setContentOffset(CGPoint(x: 0, y: top), animated: false)
+            }
+            host.selectTab(.lab)
+            await clock.sleep(1.2)
+            PerfProbe.reelForm = 0
+            for name in names.split(separator: ",") {
+                PerfProbe.reelFighter = String(name)
+                PerfProbe.mark("moves.\(name)")
+                host.showPlayHard(true)
+                await clock.sleep(11)
+                host.showPlayHard(false)
+                await clock.sleep(1.2)
+            }
+            PerfProbe.reelFighter = nil
+            PerfProbe.reelForm = nil
+            await ScreenReel.shared.stop()
+            return
+        }
+        guard await ScreenReel.shared.start(PerfProbe.updateReel ? "update" : "home") else { return }
+        try? await Task.sleep(for: .seconds(1.5))
+        for name in names {
+            guard let k = key(name), let clip = manifest.transitions[k] else { continue }
+            if ProcessInfo.processInfo.environment["NANOBEASTS_REEL_RAMP"] == "1" {
+                NotificationCenter.default.post(name: Self.habitatCommand, object: "ramp:" + name)
+                try? await Task.sleep(for: .seconds(3.3))
+            }
+            NotificationCenter.default.post(name: Self.habitatCommand, object: name)
+            try? await Task.sleep(for: .seconds(clip.seconds + 4.2))
+            NotificationCenter.default.post(name: Self.habitatCommand, object: "close")
+            try? await Task.sleep(for: .seconds(1.6))
+        }
+        if let mature = ProcessInfo.processInfo.environment["NANOBEASTS_REEL_MATURE"] {
+            PerfProbe.mark("reel.mature")
+            NotificationCenter.default.post(name: Self.habitatCommand, object: "mature:" + mature)
+            try? await Task.sleep(for: .seconds(7))
+            NotificationCenter.default.post(name: Self.habitatCommand, object: "mature-close")
+            try? await Task.sleep(for: .seconds(1.5))
+        }
+        if ProcessInfo.processInfo.environment["NANOBEASTS_REEL_BADGE"] == "1" {
+            // A badge award, as a player sees it on earning one.
+            for i in 0..<(PerfProbe.updateReel ? 5 : 1) {
+                PerfProbe.mark("reel.badge.\(i)")
+                NotificationCenter.default.post(name: Self.habitatCommand, object: "badge:\(i)")
+                try? await Task.sleep(for: .seconds(3.8))
+                NotificationCenter.default.post(name: Self.habitatCommand, object: "badge-close")
+                try? await Task.sleep(for: .seconds(0.7))
+            }
+            PerfProbe.mark("reel.badge.done")
+        }
+        #if DEBUG
+        // Keep the capture running across scenes so ReplayKit asks only once.
+        if PerfProbe.updateReel, let host {
+            PerfProbe.mark("reel.tour")
+            await recordTour(host)
+            if PerfProbe.menuReel {
+                await ScreenReel.shared.stop()
+                return
+            }
+            host.showPlayHard(false)
+            await clock.sleep(1.5)
+            for form in [0, 2] {
+                PerfProbe.reelForm = form
+                PerfProbe.mark("reel.swarm.\(form)")
+                host.showPlayHard(true)
+                await clock.sleep(form == 0 ? 32 : 16)
+                host.showPlayHard(false)
+                await clock.sleep(1.5)
+            }
+            PerfProbe.reelForm = nil
+        }
+        #endif
+        await ScreenReel.shared.stop()
+    }
+}
+
 #endif

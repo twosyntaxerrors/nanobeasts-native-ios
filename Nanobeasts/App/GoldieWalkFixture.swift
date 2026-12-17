@@ -1,4 +1,4 @@
-#if targetEnvironment(simulator) && DEBUG
+#if DEBUG
 import CoreLocation
 import SwiftUI
 
@@ -78,6 +78,8 @@ enum GoldieWalkFixture {
     }
 }
 
+#endif
+#if targetEnvironment(simulator) && DEBUG
 /// Screenshot fixture: the zone card for the fixture walk's mastered zone.
 struct GoldieZoneCardPreview: View {
     @State private var completion: WorkoutZoneCompletion?

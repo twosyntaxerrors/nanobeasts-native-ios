@@ -60,18 +60,28 @@ struct WorkoutMilestoneAction: View {
 
 private struct WorkoutLifecycleCover: View {
     @Environment(AppStore.self) private var store
+    @Environment(\.dismiss) private var dismiss
     @StateObject private var bridge = WorkoutWatchBridge.shared
     let event: CreatureDiscoveryEvent
     let source: WorkoutMilestoneAction.Source
 
     var body: some View {
-        EvolutionLifecycleExperience(
-            catalog: store.catalog, event: event, nextEggs: store.nextEggCandidates,
-            allowsDismissal: true,
-            onChooseEgg: { store.chooseNextEgg($0) },
-            returnButtonTitle: String(localized: "BACK TO WORKOUT"), workoutContext: true,
-            onCompleted: { store.acknowledgeLifecycleEvent(event.id) }
-        )
+        Group {
+            if let milestone = HabitatMilestone(event, catalog: store.catalog) {
+                HabitatReveal(milestone: milestone, origin: .workout) {
+                    store.acknowledgeLifecycleEvent(event.id)
+                    dismiss()
+                }
+            } else {
+                EvolutionLifecycleExperience(
+                    catalog: store.catalog, event: event, nextEggs: store.nextEggCandidates,
+                    allowsDismissal: true,
+                    onChooseEgg: { store.chooseNextEgg($0) },
+                    returnButtonTitle: String(localized: "BACK TO WORKOUT"), workoutContext: true,
+                    onCompleted: { store.acknowledgeLifecycleEvent(event.id) }
+                )
+            }
+        }
         .safeAreaInset(edge: .top, spacing: 0) {
             VStack(spacing: 4) {
                 Label(recordingStatus, systemImage: recordingSymbol)

@@ -52342,6 +52342,46 @@
         }
       }
     },
+    "Walk towards a healthier you.": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Camina hacia una vida más saludable."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Marche vers une meilleure santé."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cammina verso una vita più sana."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "もっと健康な自分へ歩き出そう。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "走向更健康的自己。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "走向更健康的自己。"
+          }
+        }
+      }
+    },
     "Walk with friends": {
       "localizations": {
         "es": {

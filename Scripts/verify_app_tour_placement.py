@@ -28,7 +28,7 @@ func check(_ viewport: CGSize, _ targets: [CGRect], _ preferredHeight: CGFloat, 
 }
 for width: CGFloat in [320, 375, 390, 430] {
     for height: CGFloat in [500, 568, 667, 763, 844] {
-        for cardHeight: CGFloat in [218, 330] {
+        for cardHeight: CGFloat in [218, 254, 326, 330] {
             for y: CGFloat in stride(from: 20, through: height - 80, by: 20) {
                 check(CGSize(width: width, height: height), [CGRect(x: 20, y: y, width: width - 40, height: 40)], cardHeight)
             }
@@ -53,7 +53,7 @@ for height: CGFloat in [500, 568, 667, 763, 844] {
 // A top calendar plus bottom tab leaves the useful space BETWEEN the two highlights.
 for width: CGFloat in [320, 375, 390, 430] {
     for height: CGFloat in [568, 667, 763, 844] {
-        for preferred: CGFloat in [218, 330] {
+        for preferred: CGFloat in [218, 254, 326, 330] {
             let tab = CGRect(x: width / 4, y: height - 70, width: 65, height: 62)
             for componentHeight: CGFloat in [180, 260, 330] {
                 check(CGSize(width: width, height: height),
@@ -98,7 +98,7 @@ for file, targets in {
 assert '.appTourTarget(.workout)' in s
 for tab in ['statsTab', 'dexTab', 'settingsTab']:
     assert f'.appTourTarget(.{tab})' in s
-assert 'highlightsNavigationTabs: store.isOnboardingReplay' in s
+assert 'highlightsNavigationTabs: true' in s
 assert 'pages[step].targets.compactMap(\.navigationTabTarget)' in s
 assert 'let componentHoles = pages[step].targets.compactMap' in s
 assert 'let holes = componentHoles + navigationHoles' in s

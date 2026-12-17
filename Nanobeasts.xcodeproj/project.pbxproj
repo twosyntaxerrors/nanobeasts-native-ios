@@ -12,6 +12,8 @@
 		027CB681557F4E5D12FE8DBD /* WorkoutHealthRouteWriter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 18DC96C5FEF96FA06C6DB6AB /* WorkoutHealthRouteWriter.swift */; };
 		040DF6B411F2F904CA223670 /* NanoNotifications.swift in Sources */ = {isa = PBXBuildFile; fileRef = FFD55438B2DCF469CC20B15A /* NanoNotifications.swift */; };
 		053133B097D11018BE75C1B6 /* SDWebImage in Frameworks */ = {isa = PBXBuildFile; productRef = 77A1E2025811B2373254C449 /* SDWebImage */; };
+		05C49925EC0D3ED72D19F1A6 /* UpdateArt.swift in Sources */ = {isa = PBXBuildFile; fileRef = F8E417C0B49BFE800C9CE938 /* UpdateArt.swift */; };
+		0A1876F79E9ADF6DF2DE4650 /* PlayHardContent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6826D668E33D7D033B543586 /* PlayHardContent.swift */; };
 		0C9DAD925FF5E8EB5456B595 /* NanobeastsWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = E82E8C3D5FA7479C86BC8153 /* NanobeastsWatch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		0DEAB5B4D7711857736CB979 /* SDWebImageWebPCoder in Frameworks */ = {isa = PBXBuildFile; productRef = 0C380183C0A76424705354FA /* SDWebImageWebPCoder */; };
 		0F739692B71915AA5A31A585 /* WorkoutCameraPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C289D723AFE486193714A3E /* WorkoutCameraPicker.swift */; };
@@ -24,12 +26,15 @@
 		1D80F563886A038B40823F8E /* GoldieWalkFixture.swift in Sources */ = {isa = PBXBuildFile; fileRef = D11D510853353A782AC14604 /* GoldieWalkFixture.swift */; };
 		1ED8FCFB314944D71628F9DE /* OnboardingProgressViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5CE533B22939989714C1AAA4 /* OnboardingProgressViews.swift */; };
 		27089603995FD39CF5261274 /* LocalizedDisplay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C64BC3DC4E6D64280207BCF /* LocalizedDisplay.swift */; };
+		29D008ADF01816B5F03FE05D /* HomeV3View.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E69A028FA2D6BC10638EC34 /* HomeV3View.swift */; };
 		2C0F324194A590EB01A74666 /* WatchAuthorizationQueue.swift in Sources */ = {isa = PBXBuildFile; fileRef = 455CCE99D413F73C7ACACDCB /* WatchAuthorizationQueue.swift */; };
 		2C45EF77AF3E469AD9844C40 /* RefinedPaywallPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE076AAE591A40FE552ECE1F /* RefinedPaywallPage.swift */; };
 		32E81C82DC1723082710F49C /* StatsCalendarCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = B5A00EF4D1E1D0A56280F240 /* StatsCalendarCard.swift */; };
+		3781D738B85158D803A50084 /* UpdateWelcome.swift in Sources */ = {isa = PBXBuildFile; fileRef = 901012B965BE5A1E27E443E1 /* UpdateWelcome.swift */; };
 		3A7F1666CE3507B4D61D87B2 /* WorkoutRoutePolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9602D85601B0ACB47FB241C4 /* WorkoutRoutePolicy.swift */; };
 		3DD8C3D4321B12CF9810DD75 /* WorkoutHealthSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = E461B58A1FF3B6808CB1292C /* WorkoutHealthSync.swift */; };
 		4346ED2084B9B9FAAF4ECFC9 /* LocalizedDisplay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C64BC3DC4E6D64280207BCF /* LocalizedDisplay.swift */; };
+		447A1A2C28974A889AFC2F4B /* PlayHardScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9886336594F68E95279E7DCD /* PlayHardScene.swift */; };
 		49C0D1DAF25B6CBA2C092594 /* WidgetSnapshotWriter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 99567E0E6223E9E0C9AE7567 /* WidgetSnapshotWriter.swift */; };
 		49DA32568507BF3F9EAB5BA7 /* WatchWorkoutFeedback.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14BC40C3450CF6AB40DAF05D /* WatchWorkoutFeedback.swift */; };
 		4C82280224E759E6D874C179 /* StatsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7120E22E464324EDAAC61846 /* StatsView.swift */; };
@@ -37,6 +42,7 @@
 		4F774C62827DD84A2BF3B7FE /* WatchDailyActivityStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 421DCA931CCF112C068CFC67 /* WatchDailyActivityStore.swift */; };
 		51790D041718BD210E5EDF1B /* RemoteArtwork.swift in Sources */ = {isa = PBXBuildFile; fileRef = 43651F962B35823A78896183 /* RemoteArtwork.swift */; };
 		51A365EE89818AC61AB33151 /* OnboardingCopy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B11992296BE2DDD72801DA5 /* OnboardingCopy.swift */; };
+		5242C1EB4516E2EB76669D73 /* PlayHardFX.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3CA4ADAA9D53467329DD3D7 /* PlayHardFX.swift */; };
 		5B213D0585AF91E639C06BE9 /* WatchWorkoutStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF0E43A9B31C24CA266BD9FC /* WatchWorkoutStyle.swift */; };
 		5FBB6709FFF71BBA73B98A2F /* WorkoutLiveActivityController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F02754C9A75A5903524FBA7 /* WorkoutLiveActivityController.swift */; };
 		6352FCFAE6E236CF2563EB22 /* WorkoutHealthRouteWriter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 18DC96C5FEF96FA06C6DB6AB /* WorkoutHealthRouteWriter.swift */; };
@@ -44,10 +50,13 @@
 		6E0F46FBE2E082D75D43B75A /* WorkoutZones.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE22D4EE1002DF27E6BAEE0D /* WorkoutZones.swift */; };
 		6EBA8A443A106ED6B1C2E996 /* NanoSubscriptionAccess.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3390327C6AB36EBDB4A42549 /* NanoSubscriptionAccess.swift */; };
 		6ED86CBF2B92A1B2A7426435 /* WorkoutReplayVideoArtwork.swift in Sources */ = {isa = PBXBuildFile; fileRef = 518D41324EBA326BCB6210B3 /* WorkoutReplayVideoArtwork.swift */; };
+		70C8555451030D7B9475ED2D /* home-v3-manifest.json in Resources */ = {isa = PBXBuildFile; fileRef = CCAE61982167A46B66B3057D /* home-v3-manifest.json */; };
 		71931E842F2E67168822B144 /* StreakSummaryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3AF408365E11E945871D59BD /* StreakSummaryView.swift */; };
 		7229B00545C80BE38F2D8AF6 /* SpaceMono_700Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 5490E15EB04B5013B5FD57B2 /* SpaceMono_700Bold.ttf */; };
 		72F00C8BCC955A46CA180FB8 /* NanobeastsApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 073C0BE16B3122F2D1A8F119 /* NanobeastsApp.swift */; };
 		72FD4C5C3F477EE82BDEC72D /* PerfSampler.swift in Sources */ = {isa = PBXBuildFile; fileRef = F6F5BCBEF3E20C7AC9FDC3D3 /* PerfSampler.swift */; };
+		74C4C98347E51A3CFE3D1D3B /* PlayHardGround.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA84626B12924B9A1907401F /* PlayHardGround.swift */; };
+		756BBC54A6AC4916F39A90F0 /* PlayHardCries.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19EF9FB23589250CDE3A1279 /* PlayHardCries.swift */; };
 		76F39F9A97CB2A31C0A2D6B4 /* CoreMotion.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 402C641B5AEFF0D8633F834D /* CoreMotion.framework */; };
 		77F2681693E5643383FB7659 /* StatsInsightViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC72EF3A3826E94B8F561F8C /* StatsInsightViews.swift */; };
 		79BD98FF4043C4D3D89489C4 /* WatchWorkoutPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = AFB4B1E454056CC1981D88C3 /* WatchWorkoutPanel.swift */; };
@@ -67,6 +76,7 @@
 		89F85618436BAC9BB62AB0D4 /* LabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE777600852058010F877B65 /* LabView.swift */; };
 		8A00691E4F41B446CB53461A /* OnboardingJourney.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E011591D996D3BB369DDD96 /* OnboardingJourney.swift */; };
 		8B3AF3720DA2B1128410A446 /* PaywallIntroduction.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B4A7063452E42E856603CD4 /* PaywallIntroduction.swift */; };
+		8CEC9905D2EADE6236C1F1C9 /* RetroLabPreview.swift in Sources */ = {isa = PBXBuildFile; fileRef = B83A41CFBDD10D3AACB1FD86 /* RetroLabPreview.swift */; };
 		8DB17DEC818331F1AC901824 /* PaywallPreviewOffering.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3044D2396255497E1C495C9C /* PaywallPreviewOffering.swift */; };
 		8DD15DD7041A153888A23AD0 /* WatchHomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 81EDE2F42C1A2D8AB5CC2CF2 /* WatchHomeView.swift */; };
 		8E96A7385DB752349141F891 /* WatchWorkoutView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D6C953B0D4D97ED41B44DF7 /* WatchWorkoutView.swift */; };
@@ -101,12 +111,15 @@
 		BE15D8050910B60E33938539 /* WorkoutReplayVideo.swift in Sources */ = {isa = PBXBuildFile; fileRef = 278CA47963D9A99BF3F63E5A /* WorkoutReplayVideo.swift */; };
 		C08D2B609449C70D5310F3CD /* StatsInsightComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = B60C5F42DFA7A71078D55E05 /* StatsInsightComponents.swift */; };
 		C162A927A244E26D99B87924 /* WorkoutMilestoneAction.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9438E43A6C73DC6FA1096DF6 /* WorkoutMilestoneAction.swift */; };
+		C592F9F030C2E2C24EAB3904 /* HomeV3Assets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9153CE19D58F31D15B475176 /* HomeV3Assets.swift */; };
 		C68A43E5A8268266E57C84FE /* OnboardingReplayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8327017EA990373271E0A318 /* OnboardingReplayView.swift */; };
 		C7E5FD4367445EE562B44E82 /* WorkoutLocationTracker.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA9C5B553135876601B459CA /* WorkoutLocationTracker.swift */; };
 		CA53F78E3377B5325425BC78 /* SolarIcon.swift in Sources */ = {isa = PBXBuildFile; fileRef = 96FFB2549BE8C712C97C67C2 /* SolarIcon.swift */; };
 		CB0F4D54D118C676B4298EAA /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 2FBF8B025D78BA8E96FC78EB /* PrivacyInfo.xcprivacy */; };
 		CCDFF09B59C1E5DBD8B19E50 /* TimingTower.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B47682FE1AEFE76A6E86D39 /* TimingTower.swift */; };
 		CEF144099F2F8C44253D699E /* FriendsStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B0A3900E598A733F68EFB5D /* FriendsStore.swift */; };
+		CF34519444DDE32B63F19617 /* PlayHardSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 164B5EE4FE897C297A99718B /* PlayHardSession.swift */; };
+		D2F09D71DB1450BB3750D4E1 /* PlayHardMenuArt.swift in Sources */ = {isa = PBXBuildFile; fileRef = 84C9447B02EDF2027D55D5D8 /* PlayHardMenuArt.swift */; };
 		D39B603182555AE061D538D5 /* WatchWorkoutMessage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 842D59263B54A8593B9E9853 /* WatchWorkoutMessage.swift */; };
 		D47A213BD745CDB996862A45 /* NanoSubscriptionAccess.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3390327C6AB36EBDB4A42549 /* NanoSubscriptionAccess.swift */; };
 		D67EA7691EA72573C9E13E5B /* StatsSummaryComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = A8B03C217D21273932F6ADF2 /* StatsSummaryComponents.swift */; };
@@ -116,8 +129,8 @@
 		DDCA7F24390EDB86A81E82DB /* StreakHistorySummary.swift in Sources */ = {isa = PBXBuildFile; fileRef = 57BBFBDC499C95D90E9E4426 /* StreakHistorySummary.swift */; };
 		DFAFBA66DD53000CDCEA0DF3 /* PerfBenchmark.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA5B8435418DFD1DA48D6EC7 /* PerfBenchmark.swift */; };
 		E103EF701D77CB27B4EA1180 /* AppRootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 081645D42D7D5B244A7CCD54 /* AppRootView.swift */; };
-		E16A9A411EA165701EE29F3E /* HomeBackdrops.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4495290E6FC1C9BA60384CC /* HomeBackdrops.swift */; };
 		E3BD0E0E944B1D641529EB77 /* NanoComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 54721BCA1C8D2C7A3CCEA519 /* NanoComponents.swift */; };
+		E6F4FB3F4BA09CD1D664DB8A /* PlayHardViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 828677B177EF44CC662A1E00 /* PlayHardViews.swift */; };
 		E92792CC55DD813174A4EBDE /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = CA7549F91D067B5058BDDEFD /* Localizable.xcstrings */; };
 		E9A1A27BC9218F945C6601C6 /* WorkoutHistoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B69AFA3700E5D5D3F995C829 /* WorkoutHistoryView.swift */; };
 		EA0F22C44FD3B91E81128EF3 /* LocalizedDisplay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C64BC3DC4E6D64280207BCF /* LocalizedDisplay.swift */; };
@@ -183,7 +196,9 @@
 		0B1280D1F67B5643C5DA44EE /* MapKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = MapKit.framework; path = System/Library/Frameworks/MapKit.framework; sourceTree = SDKROOT; };
 		14BC40C3450CF6AB40DAF05D /* WatchWorkoutFeedback.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchWorkoutFeedback.swift; sourceTree = "<group>"; };
 		14F66223E287359D3D441B46 /* AppStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppStore.swift; sourceTree = "<group>"; };
+		164B5EE4FE897C297A99718B /* PlayHardSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayHardSession.swift; sourceTree = "<group>"; };
 		18DC96C5FEF96FA06C6DB6AB /* WorkoutHealthRouteWriter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutHealthRouteWriter.swift; sourceTree = "<group>"; };
+		19EF9FB23589250CDE3A1279 /* PlayHardCries.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayHardCries.swift; sourceTree = "<group>"; };
 		1C289D723AFE486193714A3E /* WorkoutCameraPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutCameraPicker.swift; sourceTree = "<group>"; };
 		1CD8C64C0E0A95B0EE27BFC7 /* WorkoutShareView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutShareView.swift; sourceTree = "<group>"; };
 		1CF28184851B19D746CCB0B5 /* WorkoutRouteReplayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutRouteReplayView.swift; sourceTree = "<group>"; };
@@ -218,6 +233,7 @@
 		64C5E9B65F1FCBFE5D23C523 /* WatchLocationAccess.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchLocationAccess.swift; sourceTree = "<group>"; };
 		64DB4B0240991B8B08848C71 /* DexView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DexView.swift; sourceTree = "<group>"; };
 		66CE83593841637E9CFCBF0F /* OnboardingLocationPermission.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingLocationPermission.swift; sourceTree = "<group>"; };
+		6826D668E33D7D033B543586 /* PlayHardContent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayHardContent.swift; sourceTree = "<group>"; };
 		7120E22E464324EDAAC61846 /* StatsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatsView.swift; sourceTree = "<group>"; };
 		7300E407730B167E902C00F8 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		7B1D08B3F26DDDC2D9E05E89 /* Nanobeasts.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Nanobeasts.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -226,20 +242,27 @@
 		7E011591D996D3BB369DDD96 /* OnboardingJourney.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingJourney.swift; sourceTree = "<group>"; };
 		8112CF32A0067FC35C06E80A /* InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = InfoPlist.xcstrings; sourceTree = "<group>"; };
 		81EDE2F42C1A2D8AB5CC2CF2 /* WatchHomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchHomeView.swift; sourceTree = "<group>"; };
+		828677B177EF44CC662A1E00 /* PlayHardViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayHardViews.swift; sourceTree = "<group>"; };
 		8327017EA990373271E0A318 /* OnboardingReplayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingReplayView.swift; sourceTree = "<group>"; };
 		841A11299998CA57A30223C3 /* BattlePreviewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BattlePreviewView.swift; sourceTree = "<group>"; };
 		842D59263B54A8593B9E9853 /* WatchWorkoutMessage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchWorkoutMessage.swift; sourceTree = "<group>"; };
+		84C9447B02EDF2027D55D5D8 /* PlayHardMenuArt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayHardMenuArt.swift; sourceTree = "<group>"; };
 		87D3CA66B1DD0C6EAD36AEC6 /* LeaderboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LeaderboardView.swift; sourceTree = "<group>"; };
 		8E15620BA40F8F4EDC0AF537 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		8E69A028FA2D6BC10638EC34 /* HomeV3View.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeV3View.swift; sourceTree = "<group>"; };
 		8FE97E45D69C9E6125862517 /* WatchWorkoutSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchWorkoutSettingsView.swift; sourceTree = "<group>"; };
+		901012B965BE5A1E27E443E1 /* UpdateWelcome.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdateWelcome.swift; sourceTree = "<group>"; };
+		9153CE19D58F31D15B475176 /* HomeV3Assets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeV3Assets.swift; sourceTree = "<group>"; };
 		9438E43A6C73DC6FA1096DF6 /* WorkoutMilestoneAction.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutMilestoneAction.swift; sourceTree = "<group>"; };
 		9602D85601B0ACB47FB241C4 /* WorkoutRoutePolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutRoutePolicy.swift; sourceTree = "<group>"; };
 		96FFB2549BE8C712C97C67C2 /* SolarIcon.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SolarIcon.swift; sourceTree = "<group>"; };
+		9886336594F68E95279E7DCD /* PlayHardScene.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayHardScene.swift; sourceTree = "<group>"; };
 		99567E0E6223E9E0C9AE7567 /* WidgetSnapshotWriter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetSnapshotWriter.swift; sourceTree = "<group>"; };
 		9B11992296BE2DDD72801DA5 /* OnboardingCopy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingCopy.swift; sourceTree = "<group>"; };
 		9B4AC248E30C7C0DB96F4007 /* StatsRecapStory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatsRecapStory.swift; sourceTree = "<group>"; };
 		9C64BC3DC4E6D64280207BCF /* LocalizedDisplay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalizedDisplay.swift; sourceTree = "<group>"; };
 		A1EBB128E27074B7FFF2BF6F /* BattleArenaScene.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BattleArenaScene.swift; sourceTree = "<group>"; };
+		A3CA4ADAA9D53467329DD3D7 /* PlayHardFX.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayHardFX.swift; sourceTree = "<group>"; };
 		A6E5EBCDF208D99EFF10DB6E /* WatchWorkoutMetricsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchWorkoutMetricsView.swift; sourceTree = "<group>"; };
 		A8B03C217D21273932F6ADF2 /* StatsSummaryComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatsSummaryComponents.swift; sourceTree = "<group>"; };
 		AE076AAE591A40FE552ECE1F /* RefinedPaywallPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RefinedPaywallPage.swift; sourceTree = "<group>"; };
@@ -249,6 +272,7 @@
 		B5A00EF4D1E1D0A56280F240 /* StatsCalendarCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatsCalendarCard.swift; sourceTree = "<group>"; };
 		B60C5F42DFA7A71078D55E05 /* StatsInsightComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatsInsightComponents.swift; sourceTree = "<group>"; };
 		B69AFA3700E5D5D3F995C829 /* WorkoutHistoryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutHistoryView.swift; sourceTree = "<group>"; };
+		B83A41CFBDD10D3AACB1FD86 /* RetroLabPreview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RetroLabPreview.swift; sourceTree = "<group>"; };
 		BB695A88E325A711FE619E4C /* WorkoutCreatureProgressView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutCreatureProgressView.swift; sourceTree = "<group>"; };
 		BCDC79962D319D23C13AC516 /* creatures-by-family.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "creatures-by-family.json"; sourceTree = "<group>"; };
 		BEA3B03F76017C31AB05CC35 /* BadgeAwardDelivery.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BadgeAwardDelivery.swift; sourceTree = "<group>"; };
@@ -259,6 +283,7 @@
 		C9888442E06A3B613910C9EE /* PressStart2P_400Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = PressStart2P_400Regular.ttf; sourceTree = "<group>"; };
 		CA7549F91D067B5058BDDEFD /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		CC308DB4575B2ED7CDF4EBF0 /* WorkoutRouteReplayTrack.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutRouteReplayTrack.swift; sourceTree = "<group>"; };
+		CCAE61982167A46B66B3057D /* home-v3-manifest.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "home-v3-manifest.json"; sourceTree = "<group>"; };
 		CD58ED5FCF9FC74E056AEA86 /* CreatureModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CreatureModels.swift; sourceTree = "<group>"; };
 		CEBE772CDEFFAEE45F2EA1E1 /* SpaceMono_400Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = SpaceMono_400Regular.ttf; sourceTree = "<group>"; };
 		CF0E43A9B31C24CA266BD9FC /* WatchWorkoutStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchWorkoutStyle.swift; sourceTree = "<group>"; };
@@ -275,9 +300,9 @@
 		DC72EF3A3826E94B8F561F8C /* StatsInsightViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatsInsightViews.swift; sourceTree = "<group>"; };
 		DE777600852058010F877B65 /* LabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LabView.swift; sourceTree = "<group>"; };
 		E3F7634A69D2BD61A510DA63 /* WorkoutLiveActivityWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutLiveActivityWidget.swift; sourceTree = "<group>"; };
-		E4495290E6FC1C9BA60384CC /* HomeBackdrops.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeBackdrops.swift; sourceTree = "<group>"; };
 		E461B58A1FF3B6808CB1292C /* WorkoutHealthSync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutHealthSync.swift; sourceTree = "<group>"; };
 		E82E8C3D5FA7479C86BC8153 /* NanobeastsWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = NanobeastsWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		EA84626B12924B9A1907401F /* PlayHardGround.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayHardGround.swift; sourceTree = "<group>"; };
 		EC830BAC33D43213184964C7 /* WalkingPlanChart.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WalkingPlanChart.swift; sourceTree = "<group>"; };
 		EE22D4EE1002DF27E6BAEE0D /* WorkoutZones.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutZones.swift; sourceTree = "<group>"; };
 		F2BE5D20E3855483907F2BFB /* WidgetSnapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetSnapshot.swift; sourceTree = "<group>"; };
@@ -286,6 +311,7 @@
 		F6DB38627158CD819C7A4B94 /* NanobeastsWatchApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NanobeastsWatchApp.swift; sourceTree = "<group>"; };
 		F6F5BCBEF3E20C7AC9FDC3D3 /* PerfSampler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PerfSampler.swift; sourceTree = "<group>"; };
 		F71666E6FDE7E18BD0CED383 /* Aldrich_400Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = Aldrich_400Regular.ttf; sourceTree = "<group>"; };
+		F8E417C0B49BFE800C9CE938 /* UpdateArt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdateArt.swift; sourceTree = "<group>"; };
 		FFD55438B2DCF469CC20B15A /* NanoNotifications.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NanoNotifications.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -319,6 +345,7 @@
 				5CE533B22939989714C1AAA4 /* OnboardingProgressViews.swift */,
 				8327017EA990373271E0A318 /* OnboardingReplayView.swift */,
 				F34404BA913AFAF4DC979145 /* ProfessorNanoArtwork.swift */,
+				B83A41CFBDD10D3AACB1FD86 /* RetroLabPreview.swift */,
 				EC830BAC33D43213184964C7 /* WalkingPlanChart.swift */,
 			);
 			path = Onboarding;
@@ -339,8 +366,10 @@
 			children = (
 				3D5F29A7D5AFE826A8741EDF /* FriendsAPI.swift */,
 				3DEE6A6396F3EB4931A83331 /* HealthKitClient.swift */,
+				9153CE19D58F31D15B475176 /* HomeV3Assets.swift */,
 				FFD55438B2DCF469CC20B15A /* NanoNotifications.swift */,
 				43651F962B35823A78896183 /* RemoteArtwork.swift */,
+				F8E417C0B49BFE800C9CE938 /* UpdateArt.swift */,
 				99567E0E6223E9E0C9AE7567 /* WidgetSnapshotWriter.swift */,
 				E461B58A1FF3B6808CB1292C /* WorkoutHealthSync.swift */,
 				2F02754C9A75A5903524FBA7 /* WorkoutLiveActivityController.swift */,
@@ -362,7 +391,7 @@
 		2C90C2E6D4FC26C9F603F785 /* Lab */ = {
 			isa = PBXGroup;
 			children = (
-				E4495290E6FC1C9BA60384CC /* HomeBackdrops.swift */,
+				8E69A028FA2D6BC10638EC34 /* HomeV3View.swift */,
 				DE777600852058010F877B65 /* LabView.swift */,
 				3AF408365E11E945871D59BD /* StreakSummaryView.swift */,
 			);
@@ -377,8 +406,24 @@
 				073C0BE16B3122F2D1A8F119 /* NanobeastsApp.swift */,
 				DA5B8435418DFD1DA48D6EC7 /* PerfBenchmark.swift */,
 				F6F5BCBEF3E20C7AC9FDC3D3 /* PerfSampler.swift */,
+				901012B965BE5A1E27E443E1 /* UpdateWelcome.swift */,
 			);
 			path = App;
+			sourceTree = "<group>";
+		};
+		446780C7CCFCB278042C6834 /* PlayHard */ = {
+			isa = PBXGroup;
+			children = (
+				6826D668E33D7D033B543586 /* PlayHardContent.swift */,
+				19EF9FB23589250CDE3A1279 /* PlayHardCries.swift */,
+				A3CA4ADAA9D53467329DD3D7 /* PlayHardFX.swift */,
+				EA84626B12924B9A1907401F /* PlayHardGround.swift */,
+				84C9447B02EDF2027D55D5D8 /* PlayHardMenuArt.swift */,
+				9886336594F68E95279E7DCD /* PlayHardScene.swift */,
+				164B5EE4FE897C297A99718B /* PlayHardSession.swift */,
+				828677B177EF44CC662A1E00 /* PlayHardViews.swift */,
+			);
+			path = PlayHard;
 			sourceTree = "<group>";
 		};
 		5E2E339C166BC790A9EE1BE5 /* Features */ = {
@@ -389,6 +434,7 @@
 				2C90C2E6D4FC26C9F603F785 /* Lab */,
 				03DFC97DDE0F46C937167C89 /* Onboarding */,
 				8E58A5EBACC1BF358B376940 /* Paywall */,
+				446780C7CCFCB278042C6834 /* PlayHard */,
 				7C8C12FE9B9FFB9FC033A967 /* Settings */,
 				806871B835D93A23CADB1E88 /* Stats */,
 			);
@@ -401,6 +447,7 @@
 				8E15620BA40F8F4EDC0AF537 /* Assets.xcassets */,
 				BCDC79962D319D23C13AC516 /* creatures-by-family.json */,
 				D9C9F8DD092C5BA11B9DCFC7 /* Creatures.xcstrings */,
+				CCAE61982167A46B66B3057D /* home-v3-manifest.json */,
 				49DED4B67A7A69E8A6C9B488 /* InfoPlist.xcstrings */,
 				7300E407730B167E902C00F8 /* Localizable.xcstrings */,
 				F3142605B27AF9D6201B61A8 /* Fonts */,
@@ -739,6 +786,7 @@
 				152B0DD9A3207F7C40DBBB3E /* SpaceMono_400Regular.ttf in Resources */,
 				7229B00545C80BE38F2D8AF6 /* SpaceMono_700Bold.ttf in Resources */,
 				D867626DB379B579293A32BA /* creatures-by-family.json in Resources */,
+				70C8555451030D7B9475ED2D /* home-v3-manifest.json in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -808,7 +856,8 @@
 				CEF144099F2F8C44253D699E /* FriendsStore.swift in Sources */,
 				1D80F563886A038B40823F8E /* GoldieWalkFixture.swift in Sources */,
 				B94F8F03F7A3E9CCC35A2E0A /* HealthKitClient.swift in Sources */,
-				E16A9A411EA165701EE29F3E /* HomeBackdrops.swift in Sources */,
+				C592F9F030C2E2C24EAB3904 /* HomeV3Assets.swift in Sources */,
+				29D008ADF01816B5F03FE05D /* HomeV3View.swift in Sources */,
 				89F85618436BAC9BB62AB0D4 /* LabView.swift in Sources */,
 				85FBA8C34132A91C2FE19887 /* LeaderboardView.swift in Sources */,
 				EA0F22C44FD3B91E81128EF3 /* LocalizedDisplay.swift in Sources */,
@@ -828,9 +877,18 @@
 				8DB17DEC818331F1AC901824 /* PaywallPreviewOffering.swift in Sources */,
 				DFAFBA66DD53000CDCEA0DF3 /* PerfBenchmark.swift in Sources */,
 				72FD4C5C3F477EE82BDEC72D /* PerfSampler.swift in Sources */,
+				0A1876F79E9ADF6DF2DE4650 /* PlayHardContent.swift in Sources */,
+				756BBC54A6AC4916F39A90F0 /* PlayHardCries.swift in Sources */,
+				5242C1EB4516E2EB76669D73 /* PlayHardFX.swift in Sources */,
+				74C4C98347E51A3CFE3D1D3B /* PlayHardGround.swift in Sources */,
+				D2F09D71DB1450BB3750D4E1 /* PlayHardMenuArt.swift in Sources */,
+				447A1A2C28974A889AFC2F4B /* PlayHardScene.swift in Sources */,
+				CF34519444DDE32B63F19617 /* PlayHardSession.swift in Sources */,
+				E6F4FB3F4BA09CD1D664DB8A /* PlayHardViews.swift in Sources */,
 				9A695056D77A3638972D57CF /* ProfessorNanoArtwork.swift in Sources */,
 				2C45EF77AF3E469AD9844C40 /* RefinedPaywallPage.swift in Sources */,
 				51790D041718BD210E5EDF1B /* RemoteArtwork.swift in Sources */,
+				8CEC9905D2EADE6236C1F1C9 /* RetroLabPreview.swift in Sources */,
 				EF6E520259DD8B20C1D09D1C /* RevenueCatPaywallScreen.swift in Sources */,
 				BB3CE763B49814B729F64CEF /* SettingsView.swift in Sources */,
 				CA53F78E3377B5325425BC78 /* SolarIcon.swift in Sources */,
@@ -845,6 +903,8 @@
 				71931E842F2E67168822B144 /* StreakSummaryView.swift in Sources */,
 				7CD5A769D01B41C3B9705CCB /* SubscriptionReturnView.swift in Sources */,
 				CCDFF09B59C1E5DBD8B19E50 /* TimingTower.swift in Sources */,
+				05C49925EC0D3ED72D19F1A6 /* UpdateArt.swift in Sources */,
+				3781D738B85158D803A50084 /* UpdateWelcome.swift in Sources */,
 				01C47D560F0C24476824E806 /* WalkingPlanChart.swift in Sources */,
 				D39B603182555AE061D538D5 /* WatchWorkoutMessage.swift in Sources */,
 				79BD98FF4043C4D3D89489C4 /* WatchWorkoutPanel.swift in Sources */,
@@ -894,7 +954,7 @@
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CODE_SIGN_ENTITLEMENTS = NanobeastsWidgets/NanobeastsWidgets.entitlements;
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 46;
+				CURRENT_PROJECT_VERSION = 47;
 				DEVELOPMENT_TEAM = C48J72F8MH;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = NanobeastsWidgets/Info.plist;
@@ -903,7 +963,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 1.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.twosyntaxerrors.nanobeasts.native.widgets;
 				PRODUCT_NAME = NanobeastsWidgets;
 				PROVISIONING_PROFILE_SPECIFIER = "Nanobeasts Native Widgets Development";
@@ -921,15 +981,16 @@
 				CODE_SIGN_ENTITLEMENTS = Nanobeasts/Nanobeasts.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Distribution";
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 46;
+				CURRENT_PROJECT_VERSION = 47;
 				DEVELOPMENT_TEAM = C48J72F8MH;
+				EXCLUDED_SOURCE_FILE_NAMES = LabReels;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Nanobeasts/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 1.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.twosyntaxerrors.nanobeasts.native;
 				PRODUCT_NAME = Nanobeasts;
 				PROVISIONING_PROFILE_SPECIFIER = "Nanobeasts Native App Store 2026-10-09";
@@ -1013,11 +1074,11 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = NanobeastsWatch/NanobeastsWatch.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 46;
+				CURRENT_PROJECT_VERSION = 47;
 				DEVELOPMENT_TEAM = C48J72F8MH;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = NanobeastsWatch/Info.plist;
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 1.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.twosyntaxerrors.nanobeasts.native.watchkitapp;
 				PRODUCT_NAME = NanobeastsWatch;
 				SDKROOT = watchos;
@@ -1095,7 +1156,7 @@
 				CODE_SIGN_ENTITLEMENTS = NanobeastsWidgets/NanobeastsWidgets.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Distribution";
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 46;
+				CURRENT_PROJECT_VERSION = 47;
 				DEVELOPMENT_TEAM = C48J72F8MH;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = NanobeastsWidgets/Info.plist;
@@ -1104,7 +1165,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 1.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.twosyntaxerrors.nanobeasts.native.widgets;
 				PRODUCT_NAME = NanobeastsWidgets;
 				PROVISIONING_PROFILE_SPECIFIER = "Nanobeasts Native Widgets App Store 2026-09-07";
@@ -1121,11 +1182,11 @@
 				CODE_SIGN_ENTITLEMENTS = NanobeastsWatch/NanobeastsWatch.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Distribution";
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 46;
+				CURRENT_PROJECT_VERSION = 47;
 				DEVELOPMENT_TEAM = C48J72F8MH;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = NanobeastsWatch/Info.plist;
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 1.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.twosyntaxerrors.nanobeasts.native.watchkitapp;
 				PRODUCT_NAME = NanobeastsWatch;
 				PROVISIONING_PROFILE_SPECIFIER = "Nanobeasts Native Watch App Store 2026-09-07";
@@ -1144,7 +1205,7 @@
 				CODE_SIGN_ENTITLEMENTS = Nanobeasts/Nanobeasts.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 46;
+				CURRENT_PROJECT_VERSION = 47;
 				DEVELOPMENT_TEAM = C48J72F8MH;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Nanobeasts/Info.plist;
@@ -1152,7 +1213,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 1.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.twosyntaxerrors.nanobeasts.native;
 				PRODUCT_NAME = Nanobeasts;
 				PROVISIONING_PROFILE_SPECIFIER = "Nanobeasts Native Development 2026-10-08";

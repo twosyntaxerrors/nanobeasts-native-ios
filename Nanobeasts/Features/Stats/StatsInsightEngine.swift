@@ -102,10 +102,32 @@ struct RecapDiscovery: Identifiable, Sendable {
     let stage: CreatureStage
     let kind: CreatureDiscoveryKind
     let date: Date
+    let previousStage: CreatureStage?
+
+    init(event: CreatureDiscoveryEvent, catalog: CreatureCatalog) {
+        id = event.id
+        stage = event.creatureStage
+        kind = event.kind
+        date = event.timestamp
+        // The egg may have been collected last month. A family's progression,
+        // not the preceding event in the feed, determines what transformed.
+        guard kind == .hatch || kind == .evolution,
+              let stages = catalog.family(id: event.familyID)?.stages,
+              let index = stages.firstIndex(where: { $0.id == event.creatureStage.id }),
+              index > 0, stages[index - 1].isEgg == (kind == .hatch) else {
+            previousStage = nil
+            return
+        }
+        previousStage = stages[index - 1]
+    }
 }
 
-struct MonthRecap: Sendable {
+struct MonthRecap: Sendable, Identifiable {
+    var id: Date { month }
+    var label: String { month.formatted(.dateTime.month(.wide).year()) }
     let month: Date
+    let isInProgress: Bool
+    let isPartial: Bool
     let days: [TrendPoint]
     /// Whether each entry in `days` met that day's goal.
     let goalHits: [Bool]
@@ -113,15 +135,19 @@ struct MonthRecap: Sendable {
     let distance: Double
     let averageSteps: Int
     let goalDays: Int
+    let longestGoalStreak: Int
     let dayCount: Int
     let best: TrendPoint?
+    /// Change in daily average, only between adjacent, fully recorded months.
     let previousMonthDelta: Int?
     let marathons: Double
     let discoveries: [RecapDiscovery]
 
-    /// New forms only (hatches, evolutions, maturities), oldest first.
-    var newForms: [RecapDiscovery] { discoveries.filter { $0.kind != .eggAcquired } }
-    var evolutionCount: Int { discoveries.filter { $0.kind == .evolution || $0.kind == .maturity }.count }
+    /// One portrait per distinct form with a milestone, in first appearance order.
+    /// Maturity celebrates an existing form. It never counts as a second evolution.
+    let team: [CreatureStage]
+    var newForms: [RecapDiscovery] { discoveries.filter { $0.kind == .hatch || $0.kind == .evolution } }
+    var evolutionCount: Int { discoveries.filter { $0.kind == .evolution }.count }
 
     var monthName: String { month.formatted(.dateTime.month(.wide)) }
 }
@@ -129,6 +155,8 @@ struct MonthRecap: Sendable {
 struct StatsInsightInput: Sendable {
     let records: [DailyStepRecord]
     let journeyRecords: [DailyStepRecord]
+    let recordedJourney: [DailyStepRecord]
+    let catalog: CreatureCatalog
     let hourly: [HourlyStepRecord]
     let todaySteps: Int
     let dailyGoal: Int
@@ -144,18 +172,18 @@ struct StatsInsights: Sendable {
     let trends: [TrendRange: TrendSnapshot]
     let rhythm: RhythmSnapshot?
     let records: [PersonalRecord]
-    let recap: MonthRecap?
+    let recaps: [MonthRecap]
     let streak: (current: Int, best: Int)
 
-    static let empty = StatsInsights(trends: [:], rhythm: nil, records: [], recap: nil, streak: (0, 0))
+    static let empty = StatsInsights(trends: [:], rhythm: nil, records: [], recaps: [], streak: (0, 0))
 
     private init(trends: [TrendRange: TrendSnapshot],
-                 rhythm: RhythmSnapshot?, records: [PersonalRecord], recap: MonthRecap?,
+                 rhythm: RhythmSnapshot?, records: [PersonalRecord], recaps: [MonthRecap],
                  streak: (current: Int, best: Int)) {
         self.trends = trends
         self.rhythm = rhythm
         self.records = records
-        self.recap = recap
+        self.recaps = recaps
         self.streak = streak
     }
 
@@ -168,9 +196,11 @@ struct StatsInsights: Sendable {
         }
         byDay[today] = max(byDay[today] ?? 0, input.todaySteps)
 
-        let goals = input.goalHistory.sorted { $0.day < $1.day }
+        let goals = input.goalHistory.sorted { $0.day < $1.day }.map {
+            DailyGoalRecord(day: calendar.startOfDay(for: $0.day), goal: $0.goal)
+        }
         func goal(on day: Date) -> Int {
-            max(goals.last(where: { calendar.startOfDay(for: $0.day) <= day })?.goal ?? input.dailyGoal, 1)
+            max(goals.last(where: { $0.day <= day })?.goal ?? input.dailyGoal, 1)
         }
         func days(from start: Date, through end: Date) -> [TrendPoint] {
             var result: [TrendPoint] = []
@@ -198,7 +228,8 @@ struct StatsInsights: Sendable {
         rhythm = Self.rhythm(input: input, today: today, calendar: calendar)
         records = Self.records(byDay: byDay, hourly: input.hourly, input: input, today: today,
                                bestStreak: summary.best, calendar: calendar)
-        recap = Self.recap(today: today, calendar: calendar, days: days, goal: goal, input: input)
+        recaps = Self.archive(input: input, calendar: calendar, today: today,
+                              firstGoal: goals.first?.day, goal: goal)
     }
 
     // MARK: Trends
@@ -387,53 +418,79 @@ struct StatsInsights: Sendable {
 
     // MARK: Recap
 
-    /// The month's recap opens on its last day and stays playable through the 7th of the next month.
-    static func recapMonth(for today: Date, calendar: Calendar) -> (interval: DateInterval, end: Date)? {
-        guard let thisMonth = calendar.dateInterval(of: .month, for: today),
-              let lastDay = calendar.date(byAdding: .day, value: -1, to: thisMonth.end)
-        else { return nil }
-        if calendar.isDate(today, inSameDayAs: lastDay) { return (thisMonth, today) }
-        guard calendar.component(.day, from: today) <= 7,
-              let previous = calendar.dateInterval(of: .month, for: thisMonth.start.addingTimeInterval(-1)),
-              let previousEnd = calendar.date(byAdding: .day, value: -1, to: previous.end)
-        else { return nil }
-        return (previous, previousEnd)
-    }
-
-    private static func recap(
-        today: Date, calendar: Calendar, days: (Date, Date) -> [TrendPoint],
-        goal: (Date) -> Int, input: StatsInsightInput
-    ) -> MonthRecap? {
-        guard let (month, end) = recapMonth(for: today, calendar: calendar) else { return nil }
-
-        let monthDays = days(month.start, end)
-        let total = monthDays.reduce(0) { $0 + $1.steps }
-        guard total > 0 else { return nil }
-        let previousStart = calendar.date(byAdding: .month, value: -1, to: month.start) ?? month.start
-        let previousEnd = calendar.date(byAdding: .day, value: -1, to: month.start) ?? month.start
-        let previous = days(previousStart, previousEnd)
-        let previousTotal = previous.reduce(0) { $0 + $1.steps }
-        let average = total / max(monthDays.count, 1)
-        let previousAverage = previous.isEmpty ? 0 : previousTotal / previous.count
-        let discoveries = input.discoveries
-            .filter { month.contains($0.timestamp) }
-            .sorted { $0.timestamp < $1.timestamp }
-            .map { event in
-                RecapDiscovery(
-                    id: event.id,
-                    stage: CreatureStage(familyID: event.familyID, name: event.name, imageKey: event.imageKey,
-                                         stage: event.stage, types: event.types, description: event.description),
-                    kind: event.kind, date: event.timestamp)
+    private static func archive(
+        input: StatsInsightInput, calendar: Calendar, today: Date,
+        firstGoal: Date?, goal: (Date) -> Int
+    ) -> [MonthRecap] {
+        // Analytics is a rolling year. Journey days fill in older months. Both
+        // are daily totals, so overlapping samples replace rather than add.
+        // Exclude the recording tool's temporary display and badge offsets.
+        var recorded: [Date: Int] = [:]
+        for source in [input.records, input.recordedJourney] {
+            for record in source where record.day <= input.now {
+                recorded[calendar.startOfDay(for: record.day)] = max(record.steps, 0)
             }
-        let hits = monthDays.map { $0.steps >= goal($0.date) }
-        return MonthRecap(
-            month: month.start, days: monthDays, goalHits: hits, totalSteps: total,
-            distance: input.distanceUnit.value(forSteps: total), averageSteps: average,
-            goalDays: hits.filter { $0 }.count, dayCount: monthDays.count,
-            best: monthDays.max { $0.steps < $1.steps },
-            previousMonthDelta: previousAverage > 0
-                ? Int((Double(average - previousAverage) / Double(previousAverage) * 100).rounded()) : nil,
-            marathons: Double(total) * 0.000762 / 42.195, discoveries: discoveries)
+        }
+        let goalStart = firstGoal ?? input.recordedJourney.first.map { calendar.startOfDay(for: $0.day) }
+        func monthStart(_ date: Date) -> Date {
+            calendar.dateInterval(of: .month, for: date)?.start ?? calendar.startOfDay(for: date)
+        }
+        let events = Dictionary(grouping: input.discoveries.filter { $0.timestamp <= input.now }) {
+            monthStart($0.timestamp)
+        }
+        let starts = Set(recorded.compactMap { $0.value > 0 ? monthStart($0.key) : nil }).union(events.keys)
+
+        var months: [MonthRecap] = []
+        for start in starts.sorted() {
+            guard let interval = calendar.dateInterval(of: .month, for: start) else { continue }
+            let inProgress = today < interval.end
+            var days: [TrendPoint] = []
+            var hits: [Bool] = []
+            var covered = 0
+            var run = 0
+            var longest = 0
+            var day = start
+            while day <= today && day < interval.end {
+                let sample = recorded[day]
+                if sample != nil { covered += 1 }
+                days.append(TrendPoint(date: day, steps: sample ?? 0))
+                // Imported steps before a player's first goal cannot earn a goal day.
+                let hit = (goalStart.map { day >= $0 } ?? false) && (sample ?? 0) >= goal(day)
+                hits.append(hit)
+                run = hit ? run + 1 : 0
+                longest = max(longest, run)
+                guard let next = calendar.date(byAdding: .day, value: 1, to: day) else { break }
+                day = next
+            }
+
+            let partial = inProgress || covered < days.count
+            let total = days.reduce(0) { $0 + $1.steps }
+            var delta: Int?
+            if !partial, let previous = months.last, !previous.isPartial, previous.totalSteps > 0,
+               calendar.date(byAdding: .month, value: 1, to: previous.month) == start {
+                let average = Double(total) / Double(days.count)
+                let baseline = Double(previous.totalSteps) / Double(previous.dayCount)
+                delta = Int(((average / baseline - 1) * 100).rounded())
+            }
+
+            let discoveries = (events[start] ?? []).sorted { $0.timestamp < $1.timestamp }
+                .map { RecapDiscovery(event: $0, catalog: input.catalog) }
+            var seen = Set<String>()
+            let team = discoveries.compactMap { event -> CreatureStage? in
+                guard event.kind != .eggAcquired, !event.stage.isEgg,
+                      seen.insert(event.stage.id).inserted else { return nil }
+                return event.stage
+            }
+            months.append(MonthRecap(
+                month: start, isInProgress: inProgress, isPartial: partial,
+                days: days, goalHits: hits, totalSteps: total,
+                distance: input.distanceUnit.value(forSteps: total), averageSteps: total / max(covered, 1),
+                goalDays: hits.filter { $0 }.count, longestGoalStreak: longest, dayCount: days.count,
+                best: total > 0 ? days.max { $0.steps < $1.steps } : nil,
+                previousMonthDelta: delta, marathons: Double(total) * 0.000762 / 42.195,
+                discoveries: discoveries, team: team))
+        }
+        return months.reversed()
     }
 }
 

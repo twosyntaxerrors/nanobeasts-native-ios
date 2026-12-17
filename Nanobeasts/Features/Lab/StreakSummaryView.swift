@@ -115,7 +115,7 @@ struct StreakSummaryView: View {
             .foregroundStyle(NanoTheme.background)
             .padding(.horizontal, 20)
             .frame(maxWidth: .infinity, minHeight: 56)
-            .background(NanoTheme.orange, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .background(NanoTheme.orange, in: PixelRect(cornerRadius: 16, style: .continuous))
             .contentShape(Rectangle())
         }
         .buttonStyle(StreakPressStyle(reduceMotion: suppressMotion))
@@ -217,9 +217,9 @@ private struct StreakShareCard: View {
                                startPoint: .center, endPoint: .bottom)
             }
         }
-        .clipShape(RoundedRectangle(cornerRadius: 30, style: .continuous))
+        .clipShape(PixelRect(cornerRadius: 30, style: .continuous))
         .overlay {
-            RoundedRectangle(cornerRadius: 30, style: .continuous)
+            PixelRect(cornerRadius: 30, style: .continuous)
                 .strokeBorder(LinearGradient(colors: [NanoTheme.orange.opacity(0.45), NanoTheme.ink.opacity(0.06)],
                                              startPoint: .top, endPoint: .bottom), lineWidth: 1)
         }
@@ -259,7 +259,7 @@ private struct StreakShareCard: View {
                     .frame(maxWidth: .infinity, minHeight: 64)
                     .background {
                         if isSelected, let namespace {
-                            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            PixelRect(cornerRadius: 12, style: .continuous)
                                 .fill(NanoTheme.ink.opacity(0.08))
                                 .matchedGeometryEffect(id: "selected-day", in: namespace)
                         }

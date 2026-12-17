@@ -11,6 +11,7 @@ end = source.index('    private func purchaseErrorMessage(', start)
 methods = source[start:end].replace('private func', 'func')
 harness = r'''
 import Foundation
+enum RevenueCat { enum ErrorCode: Error { case storeProblemError, networkError, unknownError } }
 enum ProductType { case nonConsumable, subscription }
 struct Product {
     let productIdentifier: String
@@ -29,6 +30,7 @@ struct PurchaseResult { var userCancelled = false; var customerInfo = 1 }
 }
 @MainActor final class Store {
     var isPremium = false, accessUpdates = 0
+    func refreshSubscriptionStatus(forceRefresh: Bool) async { preconditionFailure("Unexpected subscription refresh") }
     func applyRevenueCatPurchase(_ info: Int) async { accessUpdates += 1; isPremium = true }
     func applyRevenueCatCustomerInfo(_ info: Int) async { accessUpdates += 1; isPremium = true }
 }

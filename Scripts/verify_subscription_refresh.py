@@ -358,6 +358,7 @@ with tempfile.TemporaryDirectory(prefix='nano-refresh-checks-') as temp_dir:
 
 ui = (root/'Nanobeasts/App/AppRootView.swift').read_text()
 assert 'if store.onboardingCompleted, !subscriptionIsReady {' in ui
-assert 'if store.onboardingCompleted, subscriptionIsReady, !store.isPremium {' in ui
+assert 'subscriptionIsReady && store.onboardingCompleted' in ui
+assert '.allowsHitTesting(hasAppAccess && homeMilestone == nil)' in ui
 assert '.task { await store.observeSubscriptionUpdates() }' in ui
 print('PASS: Launch gate waits for initial subscription resolution and starts the update observer.')

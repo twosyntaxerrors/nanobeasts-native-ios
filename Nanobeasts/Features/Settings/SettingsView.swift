@@ -9,6 +9,9 @@ struct SettingsView: View {
     @Environment(\.appTourFocus) private var tourFocus
     var isTourPreview = false
     var onExitReplay: (() -> Void)? = nil
+#if DEBUG
+    @State private var showsLab = false
+#endif
     @State private var confirmsReset = false
     @State private var showsPaywall = false
     @State private var goalDraft = 10_000
@@ -32,6 +35,19 @@ struct SettingsView: View {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 12) {
                     SettingsScreenHeader()
+#if DEBUG
+                    if !isTourPreview && onExitReplay == nil {
+                        Button { showsLab = true } label: {
+                            HStack(spacing: 12) {
+                                UpdateArt.view("nano-greeting").resizable().interpolation(.none).scaledToFit()
+                                    .frame(width: 36, height: 62).accessibilityHidden(true)
+                                Text("Preview full onboarding").font(.custom("Jersey20-Regular", size: 24))
+                                Spacer()
+                                Image(systemName: "chevron.right")
+                            }.padding(12).foregroundStyle(NanoTheme.teal)
+                        }.buttonStyle(SettingsRowPressStyle()).settingsGroup()
+                    }
+#endif
 
                     if let onExitReplay {
                         Button(action: onExitReplay) {
@@ -68,9 +84,6 @@ struct SettingsView: View {
                         SettingsThemePicker(selection: $appearance, hapticsEnabled: store.hapticsEnabled)
                             .padding(14)
                         SettingsDivider()
-                        SettingsAccentPicker(selection: $store.interfaceAccent, hapticsEnabled: store.hapticsEnabled)
-                            .padding(14)
-                        SettingsDivider()
                         SettingsToggleRow(symbol: "figure.walk.motion", title: String(localized: "Reduce Motion"),
                                           isOn: $store.reduceMotion)
                         SettingsDivider()
@@ -86,12 +99,6 @@ struct SettingsView: View {
                     }
                     .settingsGroup()
                     SettingsFootnote(String(localized: "Reduce Motion uses calmer transitions and turns off creature animations."))
-
-                    #if DEBUG
-                    HomeBackdropPreviewPicker()
-                        .padding(14)
-                        .settingsGroup()
-                    #endif
 
                     StatsSectionHeader(number: 3, title: String(localized: "NOTIFICATIONS"))
                     notificationSettings
@@ -221,6 +228,12 @@ struct SettingsView: View {
             if phase == .active, !isTourPreview { Task { await notifications.refreshAuthorization() } }
         }
         .manageSubscriptionsSheet(isPresented: $showsManageSubscriptions)
+#if DEBUG
+        .onAppear {
+            if PerfProbe.mode == "labpreview" && !store.isOnboardingReplay { showsLab = true }
+        }
+        .fullScreenCover(isPresented: $showsLab) { RetroLabPreview() }
+#endif
         .sheet(isPresented: $showsFeedbackMail) {
             FeedbackMailComposer(email: FeedbackEmail(isPremium: store.isPremium))
                 .ignoresSafeArea()
@@ -453,7 +466,7 @@ private struct SettingsIcon: View {
             .font(.system(size: 14, weight: .semibold))
             .foregroundStyle(tint)
             .frame(width: 32, height: 32)
-            .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(tint.opacity(0.12)))
+            .background(PixelRect(cornerRadius: 10, style: .continuous).fill(tint.opacity(0.12)))
             .accessibilityHidden(true)
     }
 }
@@ -505,18 +518,26 @@ private struct SettingsRowLabel: View {
 private struct SettingsToggleRow: View {
     let symbol: String
     let title: String
+    var subtitle: String? = nil
     @Binding var isOn: Bool
 
     var body: some View {
         Toggle(isOn: $isOn) {
             HStack(spacing: 12) {
                 SettingsIcon(symbol: symbol)
-                Text(title)
-                    .font(NanoFont.aldrich(14))
-                    .foregroundStyle(NanoTheme.text)
+                VStack(alignment: .leading, spacing: 5) {
+                    Text(title)
+                        .font(NanoFont.aldrich(14))
+                        .foregroundStyle(NanoTheme.text)
+                    if let subtitle {
+                        Text(subtitle)
+                            .font(NanoFont.pixel(7))
+                            .foregroundStyle(NanoTheme.secondaryText)
+                    }
+                }
             }
         }
-        .tint(NanoTheme.teal)
+        .toggleStyle(PixelToggleStyle())
         .padding(.horizontal, 14)
         .frame(minHeight: 54)
     }
@@ -605,7 +626,7 @@ private struct SettingsProfileCard: View {
                 .font(NanoFont.aldrich(10)).tracking(1.2)
                 .foregroundStyle(isPremium ? NanoTheme.onAccent : NanoTheme.secondaryText)
                 .padding(.horizontal, 10).frame(height: 24)
-                .background(Capsule().fill(isPremium ? NanoTheme.teal : NanoTheme.ink.opacity(0.08)))
+                .background(PixelRect(cornerRadius: 8).fill(isPremium ? NanoTheme.teal : NanoTheme.ink.opacity(0.08)))
         }
         .statsPanel(tint: tint, glow: 0.16, padding: 14)
         .accessibilityElement(children: .combine)
@@ -633,7 +654,7 @@ private struct SettingsThemePicker: View {
                             ThemePreview(option: option)
                                 .frame(height: 92)
                                 .overlay {
-                                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                    PixelRect(cornerRadius: 12, style: .continuous)
                                         .strokeBorder(selection == option ? NanoTheme.teal : NanoTheme.ink.opacity(0.12),
                                                       lineWidth: selection == option ? 2 : 1)
                                 }
@@ -688,7 +709,7 @@ private struct ThemePreview: View {
                     }
             }
         }
-        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .clipShape(PixelRect(cornerRadius: 12, style: .continuous))
         .accessibilityHidden(true)
     }
 
@@ -696,79 +717,17 @@ private struct ThemePreview: View {
         ZStack(alignment: .top) {
             palette.page
             VStack(alignment: .leading, spacing: 5) {
-                Capsule().fill(palette.line).frame(width: 30, height: 4)
-                RoundedRectangle(cornerRadius: 5).fill(palette.card)
+                PixelRect(cornerRadius: 8).fill(palette.line).frame(width: 30, height: 4)
+                PixelRect(cornerRadius: 5).fill(palette.card)
                     .overlay(alignment: .leading) {
                         Circle().fill(NanoTheme.teal).frame(width: 10, height: 10).padding(.leading, 6)
                     }
                     .frame(height: 22)
-                RoundedRectangle(cornerRadius: 5).fill(palette.card).frame(height: 14)
-                RoundedRectangle(cornerRadius: 5).fill(palette.card).frame(height: 14)
+                PixelRect(cornerRadius: 5).fill(palette.card).frame(height: 14)
+                PixelRect(cornerRadius: 5).fill(palette.card).frame(height: 14)
             }
             .padding(9)
         }
-    }
-}
-
-private struct SettingsAccentPicker: View {
-    @Binding var selection: NanoAccent
-    let hapticsEnabled: Bool
-    /// Until the player picks a swatch, the accent is their creature's colour.
-    @State private var isChosen = NanoAccentPreference.isChosen
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Text("ACCENT")
-                    .font(NanoFont.aldrich(10)).tracking(1.3)
-                    .foregroundStyle(NanoTheme.secondaryText)
-                Spacer()
-                Text(isChosen ? selection.displayName : String(localized: "Creature"))
-                    .font(NanoFont.aldrich(12))
-                    .foregroundStyle(NanoTheme.teal)
-            }
-            HStack(spacing: 0) {
-                ForEach(NanoAccent.allCases) { accent in
-                    swatch(accent).frame(maxWidth: .infinity)
-                }
-            }
-        }
-    }
-
-    private func swatch(_ accent: NanoAccent) -> some View {
-        let isSelected = isChosen && selection == accent
-        let color = Color.nanoVivid(accent.color)
-
-        return Button {
-            let wasChosen = isChosen
-            NanoAccentPreference.isChosen = true
-            isChosen = true
-            guard selection != accent || !wasChosen else { return }
-            selection = accent
-            if hapticsEnabled {
-                UISelectionFeedbackGenerator().selectionChanged()
-            }
-        } label: {
-            Circle()
-                .fill(color)
-                .frame(width: 34, height: 34)
-                .overlay {
-                    if isSelected {
-                        Image(systemName: "checkmark")
-                            .font(.system(size: 13, weight: .bold))
-                            .foregroundStyle(NanoTheme.onAccent)
-                    }
-                }
-                .padding(3)
-                .overlay {
-                    Circle().strokeBorder(isSelected ? color : .clear, lineWidth: 2)
-                }
-                .frame(width: 44, height: 44)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(SettingsAccentSwatchButtonStyle())
-        .accessibilityLabel("\(accent.displayName) accent")
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
 
@@ -852,7 +811,7 @@ private struct DailyObjectiveCard: View {
                         .foregroundStyle(NanoTheme.onAccent)
                         .frame(maxWidth: .infinity)
                         .frame(height: 48)
-                        .background(Capsule().fill(NanoTheme.teal))
+                        .background(PixelRect(cornerRadius: 8).fill(NanoTheme.teal))
                 }
                 .buttonStyle(SettingsAccentSwatchButtonStyle())
                 .transition(.opacity.combined(with: .scale(scale: 0.98)))
@@ -876,6 +835,7 @@ private struct DailyObjectiveCard: View {
 }
 
 struct EvolutionLifecycleExperience: View {
+    @Environment(\.labPreview) private var lab
     private enum TransitionMedia {
         case transparentWebP(URL, duration: Duration)
         case video(URL, duration: Duration)
@@ -1084,6 +1044,9 @@ struct EvolutionLifecycleExperience: View {
         switch phase {
         case .hatch:
             let name = displayStage.name.lowercased().filter(\.isLetter)
+            if let clip = HomeV3.hatch(displayStage) {
+                return .transparentWebP(clip.url, duration: clip.duration)
+            }
             if let clip = ExpandedRosterAssets.transition(named: name + "-hatch") {
                 return .transparentWebP(clip.url, duration: clip.duration)
             }
@@ -1095,6 +1058,9 @@ struct EvolutionLifecycleExperience: View {
             guard let previousStage else { return nil }
             let from = previousStage.name.lowercased().filter(\.isLetter)
             let to = displayStage.name.lowercased().filter(\.isLetter)
+            if let clip = HomeV3.evolution(from: previousStage, to: displayStage) {
+                return .transparentWebP(clip.url, duration: clip.duration)
+            }
             if let clip = ExpandedRosterAssets.transition(named: from + "-" + to + "-evolution") {
                 return .transparentWebP(clip.url, duration: clip.duration)
             }
@@ -1136,7 +1102,7 @@ struct EvolutionLifecycleExperience: View {
 
     var body: some View {
         ZStack {
-            NanoTheme.background.ignoresSafeArea()
+            (lab ? LabPalette.ink : NanoTheme.background).ignoresSafeArea()
             LabGridBackground().ignoresSafeArea()
             LifecycleParticleField()
                 .opacity(phase == .selection ? 0.18 : 0.55)
@@ -1204,11 +1170,11 @@ struct EvolutionLifecycleExperience: View {
                         ? "LIFECYCLE PREVIEW"
                         : phase == .assigned ? "RESEARCHER INITIATION" : "EVOLUTION SIGNAL"
                 )
-                    .font(NanoFont.aldrich(10))
+                    .font(lab ? LabPalette.type(18) : NanoFont.aldrich(10))
                     .tracking(1.7)
-                    .foregroundStyle(NanoTheme.teal)
+                    .foregroundStyle(lab ? LabPalette.blue : NanoTheme.teal)
                 Text(phase.shortTitle)
-                    .font(NanoFont.aldrich(20))
+                    .font(lab ? LabPalette.type(28) : NanoFont.aldrich(20))
                     .tracking(1.1)
             }
 
@@ -1254,7 +1220,7 @@ struct EvolutionLifecycleExperience: View {
     private var phaseRail: some View {
         HStack(spacing: 5) {
             ForEach(Phase.allCases, id: \.rawValue) { item in
-                Capsule()
+                PixelRect(cornerRadius: 8)
                     .fill(item.rawValue <= phase.rawValue ? NanoTheme.teal : Color.white.opacity(0.10))
                     .frame(height: 3)
             }
@@ -1344,7 +1310,7 @@ struct EvolutionLifecycleExperience: View {
                         .mask(Circle().frame(width: 280, height: 280))
                 }
             }
-            .frame(height: 330)
+            .frame(height: lab ? 280 : 330)
 
             Group {
                 if transitionMedia != nil, !transitionFinished {
@@ -1352,25 +1318,25 @@ struct EvolutionLifecycleExperience: View {
                         Text(phase == .hatch ? "HATCHING SEQUENCE" : "EVOLUTION IN PROGRESS")
                             .font(NanoFont.aldrich(11))
                             .tracking(1.8)
-                            .foregroundStyle(NanoTheme.teal)
+                            .foregroundStyle(lab ? LabPalette.blue : NanoTheme.teal)
                         ProgressView()
                             .tint(NanoTheme.teal)
                     }
                 } else {
                     VStack(spacing: 8) {
                         Label(phaseKicker, systemImage: phaseSymbol)
-                            .font(NanoFont.aldrich(10))
+                            .font(lab ? LabPalette.type(18) : NanoFont.aldrich(10))
                             .tracking(1.5)
                             .foregroundStyle(phaseTint)
 
                         Text(revealTitle)
-                            .font(.system(size: 31, weight: .bold, design: .rounded))
+                            .font(lab ? LabPalette.type(30) : .system(size: 31, weight: .bold, design: .rounded))
                             .multilineTextAlignment(.center)
                             .fixedSize(horizontal: false, vertical: true)
                             .minimumScaleFactor(0.75)
 
                         Text(revealCopy)
-                            .font(NanoFont.aldrich(12))
+                            .font(lab ? LabPalette.type(20) : NanoFont.aldrich(12))
                             .foregroundStyle(NanoTheme.secondaryText)
                             .multilineTextAlignment(.center)
                             .lineSpacing(4)
@@ -1464,9 +1430,9 @@ struct EvolutionLifecycleExperience: View {
             }
         }
         .background(Color.clear)
-        .clipShape(RoundedRectangle(cornerRadius: 34, style: .continuous))
+        .clipShape(PixelRect(cornerRadius: 34, style: .continuous))
         .overlay {
-            RoundedRectangle(cornerRadius: 34, style: .continuous)
+            PixelRect(cornerRadius: 34, style: .continuous)
                 .stroke(
                     LinearGradient(
                         colors: [NanoTheme.teal, NanoTheme.cyan.opacity(0.55)],
@@ -1608,7 +1574,7 @@ struct EvolutionLifecycleExperience: View {
                         .padding(.vertical, 14)
                         .frame(maxWidth: .infinity)
                         .background(
-                            RoundedRectangle(cornerRadius: 22, style: .continuous)
+                            PixelRect(cornerRadius: 22, style: .continuous)
                                 .fill(
                                     selectedEgg?.id == egg.id
                                         ? NanoTheme.teal.opacity(0.10)
@@ -1642,20 +1608,20 @@ struct EvolutionLifecycleExperience: View {
         Button(action: advance) {
             HStack(spacing: 9) {
                 Text(actionTitle)
-                    .font(NanoFont.aldrich(13))
+                    .font(lab ? LabPalette.type(22) : NanoFont.aldrich(13))
                     .tracking(0.8)
                 Image(systemName: phase == .newAssignment ? "checkmark" : "arrow.right")
             }
-            .foregroundStyle(.black)
+            .foregroundStyle(lab ? Color.white : Color.black)
             .frame(maxWidth: .infinity)
             .frame(height: 54)
             .background(
                 LinearGradient(
-                    colors: [NanoTheme.teal, NanoTheme.cyan],
+                    colors: lab ? [LabPalette.button, LabPalette.button] : [NanoTheme.teal, NanoTheme.cyan],
                     startPoint: .leading,
                     endPoint: .trailing
                 ),
-                in: RoundedRectangle(cornerRadius: 18, style: .continuous)
+                in: PixelRect(cornerRadius: 18, style: .continuous)
             )
         }
         .buttonStyle(.plain)
@@ -1700,7 +1666,7 @@ struct EvolutionLifecycleExperience: View {
     }
 
     private var phaseTint: Color {
-        phase == .maturity ? Color.yellow : NanoTheme.teal
+        phase == .maturity ? Color.yellow : (lab ? LabPalette.blue : NanoTheme.teal)
     }
 
     private var revealTitle: String {
@@ -2038,7 +2004,7 @@ struct HatchEvolutionPreludeOverlay: View {
                         )
                     )
 
-                Capsule()
+                PixelRect(cornerRadius: 8)
                     .fill(NanoTheme.teal)
                     .frame(width: beat == 0 ? 34 : 118, height: 3)
                     .shadow(color: NanoTheme.teal, radius: 10)
@@ -2109,7 +2075,7 @@ private struct MaturityConfettiParticle: View {
     let containerSize: CGSize
 
     var body: some View {
-        RoundedRectangle(cornerRadius: 2, style: .continuous)
+        PixelRect(cornerRadius: 2, style: .continuous)
             .fill(color)
             .frame(width: particleWidth, height: particleHeight)
             .rotationEffect(.degrees(exploded ? Double(index * 83) : 0))
@@ -2157,11 +2123,11 @@ private struct LifecycleDexScanner: View {
     var body: some View {
         GeometryReader { proxy in
             ZStack {
-                RoundedRectangle(cornerRadius: 30, style: .continuous)
+                PixelRect(cornerRadius: 30, style: .continuous)
                     .fill(NanoTheme.surface.opacity(0.88))
 
                 LabGridBackground()
-                    .clipShape(RoundedRectangle(cornerRadius: 30, style: .continuous))
+                    .clipShape(PixelRect(cornerRadius: 30, style: .continuous))
 
                 if completed {
                     AnimatedCreatureArtworkView(stage: stage)
@@ -2208,7 +2174,7 @@ private struct LifecycleDexScanner: View {
                             .padding(.horizontal, 10)
                             .frame(height: 30)
                             .background(
-                                Capsule()
+                                PixelRect(cornerRadius: 8)
                                     .fill(NanoTheme.background.opacity(0.92))
                                     .stroke(NanoTheme.teal.opacity(0.55), lineWidth: 1)
                             )
@@ -2224,16 +2190,16 @@ private struct LifecycleDexScanner: View {
                     .padding(.horizontal, 12)
                     .frame(height: 32)
                     .background(
-                        Capsule()
+                        PixelRect(cornerRadius: 8)
                             .fill(NanoTheme.background.opacity(0.92))
                             .stroke(NanoTheme.teal.opacity(0.45), lineWidth: 1)
                     )
                 }
                 .padding(14)
             }
-            .clipShape(RoundedRectangle(cornerRadius: 30, style: .continuous))
+            .clipShape(PixelRect(cornerRadius: 30, style: .continuous))
             .overlay(
-                RoundedRectangle(cornerRadius: 30, style: .continuous)
+                PixelRect(cornerRadius: 30, style: .continuous)
                     .stroke(NanoTheme.teal.opacity(0.55), lineWidth: 1)
             )
             .shadow(color: NanoTheme.teal.opacity(completed ? 0.18 : 0.30), radius: 22)

@@ -70,7 +70,9 @@ final class HealthKitClient: @unchecked Sendable {
 
         let calendar = Calendar.autoupdatingCurrent
         let today = calendar.startOfDay(for: Date())
-        let start = min(max(journeyStart, calendar.startOfDay(for: journeyStart)), Date())
+        // The join day counts from midnight so a new player sees their real
+        // steps right away; earlier days stay outside the journey.
+        let start = min(calendar.startOfDay(for: journeyStart), Date())
         let end = Date()
         var predicate = HKQuery.predicateForSamples(
             withStart: start,
@@ -240,8 +242,7 @@ final class PedometerClient: @unchecked Sendable {
                 calendar.date(byAdding: .day, value: 1, to: day) ?? Date(),
                 Date()
             )
-            let queryStart = max(day, journeyStart)
-            let steps = try await querySteps(from: queryStart, to: dayEnd)
+            let steps = try await querySteps(from: day, to: dayEnd)
             records.append(DailyStepRecord(day: day, steps: steps))
             guard let nextDay = calendar.date(byAdding: .day, value: 1, to: day) else { break }
             day = nextDay
@@ -258,7 +259,7 @@ final class PedometerClient: @unchecked Sendable {
 
         let calendar = Calendar.autoupdatingCurrent
         let today = calendar.startOfDay(for: Date())
-        let start = max(today, journeyStart)
+        let start = max(today, calendar.startOfDay(for: journeyStart))
         pedometer.startUpdates(from: start) { data, error in
             guard error == nil, let data else { return }
             let record = DailyStepRecord(

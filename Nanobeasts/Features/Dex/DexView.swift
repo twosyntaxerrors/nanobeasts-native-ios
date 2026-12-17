@@ -196,11 +196,33 @@ struct DexView: View {
                 }
             }
         }
+        #if DEBUG
+        .onReceive(NotificationCenter.default.publisher(for: PerfBenchmark.habitatCommand)) { note in
+            guard PerfProbe.updateReel, let command = note.object as? String else { return }
+            if command == "dex-close" { selection = nil }
+            if command == "dex-found" { foundOnly = true }
+            if command == "dex-first" || command == "dex-second" {
+                let entries = foundStages.filter { !$0.isEgg }
+                let first = entries.first(where: { $0.name == "Glitchlet" }) ?? entries.first
+                let other = entries.last(where: { $0.familyID != first?.familyID })
+                if let stage = command == "dex-first" ? first : other {
+                    PerfProbe.mark("entry." + stage.name)
+                    select(stage)
+                }
+            }
+        }
+        #endif
         .toolbar(.hidden, for: .navigationBar)
         .task(priority: .utility) {
-            // Decode every tile's small art up front so fast flicks never wait on it,
-            // below the visible tiles' own loads.
-            await NanoImageMemoryCache.shared.prewarmThumbnails(store.catalog.creatureStages, maxPixel: Self.tilePixels)
+            // Unknown slots only draw a question mark.
+            let visible = store.catalog.creatureStages.filter {
+                store.dexState(of: $0, in: store.family(of: $0)) != .unknown
+            }
+            let cache = NanoImageMemoryCache.shared
+            await cache.prepareSprites(visible, maxPixel: Self.tilePixels)
+            guard !Task.isCancelled else { return }
+            let remote = visible.filter { PixelArt.imageName(for: $0) == nil }
+            await cache.prewarmThumbnails(remote, maxPixel: Self.tilePixels)
         }
         .onAppear {
             if AppScreenshotScenario.active == .dexDetail, selection == nil {
@@ -229,11 +251,11 @@ struct DexView: View {
         HStack(alignment: .top) {
             VStack(alignment: .leading, spacing: 5) {
                 Text("FIELD DEX")
-                    .font(NanoFont.aldrich(28))
+                    .font(NanoFont.Silk.aldrich(28))
                     .tracking(1.2)
                     .foregroundStyle(NanoTheme.text)
                 Text("Catalog every species you evolve.")
-                    .font(NanoFont.aldrich(13))
+                    .font(NanoFont.Silk.aldrich(13))
                     .foregroundStyle(NanoTheme.secondaryText)
             }
             Spacer()
@@ -242,7 +264,7 @@ struct DexView: View {
                 layoutButton(.families, symbol: "list.bullet.rectangle", label: String(localized: "Families"))
             }
             .padding(3)
-            .background(Capsule().fill(NanoTheme.ink.opacity(0.06)))
+            .background(PixelRect(cornerRadius: 8).fill(NanoTheme.ink.opacity(0.06)))
         }
     }
 
@@ -254,8 +276,8 @@ struct DexView: View {
                 .font(.system(size: 14, weight: .semibold))
                 .foregroundStyle(layout == option ? NanoTheme.onAccent : NanoTheme.secondaryText)
                 .frame(width: 40, height: 34)
-                .background(Capsule().fill(layout == option ? NanoTheme.teal : .clear))
-                .contentShape(Capsule())
+                .background(PixelRect(cornerRadius: 8).fill(layout == option ? NanoTheme.teal : .clear))
+                .contentShape(PixelRect(cornerRadius: 8))
         }
         .buttonStyle(.plain)
         .accessibilityLabel(label)
@@ -271,7 +293,7 @@ struct DexView: View {
         if !chartedFamilies.isEmpty {
             StatsSectionHeader(number: 1, title: String(localized: "YOUR FAMILIES")) {
                 Text("\(chartedFamilies.count)")
-                    .font(NanoFont.spaceMono(11, bold: true))
+                    .font(NanoFont.Silk.spaceMono(11, bold: true))
                     .foregroundStyle(NanoTheme.secondaryText)
             }
             ForEach(chartedFamilies) { family in
@@ -290,11 +312,11 @@ struct DexView: View {
         if !unchartedFamilies.isEmpty {
             StatsSectionHeader(number: chartedFamilies.isEmpty ? 1 : 2, title: String(localized: "UNDISCOVERED")) {
                 Text("\(unchartedFamilies.count)")
-                    .font(NanoFont.spaceMono(11, bold: true))
+                    .font(NanoFont.Silk.spaceMono(11, bold: true))
                     .foregroundStyle(NanoTheme.secondaryText)
             }
             Text("Find an egg to discover a new family.")
-                .font(NanoFont.spaceMono(11))
+                .font(NanoFont.Silk.spaceMono(11))
                 .foregroundStyle(NanoTheme.mutedText)
             LazyVGrid(columns: mysteryColumns, spacing: 8) {
                 ForEach(unchartedFamilies) { family in
@@ -386,10 +408,10 @@ private struct DexProgressCard: View {
                     .shadow(color: NanoTheme.teal.opacity(0.5), radius: 6)
                 VStack(spacing: 0) {
                     Text("\(found)")
-                        .font(NanoFont.aldrich(30))
+                        .font(NanoFont.Silk.aldrich(30))
                         .foregroundStyle(NanoTheme.text)
                     Text("of \(total)")
-                        .font(NanoFont.spaceMono(10))
+                        .font(NanoFont.Silk.spaceMono(10))
                         .foregroundStyle(NanoTheme.secondaryText)
                 }
             }
@@ -397,7 +419,7 @@ private struct DexProgressCard: View {
 
             VStack(alignment: .leading, spacing: 10) {
                 Text("\(Int((completion * 100).rounded()))% CATALOGED")
-                    .font(NanoFont.aldrich(15))
+                    .font(NanoFont.Silk.aldrich(15))
                     .tracking(1)
                     .foregroundStyle(NanoTheme.teal)
                 tally(String(localized: "FAMILIES FOUND"), "\(foundFamilies)/\(totalFamilies)")
@@ -412,11 +434,11 @@ private struct DexProgressCard: View {
     private func tally(_ label: String, _ value: String) -> some View {
         HStack {
             Text(label)
-                .font(NanoFont.aldrich(9)).tracking(1.1)
+                .font(NanoFont.Silk.aldrich(9)).tracking(1.1)
                 .foregroundStyle(NanoTheme.secondaryText)
             Spacer(minLength: 6)
             Text(value)
-                .font(NanoFont.aldrich(15))
+                .font(NanoFont.Silk.aldrich(15))
                 .foregroundStyle(NanoTheme.text)
         }
     }
@@ -442,22 +464,22 @@ private struct DexCompanionCard: View {
 
                 VStack(alignment: .leading, spacing: 5) {
                     Text("ACTIVE COMPANION")
-                        .font(NanoFont.aldrich(9)).tracking(1.3)
+                        .font(NanoFont.Silk.aldrich(9)).tracking(1.3)
                         .foregroundStyle(NanoTheme.secondaryText)
                     Text(stage.name)
-                        .font(NanoFont.aldrich(19))
+                        .font(NanoFont.Silk.aldrich(19))
                         .foregroundStyle(NanoTheme.text)
                         .lineLimit(1).minimumScaleFactor(0.7)
                     if progress.milestone != .complete, progress.allowsProgress {
                         GeometryReader { proxy in
-                            Capsule().fill(NanoTheme.ink.opacity(0.08))
+                            PixelRect(cornerRadius: 8).fill(NanoTheme.ink.opacity(0.08))
                                 .overlay(alignment: .leading) {
-                                    Capsule().fill(tint).frame(width: proxy.size.width * progress.fraction)
+                                    PixelRect(cornerRadius: 8).fill(tint).frame(width: proxy.size.width * progress.fraction)
                                 }
                         }
                         .frame(height: 5)
                         Text(progress.caption)
-                            .font(NanoFont.spaceMono(10))
+                            .font(NanoFont.Silk.spaceMono(10))
                             .foregroundStyle(NanoTheme.secondaryText)
                     } else if let type = stage.types.first {
                         DexTypePill(type: type)
@@ -469,7 +491,7 @@ private struct DexCompanionCard: View {
                 VStack(alignment: .trailing, spacing: 6) {
                     if let number {
                         Text(String(format: "#%03d", number))
-                            .font(NanoFont.spaceMono(11, bold: true))
+                            .font(NanoFont.Silk.spaceMono(11, bold: true))
                             .foregroundStyle(tint)
                     }
                     Image(systemName: "chevron.right")
@@ -525,14 +547,14 @@ private struct DexTypeFilterBar: View {
                     Image(systemName: symbol).font(.system(size: 10, weight: .bold)).foregroundStyle(color)
                 }
                 Text(label)
-                    .font(NanoFont.aldrich(10)).tracking(0.8)
+                    .font(NanoFont.Silk.aldrich(10)).tracking(0.8)
                     .foregroundStyle(isSelected ? NanoTheme.text : NanoTheme.secondaryText)
             }
             .padding(.horizontal, 12)
             .frame(height: 34)
-            .background(Capsule().fill(isSelected ? color.opacity(0.24) : NanoTheme.ink.opacity(0.05)))
-            .overlay(Capsule().strokeBorder(isSelected ? color.opacity(0.8) : .clear, lineWidth: 1))
-            .contentShape(Capsule())
+            .background(PixelRect(cornerRadius: 8).fill(isSelected ? color.opacity(0.24) : NanoTheme.ink.opacity(0.05)))
+            .overlay(PixelRect(cornerRadius: 8).strokeBorder(isSelected ? color.opacity(0.8) : .clear, lineWidth: 1))
+            .contentShape(PixelRect(cornerRadius: 8))
         }
         .buttonStyle(.plain)
         .accessibilityLabel(accessibility)
@@ -564,7 +586,7 @@ struct DexSlot: View {
     var body: some View {
         VStack(spacing: 6) {
             ZStack {
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                RoundedRectangle(cornerRadius: 9, style: .continuous)
                     .fill(state.isRevealed
                           ? AnyShapeStyle(RadialGradient(colors: [tint.opacity(0.34), tint.opacity(0.08)],
                                                          center: .center, startRadius: 2, endRadius: 46))
@@ -576,31 +598,32 @@ struct DexSlot: View {
                     DexSilhouette(stage: stage).padding(stage.isEgg ? 12 : 6)
                 case .unknown:
                     Text("?")
-                        .font(NanoFont.aldrich(22))
+                        .font(NanoFont.Silk.aldrich(22))
                         .foregroundStyle(NanoTheme.mutedText)
                 }
             }
             .aspectRatio(1, contentMode: .fit)
             .overlay {
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .strokeBorder(state == .current ? tint : state == .unknown ? NanoTheme.ink.opacity(0.08) : .clear,
-                                  style: StrokeStyle(lineWidth: state == .current ? 2 : 1,
-                                                     dash: state == .unknown ? [4, 3] : []))
+                if state == .current || state == .unknown {
+                    RoundedRectangle(cornerRadius: 9, style: .continuous)
+                        .strokeBorder(state == .current ? tint : NanoTheme.ink.opacity(0.08),
+                                      lineWidth: state == .current ? 2 : 1)
+                }
             }
             .overlay(alignment: .top) {
                 if state == .current {
                     Text("ACTIVE")
-                        .font(NanoFont.aldrich(7)).tracking(0.8)
+                        .font(NanoFont.Silk.aldrich(7)).tracking(0.8)
                         .foregroundStyle(NanoTheme.onAccent)
                         .padding(.horizontal, 5).frame(height: 13)
-                        .background(Capsule().fill(tint))
+                        .background(PixelRect(cornerRadius: 8).fill(tint))
                         .offset(y: -6)
                 }
             }
 
             if showsCaption {
                 Text(state.isRevealed ? (stage.isEgg ? String(localized: "Egg") : stage.name) : "???")
-                    .font(NanoFont.aldrich(9))
+                    .font(NanoFont.Silk.aldrich(9))
                     .foregroundStyle(state.isRevealed ? NanoTheme.text : NanoTheme.mutedText)
                     .lineLimit(1).minimumScaleFactor(0.7)
             }
@@ -632,19 +655,19 @@ private struct DexFamilyRow: View {
             HStack(spacing: 8) {
                 Circle().fill(tint).frame(width: 7, height: 7)
                 Text(displayName.uppercased())
-                    .font(NanoFont.aldrich(12)).tracking(1)
+                    .font(NanoFont.Silk.aldrich(12)).tracking(1)
                     .foregroundStyle(NanoTheme.text)
                     .lineLimit(1).minimumScaleFactor(0.75)
                 Spacer(minLength: 4)
                 if isComplete {
                     Label("COMPLETE", systemImage: "checkmark.seal.fill")
-                        .font(NanoFont.aldrich(8)).tracking(0.8)
+                        .font(NanoFont.Silk.aldrich(8)).tracking(0.8)
                         .foregroundStyle(.black)
                         .padding(.horizontal, 8).frame(height: 20)
-                        .background(Capsule().fill(Self.gold))
+                        .background(PixelRect(cornerRadius: 8).fill(Self.gold))
                 } else {
                     Text("\(foundCount)/\(forms.count)")
-                        .font(NanoFont.spaceMono(11, bold: true))
+                        .font(NanoFont.Silk.spaceMono(11, bold: true))
                         .foregroundStyle(NanoTheme.secondaryText)
                 }
             }
@@ -670,7 +693,7 @@ private struct DexFamilyRow: View {
         .statsPanel(tint: tint, glow: 0.14, padding: 14)
         .overlay {
             if isComplete {
-                RoundedRectangle(cornerRadius: 28, style: .continuous)
+                PixelRect(cornerRadius: 28, style: .continuous)
                     .strokeBorder(Self.gold.opacity(0.55), lineWidth: 1.5)
             }
         }
@@ -689,12 +712,12 @@ private struct DexGridTile: View {
             ZStack(alignment: .topLeading) {
                 DexSlot(stage: stage, state: state, tint: tint, showsCaption: false)
                 Text(String(format: "#%03d", number))
-                    .font(NanoFont.spaceMono(9, bold: true))
+                    .font(NanoFont.Silk.spaceMono(9, bold: true))
                     .foregroundStyle(state.isRevealed ? tint : NanoTheme.mutedText)
                     .padding(8)
             }
             Text(state.isRevealed ? stage.name : "???")
-                .font(NanoFont.aldrich(11))
+                .font(NanoFont.Silk.aldrich(11))
                 .foregroundStyle(state.isRevealed ? NanoTheme.text : NanoTheme.mutedText)
                 .lineLimit(1).minimumScaleFactor(0.7)
         }
@@ -707,11 +730,11 @@ private struct DexMysteryTile: View {
     var body: some View {
         VStack(spacing: 6) {
             ZStack {
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                RoundedRectangle(cornerRadius: 9)
                     .fill(NanoTheme.ink.opacity(0.03))
                     .overlay {
-                        RoundedRectangle(cornerRadius: 16, style: .continuous)
-                            .strokeBorder(NanoTheme.ink.opacity(0.08), style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
+                        RoundedRectangle(cornerRadius: 9)
+                            .strokeBorder(NanoTheme.ink.opacity(0.08), lineWidth: 1)
                     }
                 Image(systemName: "questionmark")
                     .font(.system(size: 18, weight: .bold))
@@ -719,7 +742,7 @@ private struct DexMysteryTile: View {
             }
             .aspectRatio(1, contentMode: .fit)
             Text("???")
-                .font(NanoFont.aldrich(9))
+                .font(NanoFont.Silk.aldrich(9))
                 .foregroundStyle(NanoTheme.mutedText)
         }
         .accessibilityElement(children: .ignore)
@@ -731,7 +754,7 @@ private struct DexEmptyFilter: View {
     let message: String
     var body: some View {
         Text(message)
-            .font(NanoFont.spaceMono(12))
+            .font(NanoFont.Silk.spaceMono(12))
             .foregroundStyle(NanoTheme.secondaryText)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 40)
@@ -746,13 +769,13 @@ private struct DexTypePill: View {
         HStack(spacing: 5) {
             Circle().fill(tint).frame(width: 6, height: 6)
             Text(type.localizedForDisplay.uppercased())
-                .font(NanoFont.aldrich(9)).tracking(0.8)
+                .font(NanoFont.Silk.aldrich(9)).tracking(0.8)
                 .foregroundStyle(NanoTheme.text)
         }
         .padding(.horizontal, 9)
         .frame(height: 24)
-        .background(Capsule().fill(tint.opacity(0.2)))
-        .overlay(Capsule().strokeBorder(tint.opacity(0.6), lineWidth: 1))
+        .background(PixelRect(cornerRadius: 8).fill(tint.opacity(0.2)))
+        .overlay(PixelRect(cornerRadius: 8).strokeBorder(tint.opacity(0.6), lineWidth: 1))
     }
 }
 
@@ -761,6 +784,7 @@ private struct DexTypePill: View {
 struct CreatureDetailView: View {
     let isLocked: Bool
     let unlockedEntries: [CreatureStage]
+    let revealAfterScan: Bool
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var accessibilityReduceMotion
@@ -772,16 +796,19 @@ struct CreatureDetailView: View {
     @State private var scanningStageID: String?
     @State private var replayEvent: CreatureDiscoveryEvent?
     @State private var selectedStage: CreatureStage
+    @State private var previewingCry = false
     /// Height of everything below the creature, so the hero can take only what's left.
     @State private var infoHeight: CGFloat = 0
 
     init(
         stage: CreatureStage,
         isLocked: Bool,
-        unlockedEntries: [CreatureStage] = []
+        unlockedEntries: [CreatureStage] = [],
+        revealAfterScan: Bool = false
     ) {
         self.isLocked = isLocked
         self.unlockedEntries = unlockedEntries
+        self.revealAfterScan = revealAfterScan
         _selectedStage = State(initialValue: stage)
     }
 
@@ -812,7 +839,7 @@ struct CreatureDetailView: View {
     var body: some View {
         ZStack {
             NanoTheme.background.ignoresSafeArea()
-            LinearGradient(colors: [tint.opacity(isLocked ? 0.12 : 0.38), tint.opacity(0.06), .clear],
+            LinearGradient(colors: [tint.opacity(isLocked ? 0.04 : 0.10), tint.opacity(0.02), .clear],
                            startPoint: .top, endPoint: .center)
                 .ignoresSafeArea()
                 .animation(.easeInOut(duration: 0.35), value: selectedStage.id)
@@ -850,7 +877,7 @@ struct CreatureDetailView: View {
             // Silhouette and colour come from the same full-size art. Have it in
             // memory before the sweep starts, so the scan always begins on the
             // silhouette instead of on a blank or already coloured specimen.
-            await NanoImageMemoryCache.shared.prewarm([stage])
+            if PixelArt.imageName(for: stage) == nil { await NanoImageMemoryCache.shared.prewarm([stage]) }
             guard !Task.isCancelled, selectedStage.id == stageID else { return }
             scanningStageID = stageID
 
@@ -877,15 +904,25 @@ struct CreatureDetailView: View {
             guard store.hapticsEnabled else { return }
             UISelectionFeedbackGenerator().selectionChanged()
         }
+        .onDisappear {
+            if previewingCry {
+                PlayHardSounds.shared.stop()
+                previewingCry = false
+            }
+        }
         .fullScreenCover(item: $replayEvent) { event in
-            EvolutionLifecycleExperience(
-                catalog: store.catalog,
-                event: event,
-                nextEggs: [],
-                allowsDismissal: true,
-                onChooseEgg: nil
-            )
-            .environment(store)
+            if let milestone = HabitatMilestone(event, catalog: store.catalog) {
+                HabitatReveal(milestone: milestone, origin: .dex) { replayEvent = nil }
+            } else {
+                EvolutionLifecycleExperience(
+                    catalog: store.catalog,
+                    event: event,
+                    nextEggs: [],
+                    allowsDismissal: true,
+                    onChooseEgg: nil
+                )
+                .environment(store)
+            }
         }
     }
 
@@ -939,14 +976,30 @@ struct CreatureDetailView: View {
                 HStack {
                     if let number = store.dexNumber(of: entry) {
                         Text(String(format: "#%03d", number))
-                            .font(NanoFont.spaceMono(13, bold: true))
+                            .font(NanoFont.Silk.spaceMono(13, bold: true))
                             .foregroundStyle(isLocked ? NanoTheme.mutedText : tint)
                     } else {
                         Text(entry.isEgg ? "EGG" : "ENTRY")
-                            .font(NanoFont.spaceMono(13, bold: true))
+                            .font(NanoFont.Silk.spaceMono(13, bold: true))
                             .foregroundStyle(tint)
                     }
                     Spacer()
+                    if !isLocked, !entry.isEgg, scanCompleted, entry.id == scanningStageID {
+                        Button {
+                            let sounds = PlayHardSounds.shared
+                            sounds.prepare(battle: false)
+                            previewingCry = true
+                            sounds.cry(name: entry.name, preview: true)
+                        } label: {
+                            Label("Play cry", systemImage: "waveform")
+                                .font(NanoFont.Silk.aldrich(12))
+                                .foregroundStyle(tint)
+                                .padding(.horizontal, 12).frame(minHeight: 44)
+                                .background(Capsule().fill(tint.opacity(0.12)).frame(height: 32))
+                        }
+                        .buttonStyle(DexPressStyle())
+                        .accessibilityLabel("Play \(entry.name)’s cry")
+                    }
                     Button { dismiss() } label: {
                         Image(systemName: "xmark")
                             .font(.system(size: 14, weight: .bold))
@@ -970,7 +1023,7 @@ struct CreatureDetailView: View {
                 VStack(spacing: Self.spacing) {
                 VStack(spacing: 8) {
                     Text(isLocked ? "???" : entry.name)
-                        .font(NanoFont.aldrich(32))
+                        .font(NanoFont.Silk.aldrich(32))
                         .foregroundStyle(NanoTheme.text)
                         .lineLimit(1).minimumScaleFactor(0.6)
                     if !isLocked {
@@ -995,7 +1048,7 @@ struct CreatureDetailView: View {
                     VStack(alignment: .leading, spacing: 10) {
                         HStack {
                             Text("EVOLUTIONS")
-                                .font(NanoFont.aldrich(10)).tracking(1.4)
+                                .font(NanoFont.Silk.aldrich(10)).tracking(1.4)
                                 .foregroundStyle(NanoTheme.secondaryText)
                             Spacer()
                             if !isLocked, entry.stage > 0 {
@@ -1007,10 +1060,10 @@ struct CreatureDetailView: View {
                                 } label: {
                                     Label(entry.stage == 1 ? "REPLAY HATCH" : "REPLAY EVOLUTION",
                                           systemImage: "play.fill")
-                                        .font(NanoFont.aldrich(9)).tracking(0.6)
+                                        .font(NanoFont.Silk.aldrich(9)).tracking(0.6)
                                         .foregroundStyle(NanoTheme.onAccent)
                                         .padding(.horizontal, 10).frame(height: 28)
-                                        .background(Capsule().fill(tint))
+                                        .background(PixelRect(cornerRadius: 8).fill(tint))
                                 }
                                 .buttonStyle(.plain)
                                 .accessibilityLabel(entry.stage == 1 ? "Replay hatch" : "Replay evolution")
@@ -1033,7 +1086,7 @@ struct CreatureDetailView: View {
                                             tint: tint)
                                         .overlay(alignment: .bottom) {
                                             if member.id == entry.id {
-                                                Capsule().fill(tint).frame(width: 18, height: 3).offset(y: 6)
+                                                PixelRect(cornerRadius: 8).fill(tint).frame(width: 18, height: 3).offset(y: 6)
                                             }
                                         }
                                 }
@@ -1048,18 +1101,21 @@ struct CreatureDetailView: View {
 
                 VStack(alignment: .leading, spacing: 8) {
                     Text("RESEARCH NOTES")
-                        .font(NanoFont.aldrich(10)).tracking(1.4)
+                        .font(NanoFont.Silk.aldrich(10)).tracking(1.4)
                         .foregroundStyle(NanoTheme.secondaryText)
                     Text(isLocked
                          ? String(localized: "This entry is encrypted. Keep walking and evolving creatures to reveal the specimen profile.")
                          : entry.localizedDescription)
-                        .font(NanoFont.aldrich(12))
+                        .font(NanoFont.Silk.aldrich(12))
                         .foregroundStyle(isLocked ? NanoTheme.secondaryText : NanoTheme.text)
                         .lineSpacing(3)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .statsPanel(tint: tint, glow: 0.06, padding: 14)
                 }
+                .opacity(revealAfterScan && !scanCompleted ? 0 : 1)
+                .allowsHitTesting(!revealAfterScan || scanCompleted)
+                .accessibilityHidden(revealAfterScan && !scanCompleted)
                 .onGeometryChange(for: CGFloat.self, of: \.size.height) { infoHeight = $0 }
             }
             .padding(Self.padding)
@@ -1073,16 +1129,16 @@ struct CreatureDetailView: View {
     private func statTile(_ label: String, _ value: String) -> some View {
         VStack(spacing: 4) {
             Text(value)
-                .font(NanoFont.aldrich(16))
+                .font(NanoFont.Silk.aldrich(16))
                 .foregroundStyle(NanoTheme.text)
                 .lineLimit(1).minimumScaleFactor(0.6)
             Text(label)
-                .font(NanoFont.aldrich(8)).tracking(1.2)
+                .font(NanoFont.Silk.aldrich(8)).tracking(1.2)
                 .foregroundStyle(NanoTheme.mutedText)
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 10)
-        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(NanoTheme.ink.opacity(0.05)))
+        .background(PixelRect(cornerRadius: 16, style: .continuous).fill(NanoTheme.ink.opacity(0.05)))
         .accessibilityElement(children: .combine)
     }
 
@@ -1099,13 +1155,13 @@ struct CreatureDetailView: View {
             Image(systemName: "lock.fill")
                 .foregroundStyle(NanoTheme.secondaryText)
             Text(hint)
-                .font(NanoFont.spaceMono(12))
+                .font(NanoFont.Silk.spaceMono(12))
                 .foregroundStyle(NanoTheme.secondaryText)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
         }
         .padding(14)
-        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(NanoTheme.ink.opacity(0.05)))
+        .background(PixelRect(cornerRadius: 16, style: .continuous).fill(NanoTheme.ink.opacity(0.05)))
     }
 }
 
@@ -1126,7 +1182,7 @@ private struct CreatureScannerView: View {
         GeometryReader { proxy in
             ZStack {
                 Circle()
-                    .fill(RadialGradient(colors: [tint.opacity(isLocked ? 0.12 : 0.4), .clear],
+                    .fill(RadialGradient(colors: [tint.opacity(isLocked ? 0.04 : 0.12), .clear],
                                          center: .center, startRadius: 10, endRadius: proxy.size.height * 0.55))
                 Ellipse()
                     .fill(NanoTheme.shadow.opacity(0.35))
@@ -1138,7 +1194,7 @@ private struct CreatureScannerView: View {
                     DexSilhouette(stage: stage, opacity: 0.16)
                         .padding(28)
                 } else if scanCompleted {
-                    AnimatedCreatureArtworkView(stage: stage, isPlaying: animates)
+                    AnimatedCreatureArtworkView(stage: stage, isPlaying: animates, playbackRate: 1.5)
                         .padding(18)
                         .transition(.opacity.combined(with: .scale(scale: 0.96)))
                 } else {

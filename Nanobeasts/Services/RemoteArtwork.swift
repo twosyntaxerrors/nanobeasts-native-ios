@@ -147,11 +147,9 @@ enum R2BadgeManifest {
 
     static func url(for badgeID: String) -> URL? {
         guard approvedBadgeIDs.contains(badgeID) else { return nil }
-        // Bump after replacing artwork in R2: the CDN and on-device caches
-        // treat each URL as immutable, so a new version is a new URL.
         return R2AssetManifest.baseURL
-            .appending(path: "images/badges/\(badgeID).png")
-            .appending(queryItems: [URLQueryItem(name: "v", value: "2")])
+            .appending(path: "images/badges/pixel-v1/\(badgeID).webp")
+            .appending(queryItems: [URLQueryItem(name: "v", value: "1")])
     }
 }
 
@@ -176,6 +174,13 @@ enum R2AnimationManifest {
     ]
 
     static func url(for stage: CreatureStage) -> URL {
+        // Home v3: the Gemini-finished idles (images/home-v3/), when listed.
+        if let v3 = HomeV3.idleURL(for: stage) {
+            #if DEBUG
+            if let local = localCandidate(v3.lastPathComponent) { return local }
+            #endif
+            return v3
+        }
         let normalizedName = stage.name
             .lowercased()
             .filter(\.isLetter)
@@ -583,6 +588,32 @@ final class NanoImageMemoryCache: @unchecked Sendable {
         }
     }
 
+    static func spriteKey(_ name: String, maxPixel: Int) -> String {
+        "sprite:\(name)@\(maxPixel)"
+    }
+
+    /// Expand indexed PNGs off the main thread, once per tile size. Work in
+    /// catalog order so the closest rows are ready first without a CPU spike.
+    func prepareSprites(_ stages: [CreatureStage], maxPixel: Int) async {
+        for stage in stages {
+            guard !Task.isCancelled else { return }
+            guard let name = PixelArt.imageName(for: stage) else { continue }
+            let key = Self.spriteKey(name, maxPixel: maxPixel)
+            _ = await decoded(key) {
+                guard let source = UpdateArt.image(name) else { return nil }
+                let side = CGFloat(maxPixel)
+                let format = UIGraphicsImageRendererFormat()
+                format.scale = 1
+                format.preferredRange = .standard
+                let size = CGSize(width: side, height: side)
+                return UIGraphicsImageRenderer(size: size, format: format).image { context in
+                    context.cgContext.interpolationQuality = .none
+                    source.draw(in: CGRect(origin: .zero, size: size))
+                }
+            }
+        }
+    }
+
     /// Warms small grid artwork, e.g. every Dex tile before the gallery scrolls.
     /// Call from a `.utility` task: awaiting it from a higher-priority one raises
     /// its decodes to that priority, and on-screen tiles then queue behind them.
@@ -629,7 +660,31 @@ struct CreatureArtworkView: View {
             for: NanoImageMemoryCache.creatureKey(stage, maxPixel: maxPixel)))
     }
 
+    private var sprite: UIImage? {
+        guard let name = PixelArt.imageName(for: stage) else { return nil }
+        if let maxPixel, let prepared = NanoImageMemoryCache.shared.image(
+            for: NanoImageMemoryCache.spriteKey(name, maxPixel: maxPixel)) {
+            return prepared
+        }
+        return UpdateArt.image(name)
+    }
+
     var body: some View {
+        if let pixel = sprite {
+            // The retro look: bundled pixel art, scaled without smoothing.
+            Image(uiImage: pixel)
+                .interpolation(.none)
+                .resizable()
+                .scaledToFit()
+                .saturation(isLocked ? 0 : 1)
+                .opacity(isLocked ? 0.18 : 1)
+                .accessibilityLabel(isLocked ? String(localized: "Undiscovered Nanobeast") : stage.name)
+        } else {
+            remoteArtwork
+        }
+    }
+
+    private var remoteArtwork: some View {
         Group {
             if let image {
                 Image(uiImage: image)
@@ -686,6 +741,7 @@ struct AnimatedCreatureArtworkView: View {
     let stage: CreatureStage
     var isPlaying = true
     var preloadsAllFrames = false
+    var playbackRate: Double = 1
     @State private var animationLoaded = false
 
     var body: some View {
@@ -700,6 +756,7 @@ struct AnimatedCreatureArtworkView: View {
                     url: R2AnimationManifest.url(for: stage),
                     isPlaying: isPlaying,
                     preloadsAllFrames: preloadsAllFrames,
+                    pixelated: true, playbackRate: playbackRate,
                     onLoad: { succeeded in
                         animationLoaded = succeeded
                     }
@@ -810,6 +867,30 @@ struct PreloadingStaticCreatureArtworkView: View {
     }
 }
 
+/// A bundled pixel-art loop (APNG), scaled up with hard pixel edges.
+struct PixelAnimationView: UIViewRepresentable {
+    let data: Data
+
+    func makeUIView(context: Context) -> SDAnimatedImageView {
+        let imageView = SDAnimatedImageView()
+        imageView.backgroundColor = .clear
+        imageView.isOpaque = false
+        imageView.contentMode = .scaleAspectFit
+        imageView.isUserInteractionEnabled = false
+        imageView.layer.magnificationFilter = .nearest
+        imageView.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        imageView.setContentHuggingPriority(.defaultLow, for: .vertical)
+        imageView.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        imageView.setContentCompressionResistancePriority(.defaultLow, for: .vertical)
+        imageView.image = SDAnimatedImage(data: data)
+        return imageView
+    }
+
+    func updateUIView(_ imageView: SDAnimatedImageView, context: Context) {
+        if imageView.image != nil, !imageView.isAnimating { imageView.startAnimating() }
+    }
+}
+
 struct RemoteAnimatedWebPView: UIViewRepresentable {
     let url: URL
     var isPlaying = true
@@ -817,6 +898,10 @@ struct RemoteAnimatedWebPView: UIViewRepresentable {
     var freezesOnLastFrame = false
     var preloadsAllFrames = false
     var maxBufferSize: UInt? = nil
+    /// Hard pixel edges when scaled up (pixel-art idles).
+    var pixelated = false
+    /// 1 is the clip's own speed; 1.5 plays it half again as fast.
+    var playbackRate: Double = 1
     let onLoad: (Bool) -> Void
 
     func makeCoordinator() -> Coordinator {
@@ -839,6 +924,10 @@ struct RemoteAnimatedWebPView: UIViewRepresentable {
         imageView.animationRepeatCount = loopCount ?? 0
         imageView.resetFrameIndexWhenStopped = !freezesOnLastFrame
         imageView.isUserInteractionEnabled = false
+        if pixelated {
+            imageView.layer.magnificationFilter = .nearest
+        }
+        imageView.playbackRate = playbackRate
         if let maxBufferSize {
             imageView.maxBufferSize = maxBufferSize
         }
@@ -851,6 +940,7 @@ struct RemoteAnimatedWebPView: UIViewRepresentable {
         imageView.isHidden = false
         imageView.alpha = 1
         imageView.autoPlayAnimatedImage = isPlaying
+        if imageView.playbackRate != playbackRate { imageView.playbackRate = playbackRate }
         imageView.shouldCustomLoopCount = loopCount != nil
         imageView.animationRepeatCount = loopCount ?? 0
         imageView.resetFrameIndexWhenStopped = !freezesOnLastFrame

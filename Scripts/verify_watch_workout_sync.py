@@ -8,6 +8,20 @@ root = pathlib.Path(__file__).resolve().parents[1]
 history = (root / 'Nanobeasts/Features/Settings/WorkoutHistoryView.swift').read_text()
 models = (root / 'Nanobeasts/Models/CreatureModels.swift').read_text()
 domain = models[models.index('struct CreatureStage:'):models.index('enum HealthConnectionState:')]
+# The Mac harness has no iOS protected-data state or app catalog. Only the
+# fields used by the extracted history code are needed for these fixtures.
+domain += """
+extension String { var localizedForDisplay: String { self } }
+struct CreatureCatalog {
+    struct Family { let id: String; let stages: [CreatureStage] }
+    let families: [Family]
+}
+enum HKWorkoutActivityType { case walking, running, hiking }
+struct UIApplication {
+    static let shared = UIApplication()
+    let isProtectedDataAvailable = true
+}
+"""
 policy = history[history.index('struct WorkoutCompanionSnapshot:'):history.index('@MainActor\nfinal class WorkoutHistoryStore:')]
 store = history[history.index('@MainActor\nfinal class WorkoutHistoryStore:'):history.index('    func importFromAppleHealth(')]
 store = store.replace('    private let healthStore = HKHealthStore()\n', '')

@@ -11,6 +11,11 @@ enum AppTab: Hashable {
     case settings
 }
 
+private enum AppCenterMode {
+    case walk
+    case play
+}
+
 private enum AppSheet: Identifiable {
     case onboardingPaywall
     case health
@@ -49,6 +54,10 @@ struct AppRootView: View {
     @State private var selectedTab: AppTab = .lab
     @State private var activeSheet: AppSheet?
     @State private var workoutPresentation: AppWorkoutPresentation?
+    /// The center button asks Walk More or Swarm Mode; the pick opens after the sheet closes.
+    @State private var showsModeChooser = false
+    @State private var pendingMode: AppCenterMode?
+    @State private var showsPlayHard = false
     @State private var presentedWatchSessionID: UUID?
     @StateObject private var zoneCelebrations = WorkoutZoneCelebrations.shared
     @State private var completesOnboardingAfterPaywall = false
@@ -67,10 +76,9 @@ struct AppRootView: View {
         finishedLaunchBootstrap && (hasAppAccess || !store.onboardingCompleted)
     }
     @State private var activeEvolutionEvent: CreatureDiscoveryEvent?
-    /// Bumped when the creature's colours become the accent, to redraw the tabs in them.
-    @State private var creaturePaletteRevision = 0
-    @State private var pendingCreaturePalette: CreaturePalette?
-    @AppStorage("nanobeasts.interface-accent.chosen") private var accentChosen = false
+    @State private var homeMilestone: HabitatMilestone?
+    @State private var habitatPresentation = HabitatPresentation()
+    /// The retro look tints the app in the current creature's habitat colours.
     @State private var presentedLifecycleEventID: UUID?
     @State private var presentedLifecycleEventKind: CreatureDiscoveryKind?
     @State private var activeBadgeAward: StatsBadge?
@@ -108,11 +116,10 @@ struct AppRootView: View {
 
     var body: some View {
         ZStack {
-            creaturePaletteSync
             MainTabView(
                 selectedTab: $selectedTab,
-                openWorkouts: { if hasAppAccess { workoutPresentation = .new } },
-                defersHomeCelebrations: activeBadgeAward != nil || activeEvolutionEvent != nil,
+                openWorkouts: { if hasAppAccess { showsModeChooser = true } },
+                defersHomeCelebrations: activeBadgeAward != nil || activeEvolutionEvent != nil || homeMilestone != nil,
                 onHomePresentationChanged: { homePresentationIsBusy = $0 },
                 showsTour: hasAppAccess && showsAppTour,
                 onTourFinished: {
@@ -120,10 +127,27 @@ struct AppRootView: View {
                     showsAppTour = false
                 }
             )
-                .id("\(store.interfaceAccent.rawValue)-\(accentChosen)-\(creaturePaletteRevision)")
+                .id(NanoHabitatPreference.sync(for: store.currentStage, home: HomeV3.paletteSource(for: store.currentStage)))
                 .opacity(hasAppAccess ? 1 : 0)
-                .allowsHitTesting(hasAppAccess)
-                .accessibilityHidden(!hasAppAccess)
+                .environment(\.habitatPresentation, habitatPresentation)
+                .allowsHitTesting(hasAppAccess && homeMilestone == nil)
+                .accessibilityHidden(!hasAppAccess || homeMilestone != nil)
+
+            if let milestone = homeMilestone, hasAppAccess {
+                HabitatReveal(milestone: milestone, origin: .home,
+                              updateHome: { new in
+                                  // Debug footage keeps its demo steps through the reveal.
+                                  var next = new
+                                  next.demoSteps = habitatPresentation.demoSteps
+                                  next.demoProgress = habitatPresentation.demoProgress
+                                  habitatPresentation = next
+                              }) {
+                    homeMilestone = nil
+                    habitatPresentation = HabitatPresentation()
+                    if presentedLifecycleEventID == milestone.id { lifecyclePresentationDismissed() }
+                }
+                .id(milestone.id)
+            }
 
             if !store.onboardingCompleted {
                 OnboardingFlowView(onFinished: showOnboardingPaywall)
@@ -149,11 +173,66 @@ struct AppRootView: View {
                 .zIndex(100)
             }
         }
+        #if DEBUG
+        .onReceive(NotificationCenter.default.publisher(for: PerfBenchmark.habitatCommand)) { note in
+            // Footage: award one of the badges the player has really unlocked.
+            if PerfProbe.mode == "habitat", let command = note.object as? String,
+               command.hasPrefix("badge:"), activeBadgeAward == nil {
+                let choices = reelBadges
+                if let index = Int(command.dropFirst(6)), choices.indices.contains(index) {
+                    let badge = choices[index]
+                    PerfProbe.mark("award." + badge.id)
+                    activeBadgeAward = badge
+                }
+                return
+            }
+            // Footage: the maturity celebration, closed again before any egg is chosen.
+            if PerfProbe.mode == "habitat", let command = note.object as? String, command.hasPrefix("mature:"),
+               activeEvolutionEvent == nil,
+               let stage = store.catalog.creatureStages.first(where: { $0.name == String(command.dropFirst(7)) }) {
+                activeEvolutionEvent = CreatureDiscoveryEvent(stage: stage, kind: .maturity)
+                return
+            }
+            if PerfProbe.mode == "habitat", note.object as? String == "mature-close" {
+                activeEvolutionEvent = nil
+                return
+            }
+            if PerfProbe.mode == "habitat", note.object as? String == "badge-close", activeBadgeAward != nil {
+                // A debug replay must never consume a real award.
+                activeBadgeAward = nil
+                return
+            }
+            if PerfProbe.mode == "habitat", let command = note.object as? String, command.hasPrefix("ramp:"),
+               homeMilestone == nil,
+               let stage = store.catalog.creatureStages.first(where: { $0.name == String(command.dropFirst(5)) }),
+               let goal = Optional(10_000 + Double(stage.name.unicodeScalars.reduce(0) { $0 + Int($1.value) } % 26) * 100),
+               let milestone = HabitatMilestone(CreatureDiscoveryEvent(stage: stage, kind: stage.stage == 1 ? .hatch : .evolution), catalog: store.catalog) {
+                // Steps count up and EXP fills to 100% on the real Home, ready for the reveal.
+                Task { @MainActor in
+                    for i in 0...84 {
+                        let f = 1 - pow(1 - Double(i) / 84, 2.2)
+                        habitatPresentation = .init(stage: milestone.before, demoSteps: (goal - 2_600 + 2_600 * f).rounded(),
+                                                    demoProgress: 0.42 + 0.58 * f)
+                        try? await Task.sleep(for: .milliseconds(33))
+                    }
+                }
+                return
+            }
+            guard PerfProbe.mode == "habitat", let name = note.object as? String, homeMilestone == nil,
+                  presentedLifecycleEventID == nil, store.pendingLifecycleEvents.isEmpty,
+                  let stage = store.catalog.creatureStages.first(where: { $0.name == name }),
+                  let milestone = HabitatMilestone(CreatureDiscoveryEvent(stage: stage, kind: stage.stage == 1 ? .hatch : .evolution), catalog: store.catalog) else { return }
+            habitatPresentation = .init(stage: milestone.before, charging: true, demoSteps: habitatPresentation.demoSteps, demoProgress: habitatPresentation.demoProgress)
+            homeMilestone = milestone
+        }
+        #endif
         .animation(.easeInOut(duration: 0.28), value: store.onboardingCompleted)
         .perfBenchmarkHost(
             isInteractive: hasAppAccess && !showsLaunchSplash,
             host: PerfHost(selectTab: { selectedTab = $0 },
-                           showWorkouts: { workoutPresentation = $0 ? .new : nil })
+                           showWorkouts: { workoutPresentation = $0 ? .new : nil },
+                           showPlayHard: { showsPlayHard = $0 },
+                           showModeChooser: { showsModeChooser = $0 })
         )
         .task {
             // Repair older Watch/Health routes before opening any workout UI.
@@ -174,6 +253,8 @@ struct AppRootView: View {
         }
         .task { await store.observeSubscriptionUpdates() }
         .task(id: store.discoveryEvents.count, priority: .utility) {
+            // Prepare the visible Stats data before the artwork warm-up delay.
+            await StatsView.prewarm(store)
             // Decode Stats/Dex artwork in the background shortly after launch, so
             // badges and creatures are already on screen when those tabs open.
             // Utility priority: anything this awaits runs at the task's priority.
@@ -181,9 +262,9 @@ struct AppRootView: View {
             guard !Task.isCancelled else { return }
             let badgeURLs = StatsBadge.recentUnlocked(in: currentBadgeSections).prefix(6).compactMap(\.artworkURL)
             let stages = store.catalog.families.flatMap(\.stages).filter { store.isDiscovered($0) || store.isCurrent($0) }
-            await StatsView.prewarm(store)
             await BadgeArtworkImageCache.shared.prefetch(urls: badgeURLs)
-            await NanoImageMemoryCache.shared.prewarm(stages)
+            let remote = stages.filter { PixelArt.imageName(for: $0) == nil }
+            await NanoImageMemoryCache.shared.prewarm(remote)
             // Tile saved walks now, so the workout map opens without doing it.
             let explored = WorkoutLocationTracker.shared.exploredRoutes
             await Task.detached(priority: .utility) { _ = WorkoutHexGrid.tiles(routes: explored) }.value
@@ -243,6 +324,8 @@ struct AppRootView: View {
             onboardingContinuationPending = false
             activeSheet = nil
             activeEvolutionEvent = nil
+            homeMilestone = nil
+            habitatPresentation = HabitatPresentation()
             presentedLifecycleEventID = nil
             presentedLifecycleEventKind = nil
             activeBadgeAward = nil
@@ -318,13 +401,28 @@ struct AppRootView: View {
         // Watch walks synced while no workout screen is open still get their celebration.
         .background {
             Color.clear.fullScreenCover(item: zoneCelebrations.binding(
-                when: workoutPresentation == nil && activeEvolutionEvent == nil && activeBadgeAward == nil
+                when: workoutPresentation == nil && !showsPlayHard && activeEvolutionEvent == nil && homeMilestone == nil && activeBadgeAward == nil
                     && !showsOnboardingPaywall && store.onboardingCompleted)) { completion in
                 WorkoutZoneCelebrationView(completion: completion)
             }
         }
         .fullScreenCover(item: $workoutPresentation) { presentation in
-            WorkoutView(resumingSessionID: presentation.sessionID)
+            #if DEBUG
+            WorkoutView(simulatesTerritory: PerfProbe.updateReel, resumingSessionID: presentation.sessionID)
+                .environment(store)
+            #else
+            WorkoutView(resumingSessionID: presentation.sessionID).environment(store)
+            #endif
+        }
+        .fullScreenCover(isPresented: $showsModeChooser, onDismiss: openPendingMode) {
+            PlayHardModeChooser(
+                onWalk: { pendingMode = .walk; showsModeChooser = false },
+                onPlay: { pendingMode = .play; showsModeChooser = false }
+            )
+            .environment(store)
+        }
+        .fullScreenCover(isPresented: $showsPlayHard) {
+            SwarmDownload()
                 .environment(store)
         }
         .fullScreenCover(item: $activeEvolutionEvent, onDismiss: lifecyclePresentationDismissed) { event in
@@ -350,21 +448,7 @@ struct AppRootView: View {
             )
             .environment(store)
         }
-        .fullScreenCover(item: $activeBadgeAward, onDismiss: badgePresentationDismissed) { badge in
-            BadgeAwardCelebrationView(
-                badge: badge,
-                onAcknowledged: {
-                    store.markBadgeAwardPresented(badge.id,
-                                                  earnedWithoutPreview: isEarnedWithoutPreview(badge.id))
-                    // Dismiss through the binding as well as the environment
-                    // dismiss action so the parent cannot immediately present
-                    // the same award again while the cover is winding down.
-                    activeBadgeAward = nil
-                }
-            )
-            .environment(store)
-            .presentationBackground(.clear)
-        }
+        .overlay(alignment: .top, content: { badgeAwardOverlay })
         .sheet(isPresented: $showsScreenshotBadgeCollection) {
             BadgeCollectionView(
                 sections: screenshotBadgeSections,
@@ -525,6 +609,18 @@ struct AppRootView: View {
         workoutPresentation = .resume(sessionID: "watch-\(state.id.uuidString)")
     }
 
+    #if DEBUG
+    private var reelBadges: [StatsBadge] {
+        let all = currentBadgeSections.flatMap(\.badges).filter { $0.unlocked && $0.artworkURL != nil }
+        let pool = all.dropFirst()
+        var seen = Set<URL>()
+        return pool.reversed().filter { badge in
+            guard let url = badge.artworkURL else { return false }
+            return seen.insert(url).inserted
+        }
+    }
+    #endif
+
     private var currentBadgeSections: [StatsBadgeSection] {
         let discoveredStages = store.catalog.creatureStages.filter {
             store.isDiscovered($0) || store.isCurrent($0)
@@ -618,7 +714,13 @@ struct AppRootView: View {
         }
         presentedLifecycleEventID = event.id
         presentedLifecycleEventKind = event.kind
-        activeEvolutionEvent = event
+        if let milestone = HabitatMilestone(event, catalog: store.catalog) {
+            selectedTab = .lab
+            habitatPresentation = .init(stage: milestone.before, charging: true, demoSteps: habitatPresentation.demoSteps, demoProgress: habitatPresentation.demoProgress)
+            homeMilestone = milestone
+        } else {
+            activeEvolutionEvent = event
+        }
     }
 
     private func lifecyclePresentationDismissed() {
@@ -656,36 +758,19 @@ struct AppRootView: View {
         scheduleNextQueuedExperience()
     }
 
-    /// The creature's own colours are the accent until the player picks one.
-    /// A change waits until any evolution or badge celebration has finished,
-    /// because applying it redraws the tabs.
-    private var creaturePaletteSync: some View {
-        Color.clear
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
-            .task(id: store.currentStage.id) {
-                if let palette = await CreatureColors.resolve(store.currentStage) {
-                    pendingCreaturePalette = palette
-                    applyPendingCreaturePalette()
-                }
-            }
-            .onChange(of: activeEvolutionEvent?.id) { applyPendingCreaturePalette() }
-            .onChange(of: activeBadgeAward?.id) { applyPendingCreaturePalette() }
-    }
-
-    private func applyPendingCreaturePalette() {
-        guard let palette = pendingCreaturePalette,
-              activeEvolutionEvent == nil, activeBadgeAward == nil else { return }
-        pendingCreaturePalette = nil
-        guard palette != NanoAccentPreference.creaturePalette else { return }
-        NanoAccentPreference.creaturePalette = palette
-        if !NanoAccentPreference.isChosen { creaturePaletteRevision += 1 }
-    }
-
     private func queueNewBadgeAwards() {
         // Derive pending awards from earned badges and persisted acknowledgements.
         // A failed/blocked presentation can no longer consume an in-memory queue.
         presentNextQueuedExperience()
+    }
+
+    private func openPendingMode() {
+        defer { pendingMode = nil }
+        switch pendingMode {
+        case .walk: workoutPresentation = .new
+        case .play: showsPlayHard = true
+        case nil: break
+        }
     }
 
     private var rewardPresentationState: RewardPresentationState {
@@ -693,7 +778,8 @@ struct AppRootView: View {
             hasAccess: hasAppAccess, isHome: selectedTab == .lab,
             isActive: scenePhase == .active, isLoading: store.isLoading,
             showsSplash: showsLaunchSplash, showsTour: showsAppTour,
-            showsWorkout: workoutPresentation != nil, showsSheet: activeSheet != nil,
+            showsWorkout: workoutPresentation != nil || showsPlayHard,
+            showsSheet: activeSheet != nil || showsModeChooser,
             homeIsBusy: homePresentationIsBusy, showsPaywall: showsOnboardingPaywall,
             // The cover clears its binding before it finishes closing. Until its
             // onDismiss runs, treat it as on screen so the same event is not
@@ -701,6 +787,23 @@ struct AppRootView: View {
             showsEvolution: activeEvolutionEvent != nil || presentedLifecycleEventID != nil,
             showsBadge: activeBadgeAward != nil
         )
+    }
+
+    /// A badge milestone plays over Home itself, not in a modal.
+    @ViewBuilder private var badgeAwardOverlay: some View {
+        if let badge = activeBadgeAward {
+            BadgeAwardCelebrationView(
+                badge: badge,
+                onAcknowledged: {
+                    store.markBadgeAwardPresented(badge.id,
+                                                  earnedWithoutPreview: isEarnedWithoutPreview(badge.id))
+                    badgePresentationDismissed()
+                }
+            )
+            .id(badge.id)
+            .environment(store)
+            .transition(.opacity)
+        }
     }
 
     private func badgePresentationDismissed() {
@@ -879,6 +982,8 @@ private struct AppTourPointer: Shape {
 }
 
 struct AppTourOverlay: View {
+    @Environment(\.labPreview) private var lab
+    private var tourTint: Color { LabPalette.blue }
     @Binding var selectedTab: AppTab
     let frames: [AppTourTarget: CGRect]
     let onFocusChanged: (AppTourTarget?) -> Void
@@ -900,37 +1005,37 @@ struct AppTourOverlay: View {
     private let pages: [Page] = [
         .init(tab: .lab, targets: [.ring], label: String(localized: "YOUR NANOBEAST"),
               title: String(localized: "Your steps help it grow."),
-              copy: String(localized: "This ring fills as you walk toward your Nanobeast’s next hatch or evolution.")),
+              copy: String(localized: "Walk to hatch eggs and evolve your Nanobeasts. Tap your companion on Home to see its profile.")),
         .init(tab: .lab, targets: [.expBadge], label: String(localized: "EXP & NEXT MILESTONE"),
               title: String(localized: "See how close you are."),
-              copy: String(localized: "This badge alternates between EXP and steps remaining. Try tapping the highlighted badge to switch it.")),
+              copy: String(localized: "Tap the EXP bar to see how many steps you have left. Tap again to switch back.")),
         .init(tab: .lab, targets: [.streak, .week], label: String(localized: "GOALS & STREAKS"),
               title: String(localized: "Build your daily streak."),
-              copy: String(localized: "Reach today’s step goal to earn a checkmark in this week’s circles and keep your streak going.")),
+              copy: String(localized: "Hit your daily goal to earn a checkmark. Tap the week on Home to review your streak.")),
         .init(tab: .lab, targets: [.todaySteps, .metrics], label: String(localized: "TODAY’S MOVEMENT"),
               title: String(localized: "Your day, at a glance."),
               copy: String(localized: "Your steps and daily goal are here, with distance, calories, and active time just below.")),
-        .init(tab: .lab, targets: [.workout], label: String(localized: "WORKOUT TRACKER"),
-              title: String(localized: "Take your Nanobeast outside."),
-              copy: String(localized: "Use this walking button to start a workout. Your steps power growth while outdoor sessions uncover your map.")),
+        .init(tab: .lab, targets: [.workout], label: String(localized: "MODES"),
+              title: String(localized: "Choose your mode."),
+              copy: String(localized: "Open Modes to map a workout in Walk More or take a Nanobeast into battle in Swarm Mode.")),
         .init(tab: .stats, targets: [.stats], label: String(localized: "ACTIVITY LOG"),
               title: String(localized: "Every day you walked, at a glance."),
               copy: String(localized: "Days you hit your goal light up, with your current and best streak above. Tap any day for its field report. Trends, your walking rhythm, and personal records are just below.")),
         .init(tab: .stats, targets: [.badges], label: String(localized: "ACHIEVEMENTS"),
               title: String(localized: "Find your next badge."),
-              copy: String(localized: "Earn badges for walking milestones, streaks, and discoveries. Tap View All to see every badge and how to earn it. Your monthly recap appears at the end of each month.")),
+              copy: String(localized: "Tap View All to see how to earn each badge. Find your monthly recap in Stats at the end of the month.")),
         .init(tab: .dex, targets: [.dex], label: String(localized: "FIELD DEX"),
               title: String(localized: "Collect every Nanobeast."),
-              copy: String(localized: "Discovered creatures appear in color, and the next form you can unlock shows as a silhouette. Tap any entry for its profile, or switch to Families to see each creature’s evolutions.")),
+              copy: String(localized: "Tap a creature to see its profile. Switch to Families to see its evolutions.")),
         .init(tab: .settings, targets: [.settingsGoal], label: String(localized: "YOUR DAILY GOAL"),
               title: String(localized: "Choose a goal that fits you."),
-              copy: String(localized: "Set your daily step goal here. Changes start tomorrow. Appearance, notifications, Apple Health, and units are just below."))
+              copy: String(localized: "Change your step goal here. Your new goal starts tomorrow."))
     ]
 
     var body: some View {
         GeometryReader { geometry in
             let viewport = CGRect(origin: .zero, size: geometry.size)
-            let navigationTargets = highlightsNavigationTabs
+            let navigationTargets = highlightsNavigationTabs && !lab
                 ? pages[step].targets.compactMap(\.navigationTabTarget) : []
             let navigationHoles = navigationTargets.compactMap { target -> CGRect? in
                 guard let frame = frames[target] else { return nil }
@@ -943,14 +1048,17 @@ struct AppTourOverlay: View {
                                          height: max(0, min(contentBottom, viewport.maxY - 4) - 4))
             let componentHoles = pages[step].targets.compactMap { target -> CGRect? in
                 guard let frame = frames[target] else { return nil }
-                let visible = frame.insetBy(dx: -7, dy: -7).intersection(contentViewport)
+                // A six-week calendar otherwise leaves too little room to read the tip.
+                let focus = target == .stats ? CGRect(x: frame.minX, y: frame.minY, width: frame.width,
+                    height: min(frame.height, viewport.height * 0.39)) : frame
+                let visible = focus.insetBy(dx: -7, dy: -7).intersection(contentViewport)
                 return visible.isNull || visible.isEmpty ? nil : visible
             }
             let holes = componentHoles + navigationHoles
             let ready = componentHoles.count == pages[step].targets.count
                 && navigationHoles.count == navigationTargets.count
             let placement = AppTourPlacement(viewport: geometry.size, targets: componentHoles,
-                                             preferredHeight: dynamicTypeSize.isAccessibilitySize ? 330 : 218,
+                                             preferredHeight: dynamicTypeSize.isAccessibilitySize ? 330 : step >= 5 ? 326 : 254,
                                              avoiding: navigationHoles)
             ZStack(alignment: .topLeading) {
                 AppTourScrim(holes: ready ? holes : [])
@@ -961,8 +1069,8 @@ struct AppTourOverlay: View {
 
                 if ready {
                     ForEach(Array(holes.enumerated()), id: \.offset) { _, hole in
-                        RoundedRectangle(cornerRadius: 16)
-                            .stroke(NanoTheme.teal, lineWidth: 2)
+                        PixelRect(cornerRadius: 16)
+                            .stroke(tourTint, lineWidth: 2)
                             .frame(width: hole.width, height: hole.height)
                             .position(x: hole.midX, y: hole.midY)
                             .allowsHitTesting(false)
@@ -978,71 +1086,106 @@ struct AppTourOverlay: View {
                         }
                     }
                     AppTourPointer(card: placement.card, target: placement.target)
-                        .stroke(NanoTheme.teal, style: StrokeStyle(lineWidth: 2, lineCap: .round))
+                        .stroke(tourTint, style: StrokeStyle(lineWidth: 2, lineCap: .round))
                         .allowsHitTesting(false)
                         .accessibilityHidden(true)
-                    tourCard
+                    tourCard.foregroundStyle(.white)
                         .frame(width: placement.card.width, height: placement.card.height)
-                        .background(RoundedRectangle(cornerRadius: 22).fill(NanoTheme.surface))
-                        .overlay(RoundedRectangle(cornerRadius: 22).stroke(NanoTheme.teal.opacity(0.55)))
+                        .background(PixelRect(cornerRadius: 22).fill(LabPalette.ink))
+                        .overlay(PixelRect(cornerRadius: 22).stroke(tourTint.opacity(0.55)))
                         .position(x: placement.card.midX, y: placement.card.midY)
                 } else {
-                    ProgressView().tint(NanoTheme.teal)
-                        .position(x: geometry.size.width / 2, y: geometry.size.height / 2)
-                        .accessibilityLabel("Finding the next tour highlight")
+                    // Keep the controls available when the next tab is still resolving its anchors.
+                    tourCard.foregroundStyle(.white)
+                        .frame(width: max(0, viewport.width - 32), height: min(326, viewport.height))
+                        .background(PixelRect(cornerRadius: 22).fill(LabPalette.ink))
+                        .overlay(PixelRect(cornerRadius: 22).stroke(tourTint, lineWidth: 1.5))
+                        .position(x: viewport.midX, y: viewport.midY)
+
                 }
             }
         }
         .onAppear { focusCurrentPage() }
+#if DEBUG
+        .task {
+            guard ProcessInfo.processInfo.environment["NB_TUTORIAL"] == "1",
+                  let window = (UIApplication.shared.connectedScenes.first as? UIWindowScene)?.keyWindow else { return }
+            let folder = URL.temporaryDirectory.appending(path: "tutorial2")
+            try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            let format = UIGraphicsImageRendererFormat()
+            format.scale = 3
+            format.opaque = true
+            let renderer = UIGraphicsImageRenderer(bounds: window.bounds, format: format)
+            for index in pages.indices {
+                if index > 0 { move(to: index) }
+                try? await Task.sleep(for: .seconds(1.3))
+                for frame in 0..<8 {
+                    guard !Task.isCancelled else { return }
+                    let bytes = renderer.jpegData(withCompressionQuality: 0.96) { _ in
+                        window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
+                    }
+                    try? bytes.write(to: folder.appending(path: "page-\(index)-\(frame).jpg"))
+                    try? await Task.sleep(for: .milliseconds(120))
+                }
+            }
+        }
+
+        .onReceive(NotificationCenter.default.publisher(for: RetroLabPreview.capturePage)) { note in
+            if lab, PerfProbe.mode == "labpreview", let id = note.object as? Int, (20...27).contains(id) {
+                move(to: id - 19)
+            }
+        }
+#endif
     }
 
     private var tourCard: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
                 Text(pages[step].label)
-                    .font(NanoFont.aldrich(10)).tracking(0.8)
-                    .foregroundStyle(NanoTheme.teal)
+                    .font(HomeV3Font.tiny(16)).tracking(0.8)
+                    .foregroundStyle(tourTint)
                     .lineLimit(1).minimumScaleFactor(0.8)
                 Spacer(minLength: 8)
                 Text("\(step + 1)/\(pages.count)")
-                    .font(.caption).foregroundStyle(NanoTheme.secondaryText)
+                    .font(HomeV3Font.jersey(18)).foregroundStyle(Color.white.opacity(0.9))
                 if step < pages.count - 1 {
                     Button("Skip", action: finish)
-                        .font(.caption.weight(.semibold))
-                        .tint(NanoTheme.teal)
+                        .font(HomeV3Font.jersey(20))
+                        .tint(tourTint)
                         .frame(minWidth: 44, minHeight: 44)
                         .accessibilityLabel("Skip tour")
                 }
             }
             ScrollView {
                 VStack(alignment: .leading, spacing: 7) {
-                    Text(pages[step].title).font(.headline)
-                    Text(pages[step].copy)
-                        .font(.subheadline).foregroundStyle(NanoTheme.secondaryText)
+                    Text(pages[step].targets == [.stats] ? String(localized: "Your walking calendar") : pages[step].title).font(.custom("Jersey20-Regular", size: 24, relativeTo: .headline))
+                    Text(pages[step].targets == [.stats] ? String(localized: "Goal days light up. Tap any day for its field report.") : pages[step].copy)
+                        .font(.custom("Jersey20-Regular", size: 20, relativeTo: .body)).foregroundStyle(Color.white.opacity(0.9))
                         .lineSpacing(2)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             .scrollBounceBehavior(.basedOnSize)
+            .id(step)
             .accessibilityElement(children: .combine)
             .accessibilityFocused($cardHasFocus)
 
             HStack(spacing: 10) {
                 if step > 0 {
-                    Button("Back") { move(to: step - 1) }
+                    Button("Back") { move(to: step - 1) }.font(HomeV3Font.jersey(20))
                         .frame(minWidth: 54, minHeight: 44)
-                        .tint(NanoTheme.secondaryText)
+                        .foregroundStyle(.white)
                 }
                 Button {
                     if step == pages.count - 1 {
                         finish()
                     } else { move(to: step + 1) }
                 } label: {
-                    Text(step == pages.count - 1 ? "Start Walking" : "Next")
-                        .font(.subheadline.weight(.semibold))
+                    Text(step == pages.count - 1 ? "Finish tour" : "Next")
+                        .font(HomeV3Font.jersey(22))
                         .frame(maxWidth: .infinity, minHeight: 44)
-                        .foregroundStyle(.black)
-                        .background(NanoTheme.teal, in: Capsule())
+                        .foregroundStyle(Color.white)
+                        .background(LabPalette.button, in: PixelRect(cornerRadius: 8))
                 }.buttonStyle(.plain)
             }
         }
@@ -1178,87 +1321,78 @@ private struct LaunchNanobeastsWordmark: View {
     }
 }
 
-/// Pixel-art Glitchlet rigged from one body and one foot sprite. Each foot follows the same
-/// 8-frame stride half a cycle apart, so the feet genuinely pass each other.
+/// Glitchlet waddles on the spot: its own Home idle cels keep it alive
+/// (blinks, antenna, arms) while the body hops, tilts and squashes on each
+/// footfall, kicking up a puff of pixel dust on alternating sides.
 private struct LaunchGlitchletWalker: View {
     let isPlaying: Bool
     let startDate: Date
-    var pixel: CGFloat = 2
-
-    static let frameDuration = 0.1
-    static let cycleDuration = frameDuration * Double(stride.count)
-
-    // Layout in sprite pixels.
-    private static let stage = CGSize(width: 56, height: 62)
-    private static let bodyOrigin = CGPoint(x: 10, y: 2)
-    private static let bodySize = CGSize(width: 37, height: 50)
-    private static let bodyCenterX: CGFloat = 26.5
-    private static let footSize = CGSize(width: 9, height: 6)
-    private static let footTop: CGFloat = 51
-    private static let ground: CGFloat = 57
-    private static let hips: (far: CGFloat, near: CGFloat) = (24, 29)
-    // Four planted frames sliding back at 3px/frame, then four airborne frames arcing forward.
-    private static let stride: [(x: CGFloat, y: CGFloat)] = [
-        (5, 0), (2, 0), (-1, 0), (-4, 0), (-3, -2), (0, -3), (3, -3), (5, -1)
-    ]
-    // The body rises a pixel while the feet pass each other.
-    private static let bob: [CGFloat] = [0, -1, -1, 0, 0, -1, -1, 0]
+    /// One left-right step pair.
+    static let cycleDuration = 0.62
+    private static let celDuration = 2.2
+    private static let poses: [UIImage] = {
+        guard let source = UpdateArt.image("LaunchGlitchletStride")?.cgImage else { return [] }
+        let side = source.height
+        let count = source.width / side
+        return (0..<count).compactMap { i in
+            source.cropping(to: CGRect(x: i * side, y: 0, width: side, height: side)).map { UIImage(cgImage: $0) }
+        }
+    }()
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: Self.frameDuration, paused: !isPlaying)) { timeline in
-            let elapsed = max(0, timeline.date.timeIntervalSince(startDate))
-            let frame = isPlaying ? Int(elapsed / Self.frameDuration) % Self.stride.count : 0
-            ZStack(alignment: .topLeading) {
-                groundLayer(frame: frame)
-                foot(phase: (frame + Self.stride.count / 2) % Self.stride.count, hip: Self.hips.far)
-                    .colorMultiply(Color(red: 0.68, green: 0.68, blue: 0.72))
-                foot(phase: frame, hip: Self.hips.near)
-                sprite("LaunchGlitchletWalkBody", size: Self.bodySize,
-                       at: CGPoint(x: Self.bodyOrigin.x, y: Self.bodyOrigin.y + Self.bob[frame]))
+        TimelineView(.animation(minimumInterval: 1.0 / 60, paused: !isPlaying)) { time in
+            let elapsed = isPlaying ? max(0, time.date.timeIntervalSince(startDate)) : 0
+            let phase = elapsed.truncatingRemainder(dividingBy: Self.cycleDuration) / Self.cycleDuration
+            let cel = Self.poses.isEmpty ? 0
+                : Int(elapsed.truncatingRemainder(dividingBy: Self.celDuration) / Self.celDuration * Double(Self.poses.count)) % Self.poses.count
+            // Two hops per cycle; contact when `hop` is 0.
+            let hop = abs(sin(phase * 2 * .pi))
+            let contact = pow(1 - hop, 6)
+            let tilt = sin(phase * 2 * .pi) * 7
+            // Time since the latest footfall, and which side it landed on.
+            let half = phase < 0.5 ? phase / 0.5 : (phase - 0.5) / 0.5
+            let side: CGFloat = phase < 0.5 ? -1 : 1
+            ZStack(alignment: .bottom) {
+                Ellipse().fill(.black.opacity(0.32 - hop * 0.12))
+                    .frame(width: 70 - 14 * hop, height: 10 - 3 * hop)
+                    .offset(y: -6)
+                dust(progress: half, side: side)
+                Group {
+                    if Self.poses.isEmpty {
+                        UpdateArt.view("pixel-glitchlet").resizable().interpolation(.none).scaledToFit()
+                    } else {
+                        Image(uiImage: Self.poses[cel]).resizable().interpolation(.none)
+                    }
+                }
+                .frame(width: 128, height: 128)
+                .scaleEffect(x: 1 + 0.07 * contact, y: 1 - 0.08 * contact, anchor: .bottom)
+                .rotationEffect(.degrees(tilt), anchor: .bottom)
+                .offset(y: -(hop * 16).rounded() - 4)
             }
-            .frame(width: Self.stage.width * pixel, height: Self.stage.height * pixel, alignment: .topLeading)
+            .frame(width: 150, height: 150)
         }
         .accessibilityHidden(true)
     }
 
-    private func foot(phase: Int, hip: CGFloat) -> some View {
-        let step = Self.stride[phase]
-        return sprite("LaunchGlitchletWalkFoot", size: Self.footSize,
-                      at: CGPoint(x: hip - 4 + step.x, y: Self.footTop + step.y))
-    }
-
-    private func sprite(_ name: String, size: CGSize, at origin: CGPoint) -> some View {
-        Image(name).interpolation(.none).resizable()
-            .frame(width: size.width * pixel, height: size.height * pixel)
-            .offset(x: origin.x * pixel, y: origin.y * pixel)
-    }
-
-    /// Pixel shadow plus a dashed track that scrolls at the planted foot's speed, so the feet never slide.
-    private func groundLayer(frame: Int) -> some View {
-        Canvas { context, _ in
-            let pixel = self.pixel
-            func fill(_ x: Int, _ y: CGFloat, _ color: Color) {
-                context.fill(Path(CGRect(x: CGFloat(x) * pixel, y: y * pixel, width: pixel, height: pixel)),
-                             with: .color(color))
-            }
-            let radius: CGFloat = Self.bob[frame] == 0 ? 12 : 11
-            let width = Int(Self.stage.width)
-            for x in 0..<width {
-                let distance = abs(CGFloat(x) + 0.5 - Self.bodyCenterX) / radius
-                if distance <= 1 { fill(x, Self.ground - 1, .black.opacity(0.35)) }
-                if distance <= 0.8 { fill(x, Self.ground, .black.opacity(0.35)) }
-                if x > 4, x < width - 4, (x + 3 * frame) % 8 < 3 {
-                    let edgeFade = min(1, CGFloat(min(x - 4, width - 4 - x)) / 10)
-                    fill(x, Self.ground + 2, .white.opacity(0.16 * edgeFade))
-                }
+    /// Three pixel specks that burst out from the foot that just landed.
+    private func dust(progress p: Double, side: CGFloat) -> some View {
+        let fade = max(0, 1 - p * 1.6)
+        return ZStack {
+            ForEach(0..<3, id: \.self) { k in
+                let spread = CGFloat(k + 1)
+                Rectangle()
+                    .fill(Color.white.opacity(0.5 * fade))
+                    .frame(width: k == 1 ? 5 : 4, height: k == 1 ? 5 : 4)
+                    .offset(x: side * (22 + spread * 7 * CGFloat(p) * 2.2),
+                            y: -6 - CGFloat(p) * (6 + spread * 5))
             }
         }
-        .frame(width: Self.stage.width * pixel, height: Self.stage.height * pixel)
     }
 }
 
 struct MainTabView: View {
     @Environment(AppStore.self) private var store
+    @Environment(\.habitatPresentation) private var habitatPresentation
     @Environment(\.accessibilityReduceMotion) private var accessibilityReduceMotion
     @Binding var selectedTab: AppTab
     let openWorkouts: () -> Void
@@ -1286,6 +1420,7 @@ struct MainTabView: View {
                             defersCelebrations: defersHomeCelebrations,
                             onPresentationStateChanged: onHomePresentationChanged)
                     .equatable()
+                    .toolbar(.hidden, for: .tabBar)
             }
             .tabItem {
                 Label("Home", image: homeTabIconName)
@@ -1295,6 +1430,7 @@ struct MainTabView: View {
 
             NavigationStack {
                 StatsView(historyDefaults: store.isOnboardingReplay ? store.replayPreferences : .standard)
+                    .toolbar(.hidden, for: .tabBar)
             }
             .tabItem {
                 Label("Stats", systemImage: "chart.bar.fill")
@@ -1303,6 +1439,7 @@ struct MainTabView: View {
 
             NavigationStack {
                 DexView()
+                    .toolbar(.hidden, for: .tabBar)
             }
             .tabItem {
                 Label("Dex", systemImage: "square.grid.2x2.fill")
@@ -1312,6 +1449,7 @@ struct MainTabView: View {
             NavigationStack {
                 SettingsTabRoot(isTourPreview: store.isOnboardingReplay, onExitReplay: onExitReplay)
                     .equatable()
+                    .toolbar(.hidden, for: .tabBar)
             }
             .tabItem {
                 Label("Settings", systemImage: "gearshape.fill")
@@ -1327,18 +1465,26 @@ struct MainTabView: View {
                 reduceMotion: accessibilityReduceMotion,
                 hapticsEnabled: store.hapticsEnabled,
                 accent: NanoTheme.teal,
+                palette: HomeV3.placement(for: store.homeDisplayStage(habitatPresentation))?.palette,
                 openWorkouts: openWorkouts
             )
             .accessibilityHidden(showsTour)
         }
         .environment(\.appTourFocus, showsTour ? tourFocus : nil)
+        .onReceive(NotificationCenter.default.publisher(for: .nanoShowBadges)) { _ in
+            selectedTab = .stats
+            Task {
+                try? await Task.sleep(for: .milliseconds(450))
+                NotificationCenter.default.post(name: .nanoScrollToBadges, object: nil)
+            }
+        }
         .overlayPreferenceValue(AppTourAnchors.self) { anchors in
             if showsTour {
                 GeometryReader { geometry in
                     AppTourOverlay(selectedTab: $selectedTab,
                         frames: anchors.mapValues { geometry[$0] },
                         onFocusChanged: { tourFocus = $0 }, onFinished: onTourFinished,
-                        highlightsNavigationTabs: store.isOnboardingReplay)
+                        highlightsNavigationTabs: true)
                 }
             }
         }
@@ -1392,51 +1538,155 @@ struct NanobeastsTabBar: View {
     let reduceMotion: Bool
     let hapticsEnabled: Bool
     let accent: Color
+    /// Home v3 colours for the current habitat: draws the mockup's tab bar.
+    var palette: HomeV3Palette? = nil
     let openWorkouts: () -> Void
 
     private var railHeight: CGFloat {
-        dynamicTypeSize.isAccessibilitySize ? 68 : 52
+        Self.railHeight(for: dynamicTypeSize)
+    }
+
+    static func railHeight(for size: DynamicTypeSize) -> CGFloat {
+        size.isAccessibilitySize ? 68 : 52
+    }
+
+    /// How much of the screen the bar covers above the home indicator. Tab
+    /// pages draw under it, so they leave this much room at the bottom.
+    static func coveredHeight(for size: DynamicTypeSize) -> CGFloat {
+        railHeight(for: size) + 8 + 8 + 2
     }
 
     var body: some View {
-        ZStack(alignment: .top) {
-            Capsule()
-                .fill(NanoTheme.surface.opacity(0.98))
-                .overlay {
-                    Capsule()
-                        .stroke(NanoTheme.teal.opacity(0.20), lineWidth: 1)
-                }
-                .shadow(color: Color.black.opacity(0.36), radius: 18, y: 8)
-                .frame(height: railHeight)
-                .padding(.top, 12)
-
-            HStack(spacing: 0) {
-                tabButton(.lab, title: String(localized: "Home"), imageName: homeIconName)
-                tabButton(.stats, title: String(localized: "Stats"), systemImage: "chart.bar.fill")
-                    .appTourTarget(.statsTab)
-
-                Color.clear
-                    .frame(width: 64, height: railHeight)
-                    .accessibilityHidden(true)
-
-                tabButton(.dex, title: String(localized: "Dex"), systemImage: "square.grid.2x2.fill")
-                    .appTourTarget(.dexTab)
-                tabButton(.settings, title: String(localized: "Settings"), systemImage: "gearshape.fill")
-                    .appTourTarget(.settingsTab)
-            }
-            .frame(height: railHeight)
-            .padding(.top, 12)
-
-            WorkoutTabActionButton(
-                accent: accent,
-                reduceMotion: reduceMotion,
-                action: startWorkout
-            )
-            .appTourTarget(.workout)
+        if let palette {
+            v3Bar(palette)
+        } else {
+            classicBar
         }
-        .frame(height: railHeight + 12)
-        .padding(.horizontal, 14)
-        .background(NanoTheme.background.opacity(0.96).ignoresSafeArea(edges: .bottom))
+    }
+
+    // MARK: Home v3 tab bar (the mockup's)
+
+    private func v3Bar(_ p: HomeV3Palette) -> some View {
+        HStack(alignment: .bottom, spacing: 5) {
+            v3Tab(.lab, title: String(localized: "Home"), p) { PixelIcon.home($0).frame(width: 22, height: 20) }
+            v3Tab(.stats, title: String(localized: "Stats"), p) { PixelIcon.stats($0).frame(width: 20, height: 20) }
+                .appTourTarget(.statsTab)
+
+            Button(action: startWorkout) {
+                VStack(spacing: 3) {
+                    PixelIcon.start(p.cream).frame(width: 20, height: 21)
+                    Text("Modes").font(HomeV3Font.jersey(18))
+                }
+                .foregroundStyle(p.cream)
+                .frame(width: 65, height: 53)
+                .background(RoundedRectangle(cornerRadius: 7).fill(p.walk))
+                .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(p.walkEdge, lineWidth: 2))
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .habitatPiece(10, 370, 12)
+            .appTourTarget(.workout)
+            .accessibilityLabel("Modes")
+            .accessibilityHint("Choose Walk More for a workout or Swarm Mode for a battle")
+
+            v3Tab(.dex, title: String(localized: "Dex"), p) { PixelIcon.dex($0).frame(width: 20, height: 20) }
+                .appTourTarget(.dexTab)
+            v3Tab(.settings, title: String(localized: "Settings"), p) { PixelIcon.settings($0).frame(width: 22, height: 22) }
+                .appTourTarget(.settingsTab)
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 10)
+        .padding(.bottom, 1)
+        .background(
+            LinearGradient(colors: [p.ink.opacity(0), p.ink.opacity(0.92)],
+                           startPoint: .top, endPoint: UnitPoint(x: 0.5, y: 0.6))
+                .padding(.top, -18)
+                .ignoresSafeArea(edges: .bottom)
+                .allowsHitTesting(false)
+        )
+    }
+
+    private func v3Tab<Icon: View>(_ tab: AppTab, title: String, _ p: HomeV3Palette,
+                                   @ViewBuilder icon: (Color) -> Icon) -> some View {
+        let isSelected = selectedTab == tab
+        return Button {
+            select(tab)
+        } label: {
+            VStack(spacing: 3) {
+                icon(isSelected ? p.homeInk : p.iconSoft)
+                    .frame(height: 22)
+                Text(title)
+                    .font(HomeV3Font.jersey(18))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+            }
+            .foregroundStyle(isSelected ? p.homeInk : p.cream)
+            .frame(maxWidth: .infinity)
+            .frame(height: 45)
+            .background {
+                if isSelected { RoundedRectangle(cornerRadius: 6).fill(p.homePill) }
+            }
+            .contentShape(Rectangle())
+        }
+        .habitatPiece(tab == .lab ? -245 : tab == .stats ? -130 : tab == .dex ? 130 : 245,
+                      tab == .lab || tab == .settings ? 240 : 320,
+                      tab == .lab ? -54 : tab == .stats ? -30 : tab == .dex ? 32 : 54)
+        .buttonStyle(.plain)
+        .accessibilityLabel(title)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    // MARK: Classic tab bar
+
+    private var classicBar: some View {
+        HStack(spacing: 4) {
+            tabButton(.lab, title: String(localized: "Home"), imageName: homeIconName)
+            tabButton(.stats, title: String(localized: "Stats"), systemImage: "chart.bar.fill")
+                .appTourTarget(.statsTab)
+
+            Button(action: startWorkout) {
+                VStack(spacing: 4) {
+                    PixelIcon.start(NanoTheme.text).frame(width: 20, height: 21)
+                    Text("Modes")
+                        .font(NanoFont.Silk.pixel(8))
+                        .lineLimit(1)
+                }
+                .foregroundStyle(NanoTheme.text)
+                .frame(width: 70, height: railHeight + 12)
+                .background(
+                    PixelRect(cornerRadius: 14)
+                        .fill(accent.opacity(0.34))
+                        .overlay(PixelRect(cornerRadius: 14).stroke(accent, lineWidth: 2))
+                        .background(PixelRect(cornerRadius: 14).fill(NanoTheme.background))
+                )
+                .shadow(color: accent.opacity(0.35), radius: 8)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .offset(y: -6)
+            .appTourTarget(.workout)
+            .accessibilityLabel("Modes")
+            .accessibilityHint("Choose Walk More for a workout or Swarm Mode for a battle")
+
+            tabButton(.dex, title: String(localized: "Dex"), systemImage: "square.grid.2x2.fill")
+                .appTourTarget(.dexTab)
+            tabButton(.settings, title: String(localized: "Settings"), systemImage: "gearshape.fill")
+                .appTourTarget(.settingsTab)
+        }
+        .padding(.horizontal, 6)
+        .frame(height: railHeight + 8)
+        .padding(.horizontal, 12)
+        .padding(.top, 8)
+        .padding(.bottom, 2)
+        // No box: the tabs sit straight on the page, over a soft shade so
+        // scrolling content still fades out behind them.
+        .background(
+            LinearGradient(colors: [NanoTheme.background.opacity(0), NanoTheme.background.opacity(0.9)],
+                           startPoint: .top, endPoint: UnitPoint(x: 0.5, y: 0.55))
+                .padding(.top, -18)
+                .ignoresSafeArea(edges: .bottom)
+                .allowsHitTesting(false)
+        )
     }
 
     @ViewBuilder
@@ -1451,7 +1701,7 @@ struct NanobeastsTabBar: View {
         Button {
             select(tab)
         } label: {
-            VStack(spacing: 3) {
+            VStack(spacing: 5) {
                 Group {
                     if let imageName {
                         Image(imageName)
@@ -1462,17 +1712,22 @@ struct NanobeastsTabBar: View {
                         Image(systemName: systemImage)
                     }
                 }
-                .font(.system(size: 18, weight: .semibold))
+                .font(.system(size: 18, weight: .bold))
                 .frame(width: 22, height: 22)
 
                 Text(title)
-                    .font(.caption2.weight(isSelected ? .bold : .medium))
+                    .font(NanoFont.Silk.pixel(dynamicTypeSize.isAccessibilitySize ? 9 : 7))
                     .lineLimit(1)
-                    .minimumScaleFactor(0.80)
+                    .minimumScaleFactor(0.7)
             }
-            .foregroundStyle(isSelected ? NanoTheme.teal : NanoTheme.secondaryText)
+            .foregroundStyle(isSelected ? NanoTheme.background : NanoTheme.text.opacity(0.82))
             .frame(maxWidth: .infinity)
-            .frame(minHeight: 52)
+            .frame(height: railHeight - 4)
+            .background {
+                if isSelected {
+                    PixelRect(cornerRadius: 10).fill(accent)
+                }
+            }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -1515,8 +1770,8 @@ private struct WorkoutTabActionButton: View {
                 fallbackGlassButton
             }
         }
-        .accessibilityLabel("Start workout")
-        .accessibilityHint("Choose a walk, run, or HIIT workout")
+        .accessibilityLabel("Modes")
+        .accessibilityHint("Choose Walk More for a workout or Swarm Mode for a battle")
     }
 
     @available(iOS 26.0, *)

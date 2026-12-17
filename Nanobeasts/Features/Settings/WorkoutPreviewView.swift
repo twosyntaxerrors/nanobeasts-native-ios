@@ -69,10 +69,13 @@ struct WorkoutView: View {
         let tracker = simulatesTerritory || previewsSummary || previewsMap
             ? WorkoutLocationTracker()
             : WorkoutLocationTracker.shared
-#if targetEnvironment(simulator) && DEBUG
+#if DEBUG
+#if targetEnvironment(simulator)
         if previewsSummary || previewsMap {
             tracker.seedSummaryDemo(route: GoldieWalkFixture.route, earlierWalks: GoldieWalkFixture.earlierWalks)
-        } else if simulatesTerritory {
+        }
+#endif
+        if simulatesTerritory {
             tracker.playTerritoryDemo(route: GoldieWalkFixture.route, earlierWalks: GoldieWalkFixture.earlierWalks)
         }
 #endif
@@ -205,6 +208,29 @@ struct WorkoutView: View {
         )
     }
 
+    private var liveCompanion: CreatureStage {
+#if DEBUG
+        if simulatesTerritory, PerfProbe.streetTake,
+           let stage = store.catalog.creatureStages.first(where: { $0.name.lowercased() == "glitchlet" }) {
+            return stage
+        }
+#endif
+        return store.workoutCompanionStage
+    }
+
+    private var liveProgress: WorkoutEvolutionProgress {
+#if DEBUG
+        if simulatesTerritory, PerfProbe.streetTake {
+            let stage = liveCompanion
+            let index = store.catalog.families.firstIndex(where: { $0.id == stage.familyID }) ?? 0
+            let target = CreatureProgressionRules.steps(familyIndex: index, stage: stage.stage)
+            return WorkoutEvolutionProgress(stageID: stage.id, steps: min(target, steps), target: target,
+                                             totalCreditedSteps: steps, milestone: .evolve)
+        }
+#endif
+        return store.workoutCompanionProgress.duringWorkout(steps: steps, anchor: evolutionAnchor)
+    }
+
     private var workoutContent: some View {
         ZStack {
             NanoTheme.background.ignoresSafeArea()
@@ -245,8 +271,8 @@ struct WorkoutView: View {
                     WorkoutLiveScreen(
                         locationTracker: locationTracker,
                         exploration: exploration,
-                        creature: store.workoutCompanionStage,
-                        evolution: store.workoutCompanionProgress.duringWorkout(steps: steps, anchor: evolutionAnchor),
+                        creature: liveCompanion,
+                        evolution: liveProgress,
                         workout: workout,
                         goalKind: goalKind,
                         goalDescription: goalDescription,
@@ -360,6 +386,7 @@ struct WorkoutView: View {
             }
         }
         .task {
+            guard !simulatesTerritory else { return }
             await restoreLiveActivitySessionIfNeeded()
             await historyStore.refreshHealthTotals()
             handlePendingInactivityResponse()
@@ -1140,19 +1167,19 @@ private enum WorkoutTourStep: Int, CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .map: String(localized: "Paint your streets")
-        case .activity: String(localized: "Choose your adventure")
-        case .goal: String(localized: "Give this walk a target")
+        case .activity: String(localized: "Pick an activity")
+        case .goal: String(localized: "Set a goal")
         case .start: String(localized: "Take your Nanobeast along")
         case .history: String(localized: "Replay and share your route")
         }
     }
     var detail: String {
         switch self {
-        case .map: String(localized: "Outdoor walks paint tiles in your color, including walks started on Apple Watch. Each dashed hexagon is a zone: walk 90% of its streets to master it and earn a shareable card. Faint tiles show the streets you have left.")
+        case .map: String(localized: "Walk outside to color the map. Cover 90% of the streets in a dashed zone to master it. Faint tiles mark streets left to explore.")
         case .activity: String(localized: "Tap here to choose a walk, run, hike, or another activity. Pick indoor tracking when you don’t need a GPS route.")
         case .goal: String(localized: "Choose steps, time, distance, calories, or an open goal. Goal alerts can give you a haptic when you get there.")
-        case .start: String(localized: "Tap Start to record on iPhone, or use the Apple Watch button beside it. Your current egg or creature comes with you while your stats update live.")
-        case .history: String(localized: "Completed workouts live in History. Open one with a recorded route to watch your creature paint the map, then share the replay video with your stats.")
+        case .start: String(localized: "Tap Start to record on iPhone, or tap the watch to record on Apple Watch. Your companion comes along.")
+        case .history: String(localized: "Open a workout in History to review your stats. If you recorded a route, you can share a video of your Nanobeast retracing it.")
         }
     }
 }
@@ -1181,14 +1208,14 @@ private struct WorkoutControlsTour: View {
                 Color.black.opacity(0.70)
                     .mask {
                         Rectangle().overlay {
-                            RoundedRectangle(cornerRadius: 20)
+                            PixelRect(cornerRadius: 16)
                                 .frame(width: max(0, rect.width + 8), height: max(0, rect.height + 8))
                                 .position(x: rect.midX, y: rect.midY)
                                 .blendMode(.destinationOut)
                         }.compositingGroup()
                     }
                     .contentShape(Rectangle()).onTapGesture {}
-                RoundedRectangle(cornerRadius: 20)
+                PixelRect(cornerRadius: 16)
                     .stroke(NanoTheme.teal, lineWidth: 2)
                     .frame(width: max(0, rect.width + 8), height: max(0, rect.height + 8))
                     .position(x: rect.midX, y: rect.midY)
@@ -1198,21 +1225,31 @@ private struct WorkoutControlsTour: View {
                     if !cardAtTop { Spacer(minLength: 16) }
                     VStack(alignment: .leading, spacing: 12) {
                         HStack {
-                            Text("WORKOUT FIELD TOUR · \(step.rawValue + 1)/5")
-                                .font(WorkoutFont.ui(10)).foregroundStyle(NanoTheme.teal)
+                            Text("WALK MORE · \(step.rawValue + 1)/5")
+                                .font(HomeV3Font.tiny(16)).foregroundStyle(NanoTheme.teal)
                             Spacer()
-                            Button("Skip", action: skip).frame(minWidth: 44, minHeight: 44)
+                            Button("Skip", action: skip).font(HomeV3Font.jersey(20)).frame(minWidth: 44, minHeight: 44)
                         }
-                        Text(step.title).font(.system(size: 24, weight: .bold, design: .rounded))
-                            .accessibilityFocused($isFocused)
-                        Text(step.detail).font(WorkoutFont.ui(12))
-                            .foregroundStyle(NanoTheme.secondaryText).lineSpacing(4)
-                            .fixedSize(horizontal: false, vertical: true)
-                        WorkoutPrimaryButton(title: step.next == nil ? String(localized: "Let’s explore") : String(localized: "Next"),
-                                             symbol: "arrow.right", action: next)
+                        ScrollView {
+                            VStack(alignment: .leading, spacing: 6) {
+                                Text(step.title).font(.custom("Jersey20-Regular", size: 26, relativeTo: .headline))
+                                    .accessibilityFocused($isFocused)
+                                Text(step.detail).font(.custom("Jersey20-Regular", size: 20, relativeTo: .body))
+                                    .foregroundStyle(NanoTheme.secondaryText).lineSpacing(4)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }.frame(maxWidth: .infinity, alignment: .leading)
+                        }.scrollBounceBehavior(.basedOnSize)
+                        .frame(maxHeight: geometry.size.height * 0.24)
+                        .id(step)
+                        Button(action: next) {
+                            Text(step.next == nil ? "Finish tour" : "Next")
+                                .font(HomeV3Font.jersey(22)).foregroundStyle(NanoTheme.onAccent)
+                                .frame(maxWidth: .infinity, minHeight: 46)
+                                .background(NanoTheme.teal, in: PixelRect(cornerRadius: 10))
+                        }.buttonStyle(.plain)
                     }
                     .padding(18)
-                    .background(RoundedRectangle(cornerRadius: 26).fill(NanoTheme.surface)
+                    .background(PixelRect(cornerRadius: 16).fill(NanoTheme.surface)
                         .stroke(NanoTheme.teal.opacity(0.5), lineWidth: 1))
                     if cardAtTop { Spacer(minLength: 16) }
                 }
@@ -2836,6 +2873,18 @@ struct WorkoutTerritoryMap: UIViewRepresentable {
             redraw(territoryOverlay.updateRoute(route, breakIndices: routeBreakIndices))
             if needsFullRedraw { redrawVisibleMap() }
 
+#if DEBUG
+            // Hold one view over the demo blocks while the route advances beneath the HUD.
+            if PerfProbe.streetTake {
+                if !hasPositionedCamera {
+                    hasPositionedCamera = true
+                    let center = CLLocationCoordinate2D(latitude: 37.75698, longitude: -122.41914)
+                    mapView.setRegion(MKCoordinateRegion(center: center, latitudinalMeters: 715,
+                                                         longitudinalMeters: 715), animated: false)
+                }
+                return
+            }
+#endif
             if fitsRoute, !route.isEmpty {
                 if !hasPositionedCamera {
                     hasPositionedCamera = true
@@ -3171,7 +3220,7 @@ private final class WorkoutMapCompanionExperiment {
     /// Normalize generated padding at load time, preserving original concept files.
     /// Every pose has the same visible height and its feet at the location anchor.
     nonisolated private static func preparedSprite(named name: String) -> UIImage? {
-        guard let source = UIImage(named: name)?.cgImage else { return nil }
+        guard let source = UpdateArt.image(name)?.cgImage else { return nil }
         let width = source.width, height = source.height
         var pixels = [UInt8](repeating: 0, count: width * height * 4)
         let cropped: CGImage? = pixels.withUnsafeMutableBytes { bytes in
@@ -3494,6 +3543,7 @@ final class WorkoutTerritoryRenderer: MKOverlayRenderer {
             snapshot.oldTiles.contains(tile) || snapshot.currentTiles.contains(tile)
         }
         func isMastered(_ zone: WorkoutHexKey) -> Bool {
+            if PerfProbe.mode == "walkclip" { return snapshot.districtCounts[zone, default: 0] >= 52 }
             guard let streets = WorkoutZoneStreets.shared.cached(zone) else { return false }
             return WorkoutZoneProgress(streets: streets, walked: isWalked).isMastered
         }

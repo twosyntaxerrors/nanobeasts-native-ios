@@ -15,8 +15,10 @@ struct OnboardingProfile {
 }
 
 struct OnboardingFlowView: View {
+    @Environment(\.labPreview) private var lab
     @Environment(AppStore.self) private var store
 
+    @Environment(\.dismiss) private var dismissPreview
     let onFinished: (OnboardingProfile) -> Void
     private let isPreview: Bool
     private let onDraftChanged: ((OnboardingDraft) -> Void)?
@@ -63,8 +65,11 @@ struct OnboardingFlowView: View {
 
     var body: some View {
         ZStack {
-            NanoTheme.background.ignoresSafeArea()
-            LabGridBackground().ignoresSafeArea()
+            if lab { LabPalette.ink.ignoresSafeArea() }
+            else {
+                NanoTheme.background.ignoresSafeArea()
+                LabGridBackground().ignoresSafeArea()
+            }
 
             switch draft.phase {
             case .demo:
@@ -135,9 +140,16 @@ struct OnboardingFlowView: View {
         }
         .preferredColorScheme(.dark)
         .task {
+            guard !lab else { return }
             OnboardingStoryMedia.prefetch()
             await ProfessorNanoPose.prefetchArtwork(animationsEnabled: !reduceMotion && !store.reduceMotion)
         }
+#if DEBUG
+        .onReceive(NotificationCenter.default.publisher(for: RetroLabPreview.capturePage)) { note in
+            guard lab, isPreview, PerfProbe.mode == "labpreview", let id = note.object as? Int else { return }
+            capture(id)
+        }
+#endif
         .onChange(of: draft) { _, value in
             onDraftChanged?(value)
             guard !isPreview else { return }
@@ -147,15 +159,18 @@ struct OnboardingFlowView: View {
                 completed: store.onboardingCompleted, premium: store.isPremium
             ) }
         }
-        .safeAreaInset(edge: .bottom, spacing: 0) {
+        .safeAreaInset(edge: lab ? .top : .bottom, spacing: 0) {
             HStack {
+#if DEBUG
+                if lab { LabProgress(milestone: LabMilestone(draft)) }
+#endif
                 if setupReminders && !isPreview {
                     Button("Turn off setup reminders") {
                         NanoNotifications.shared.setSetupReminderPreference(false)
                         setupReminders = false
                     }.frame(minHeight: 44)
                 }
-                Spacer()
+                if !lab { Spacer() }
                 Menu {
                     Button(restoring ? String(localized: "Restoring…") : String(localized: "Restore purchases")) {
                         Task { await restorePurchases() }
@@ -164,17 +179,49 @@ struct OnboardingFlowView: View {
                     Link("Terms", destination: URL(string: "https://nanobeasts.app/terms")!)
                     Link("Support", destination: URL(string: "https://nanobeasts.app/support")!)
                 } label: {
-                    Label { Text("Options") } icon: { SolarImage(.more) }.frame(minHeight: 44)
+                    if lab {
+                        Image(systemName: "ellipsis.circle").font(.title3).foregroundStyle(LabPalette.blue)
+                            .frame(width: 44, height: 44).accessibilityLabel("Options")
+                    } else {
+                        Label { Text("Options") } icon: { SolarImage(.more) }.frame(minHeight: 44)
+                    }
+                }
+                if lab {
+                    Button("Exit") { dismissPreview() }.font(LabPalette.type(20))
+                        .foregroundStyle(LabPalette.blue).frame(minWidth: 44, minHeight: 44)
                 }
             }
             .font(.caption).foregroundStyle(NanoTheme.secondaryText)
-            .padding(.horizontal, 22).background(NanoTheme.background)
+            .padding(.horizontal, lab ? 18 : 22).background(lab ? LabPalette.ink : NanoTheme.background)
         }
         .alert("Restore purchases", isPresented: Binding(get: { restoreMessage != nil },
             set: { if !$0 { restoreMessage = nil } })) {
             Button("OK") { restoreMessage = nil }
         } message: { Text(restoreMessage ?? "") }
     }
+
+#if DEBUG
+    private func capture(_ id: Int) {
+        let steps: [ChatStep] = [.welcome, .goal, .focus, .blocker, .activity, .specimen, .evolution, .research, .name]
+        if (1...steps.count).contains(id) {
+            draft.phase = .chat
+            draft.chatStep = steps[id - 1]
+            if id == 3 { draft.selectedGoals = ["Walk More", "Collect Creatures"] }
+            if id == 4 { draft.primaryGoal = "Walk More" }
+            if id == 5 { draft.selectedBlockers = ["Walking feels boring"] }
+            if id == 6 {
+                draft.currentSteps = WalkingRoutine.regular.rawValue
+                draft.activity = WalkingRoutine.regular.activity
+            }
+        } else if id == 10 {
+            draft.playerName = "Kai"
+            draft.planPage = .target
+            transition(to: .preparing)
+        } else if id == 12 { draft.planPage = .comparison }
+        else if id == 13 { transition(to: .commitment) }
+        else if id == 16 { completeOnboarding() }
+    }
+#endif
 
     private func restorePurchases() async {
         guard !isPreview else {
@@ -269,16 +316,15 @@ enum OnboardingStoryMedia {
 }
 
 enum OnboardingDemoMedia {
-    /// v5 replaces the fog route replay with the walk painting hexagon tiles until
-    /// its zone is mastered; Stats and Dex match v4. No baked-in progress rail or
-    /// label, so the in-app countdown can sit in the top-right corner. v4 stays on
-    /// R2 for rollback.
-    static let url = R2AssetManifest.baseURL
-        .appending(path: "videos/onboarding/nanobeasts-field-demo-v5.mp4")
-    static let aspectRatio: CGFloat = 1080.0 / 1666.0
+    static let aspectRatio: CGFloat = 720.0 / 1558.0
+    static let walkthroughAspectRatio = aspectRatio
+    static func url(lab: Bool, walkthrough: Bool = false) -> URL {
+        UpdateArt.base.appending(path: walkthrough ? "tutorial.mp4" : "how-it-works.mp4")
+    }
 }
 
 private struct FieldDemoView: View {
+    @Environment(\.labPreview) private var lab
     @Environment(AppStore.self) private var store
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
@@ -294,8 +340,8 @@ private struct FieldDemoView: View {
         FieldDemoPresentation(isRevealed: isRevealed, reduceMotion: reduceMotion, onStart: onStart) {
             ZStack {
                 RemoteLoopingVideoView(
-                    url: OnboardingDemoMedia.url,
-                    isPlaying: isRevealed && isOnScreen && scenePhase == .active,
+                    url: OnboardingDemoMedia.url(lab: lab),
+                    isPlaying: isRevealed && isOnScreen && scenePhase == .active && (!lab || !reduceMotion),
                     state: $videoState,
                     onSecondsRemaining: { secondsRemaining = $0 }
                 )
@@ -333,6 +379,7 @@ private struct FieldDemoView: View {
 }
 
 private struct FieldDemoPresentation<Demo: View>: View {
+    @Environment(\.labPreview) private var lab
     let isRevealed: Bool
     let reduceMotion: Bool
     let onStart: () -> Void
@@ -340,6 +387,32 @@ private struct FieldDemoPresentation<Demo: View>: View {
     @ScaledMetric(relativeTo: .largeTitle) private var headlineSize = 30
 
     var body: some View {
+#if DEBUG
+        if lab {
+            GeometryReader { proxy in
+                ScrollView {
+                    VStack(spacing: 14) {
+                        demo()
+                            .aspectRatio(OnboardingDemoMedia.aspectRatio, contentMode: .fit)
+                            .frame(height: max(180, proxy.size.height - 208))
+                            .clipShape(PixelRect(cornerRadius: 16))
+                            .overlay(PixelRect(cornerRadius: 16).strokeBorder(LabPalette.blue, lineWidth: 2))
+                        Text("Walk towards a healthier you.").font(LabPalette.type(30))
+                        Text("Evolve together, one step at a time.").font(LabPalette.type(20)).foregroundStyle(LabPalette.blue)
+                        Button("Start my evolution", action: onStart).buttonStyle(LabButton())
+                    }.multilineTextAlignment(.center).padding(.horizontal, 18).padding(.vertical, 12)
+                        .frame(minHeight: proxy.size.height)
+                }
+            }
+        } else {
+            originalBody
+        }
+#else
+        originalBody
+#endif
+    }
+
+    private var originalBody: some View {
         GeometryReader { page in
             ScrollView {
                 VStack(spacing: 18) {
@@ -421,17 +494,19 @@ enum DemoVideoState { case loading, ready, failed }
 /// Time left in the demo loop, matching the landing page, so it's clear how long
 /// the video runs. Pinned to the video's own rect, not the letterboxed frame.
 struct DemoCountdownOverlay: View {
+    @Environment(\.labPreview) private var lab
     let seconds: Int
+    var ratio = OnboardingDemoMedia.aspectRatio
 
     var body: some View {
         Color.clear
-            .aspectRatio(OnboardingDemoMedia.aspectRatio, contentMode: .fit)
+            .aspectRatio(ratio, contentMode: .fit)
             .overlay(alignment: .topTrailing) {
                 Text("\(seconds / 60):\(String(format: "%02d", seconds % 60))")
-                    .font(NanoFont.aldrich(13))
+                    .font(lab ? LabPalette.type(18) : NanoFont.aldrich(13))
                     .monospacedDigit()
                     .tracking(0.5)
-                    .foregroundStyle(NanoTheme.teal)
+                    .foregroundStyle(lab ? LabPalette.blue : NanoTheme.teal)
                     .padding(.horizontal, 9)
                     .padding(.vertical, 3)
                     .background(Color(red: 0.035, green: 0.035, blue: 0.043), in: Capsule())
@@ -531,6 +606,11 @@ struct RemoteLoopingVideoView: UIViewRepresentable {
             let remaining = max(0, Int(ceil(duration - time.seconds)))
             guard remaining != lastSecondsRemaining else { return }
             lastSecondsRemaining = remaining
+            #if DEBUG
+            if PerfProbe.mode == "labpreview", let url, url.isFileURL {
+                PerfProbe.mark("demo.\(url.lastPathComponent).remaining.\(remaining)")
+            }
+            #endif
             onSecondsRemaining(remaining)
         }
 
@@ -614,6 +694,7 @@ private struct ChatMessage: Identifiable {
 }
 
 private struct ProfessorChatView: View {
+    @Environment(\.labPreview) private var lab
     @Environment(AppStore.self) private var store
     @Binding var step: ChatStep
     @Binding var playerName: String
@@ -661,6 +742,23 @@ private struct ProfessorChatView: View {
     }
 
     var body: some View {
+#if DEBUG
+        if lab {
+            LabChat(step: step, title: screenMessages.first?.text ?? "",
+                    detail: screenMessages.dropFirst().first?.text ?? "",
+                    counter: questionCounter, canContinue: canContinue,
+                    back: back, next: continueChat) { answerChoices }
+                .id(step)
+                .onChange(of: selectedGoals, reconcileGoal)
+        } else {
+            originalBody
+        }
+#else
+        originalBody
+#endif
+    }
+
+    private var originalBody: some View {
         ZStack {
             RadialGradient(
                 colors: [
@@ -760,21 +858,23 @@ private struct ProfessorChatView: View {
             .padding(.bottom, 20)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .onChange(of: selectedGoals) { previous, values in
-            // Selecting the first checkbox isn't an answer to the later focus
-            // question. Only preserve a main goal explicitly chosen from several.
-            if WalkingMotivation.selected(in: previous).count <= 1,
-               WalkingMotivation.selected(in: values).count > 1 {
-                primaryGoal = nil
-            } else if let primaryGoal, !values.contains(primaryGoal) {
-                self.primaryGoal = nil
-            }
-        }
+        .onChange(of: selectedGoals, reconcileGoal)
         .scrollDismissesKeyboard(.interactively)
         // Recreate the scroll position for each question, including Back, so a
         // previous page's scroll offset cannot hide the next prompt on arrival.
         .id(step)
         .transition(.opacity)
+    }
+
+    private func reconcileGoal(_ previous: Set<String>, _ values: Set<String>) {
+        // Selecting the first checkbox isn't an answer to the later focus
+        // question. Only preserve a main goal explicitly chosen from several.
+        if WalkingMotivation.selected(in: previous).count <= 1,
+           WalkingMotivation.selected(in: values).count > 1 {
+            primaryGoal = nil
+        } else if let primaryGoal, !values.contains(primaryGoal) {
+            self.primaryGoal = nil
+        }
     }
 
     private var questionPrompt: some View {
@@ -959,15 +1059,16 @@ private struct ProfessorChatView: View {
             EmptyView()
         case .name:
             TextField("Your name (optional)", text: $playerName)
+                .font(lab ? LabPalette.type(22) : .body)
                 .textContentType(.nickname)
                 .textInputAutocapitalization(.words)
                 .submitLabel(.next)
                 .focused($nameIsFocused)
                 .padding(14)
-                .background(NanoTheme.elevated, in: RoundedRectangle(cornerRadius: 17, style: .continuous))
+                .background(lab ? LabPalette.panel : NanoTheme.elevated, in: RoundedRectangle(cornerRadius: lab ? 5 : 17, style: .continuous))
                 .overlay(
-                    RoundedRectangle(cornerRadius: 17, style: .continuous)
-                        .stroke(nameIsFocused ? NanoTheme.cyan : NanoTheme.border, lineWidth: 1)
+                    RoundedRectangle(cornerRadius: lab ? 5 : 17, style: .continuous)
+                        .stroke(lab ? LabPalette.blue.opacity(nameIsFocused ? 1 : 0.45) : (nameIsFocused ? NanoTheme.cyan : NanoTheme.border), lineWidth: 1)
                 )
                 .onSubmit(continueChat)
         case .goal:
@@ -1097,6 +1198,7 @@ private struct SingleChoiceList: View {
 }
 
 private struct OptionRow: View {
+    @Environment(\.labPreview) private var lab
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(AppStore.self) private var store
     let option: OnboardingOption
@@ -1105,6 +1207,33 @@ private struct OptionRow: View {
     let action: () -> Void
 
     var body: some View {
+#if DEBUG
+        if lab {
+            Button(action: action) {
+                HStack(spacing: 12) {
+                    Image(systemName: multiple ? (selected ? "checkmark.square.fill" : "square")
+                                              : (selected ? "largecircle.fill.circle" : "circle"))
+                        .font(.title3).foregroundStyle(LabPalette.blue).accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(option.title).font(LabPalette.type(21))
+                        Text(option.detail).font(LabPalette.type(17)).foregroundStyle(.white.opacity(0.77))
+                    }.multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 0)
+                }.padding(.vertical, 7).padding(.horizontal, 12)
+                    .background(selected ? LabPalette.button.opacity(0.46) : LabPalette.panel.opacity(0.7),
+                                in: PixelRect(cornerRadius: 12))
+                    .overlay(PixelRect(cornerRadius: 12).strokeBorder(LabPalette.blue.opacity(selected ? 1 : 0.3),
+                                                                     lineWidth: selected ? 2 : 1))
+            }.buttonStyle(.plain).accessibilityAddTraits(selected ? .isSelected : [])
+        } else {
+            originalBody
+        }
+#else
+        originalBody
+#endif
+    }
+
+    private var originalBody: some View {
         Button(action: action) {
             HStack(spacing: 12) {
                 if let symbol = option.symbol {
@@ -1156,6 +1285,8 @@ private struct OptionRow: View {
 }
 
 private struct CommitmentView: View {
+    @Environment(\.labPreview) private var lab
+    private var accent: Color { lab ? LabPalette.blue : NanoTheme.teal }
     let playerName: String
     let copy: OnboardingCopy
     let egg: CreatureStage
@@ -1176,21 +1307,21 @@ private struct CommitmentView: View {
                     .tint(NanoTheme.secondaryText)
                 Spacer()
                 Text("YOUR COMMITMENT")
-                    .font(NanoFont.aldrich(11))
+                    .font(lab ? LabPalette.type(20) : NanoFont.aldrich(11))
                     .tracking(1.5)
-                    .foregroundStyle(NanoTheme.teal)
+                    .foregroundStyle(accent)
             }
             .padding(18)
 
             ScrollView {
-                VStack(spacing: 26) {
+                VStack(spacing: lab ? 14 : 26) {
                     VStack(spacing: 10) {
                         Text(copy.commitmentPromise(name: playerName))
-                            .font(.system(size: 31, weight: .bold, design: .rounded))
+                            .font(lab ? LabPalette.type(30) : .system(size: 31, weight: .bold, design: .rounded))
                             .multilineTextAlignment(.center)
                         Text(OnboardingCopy.eggDetail)
-                            .font(.title3)
-                            .foregroundStyle(NanoTheme.secondaryText)
+                            .font(lab ? LabPalette.type(20) : .title3)
+                            .foregroundStyle(lab ? Color.white.opacity(0.82) : NanoTheme.secondaryText)
                             .multilineTextAlignment(.center)
                             .lineSpacing(4)
                     }
@@ -1199,7 +1330,7 @@ private struct CommitmentView: View {
                     ZStack {
                         ForEach(0..<3) { ring in
                             Circle()
-                                .stroke(NanoTheme.teal.opacity(0.10 - Double(ring) * 0.02), lineWidth: 1)
+                                .stroke(accent.opacity(0.10 - Double(ring) * 0.02), lineWidth: 1)
                                 .frame(width: CGFloat(270 + ring * 32), height: CGFloat(270 + ring * 32))
                                 .scaleEffect(isHolding ? 1.04 : 0.96)
                                 .animation(
@@ -1215,19 +1346,19 @@ private struct CommitmentView: View {
                             .trim(from: 0, to: holdProgress)
                             .stroke(
                                 AngularGradient(
-                                    colors: [NanoTheme.cyan, NanoTheme.teal, NanoTheme.purple, NanoTheme.cyan],
+                                    colors: [(lab ? LabPalette.button : NanoTheme.cyan), accent, NanoTheme.purple, (lab ? LabPalette.button : NanoTheme.cyan)],
                                     center: .center
                                 ),
                                 style: StrokeStyle(lineWidth: 12, lineCap: .round)
                             )
                             .rotationEffect(.degrees(-90))
                             .frame(width: 270, height: 270)
-                            .shadow(color: NanoTheme.teal.opacity(0.65), radius: 14)
+                            .shadow(color: accent.opacity(0.65), radius: 14)
 
                         Circle()
                             .fill(
                                 RadialGradient(
-                                    colors: [NanoTheme.teal.opacity(isHolding ? 0.22 : 0.08), .clear],
+                                    colors: [accent.opacity(isHolding ? 0.22 : 0.08), .clear],
                                     center: .center,
                                     startRadius: 10,
                                     endRadius: 130
@@ -1243,15 +1374,16 @@ private struct CommitmentView: View {
                     .contentShape(Circle())
                     .gesture(holdGesture)
                     .accessibilityLabel(OnboardingCopy.eggInstruction)
+
                     .accessibilityAddTraits(.isButton)
 
                     VStack(spacing: 8) {
                         Text(committed ? OnboardingCopy.eggConfirmed : OnboardingCopy.eggInstruction)
-                            .font(NanoFont.aldrich(14))
-                            .foregroundStyle(committed ? NanoTheme.teal : .white)
+                            .font(lab ? LabPalette.type(22) : NanoFont.aldrich(14))
+                            .foregroundStyle(committed ? accent : .white)
                         Text(committed ? "" : "Keep your finger on the egg until the energy ring closes.")
-                            .font(.caption)
-                            .foregroundStyle(NanoTheme.secondaryText)
+                            .font(lab ? LabPalette.type(17) : .caption)
+                            .foregroundStyle(lab ? Color.white.opacity(0.82) : NanoTheme.secondaryText)
                             .multilineTextAlignment(.center)
                     }
                     .padding(.horizontal, 30)

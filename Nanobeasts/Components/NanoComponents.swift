@@ -149,7 +149,7 @@ struct TypePill: View {
             .padding(.horizontal, 10)
             .padding(.vertical, 6)
             .background(
-                Capsule()
+                PixelRect(cornerRadius: 8)
                     .fill(NanoTheme.teal.opacity(0.10))
                     .stroke(NanoTheme.teal.opacity(0.32), lineWidth: 1)
             )
@@ -216,6 +216,7 @@ struct HealthStatusBanner: View {
 }
 
 struct HealthAccessView: View {
+    @Environment(\.labPreview) private var lab
     @Environment(AppStore.self) private var store
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -234,10 +235,10 @@ struct HealthAccessView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
                     Label("Your steps grow this egg", systemImage: "heart.fill")
-                        .font(.title3.weight(.bold))
+                        .font(lab ? LabPalette.type(26) : .title3.weight(.bold))
                         .foregroundStyle(NanoTheme.text)
-                    Text("Every step can help hatch your egg. Connect Apple Health to add your walking steps to the ring automatically.")
-                        .font(.subheadline)
+                    Text(lab ? "Every step can help hatch your egg. Connect Apple Health to count your walking steps automatically." : "Every step can help hatch your egg. Connect Apple Health to add your walking steps to the ring automatically.")
+                        .font(lab ? LabPalette.type(19) : .subheadline)
                         .foregroundStyle(NanoTheme.secondaryText)
                         .fixedSize(horizontal: false, vertical: true)
                     Label("Reads step counts only. Your Health data stays on your device.", systemImage: "lock.shield")
@@ -254,13 +255,13 @@ struct HealthAccessView: View {
 
             Button(action: connect) {
                 HStack {
-                    if isConnecting { ProgressView().tint(NanoTheme.onAccent) }
+                    if isConnecting { ProgressView().tint((lab ? Color.white : NanoTheme.onAccent)) }
                     Text(isConnecting ? String(localized: "Connecting…") : String(localized: "Continue"))
-                        .font(.headline)
+                        .font(lab ? LabPalette.type(21) : .headline)
                 }
                 .frame(maxWidth: .infinity, minHeight: 48)
-                .foregroundStyle(NanoTheme.onAccent)
-                .background(NanoTheme.teal, in: Capsule())
+                .foregroundStyle((lab ? Color.white : NanoTheme.onAccent))
+                .background(lab ? LabPalette.button : NanoTheme.teal, in: PixelRect(cornerRadius: 8))
             }
             .buttonStyle(.plain)
             .disabled(isConnecting)
@@ -269,7 +270,7 @@ struct HealthAccessView: View {
             // permission request. Closing is offered only after a failed request.
             if didFail {
                 Button("Close") { dismiss() }
-                    .font(.subheadline)
+                    .font(lab ? LabPalette.type(19) : .subheadline)
                     .foregroundStyle(NanoTheme.secondaryText)
                     .frame(maxWidth: .infinity, minHeight: 44)
             }
@@ -277,8 +278,8 @@ struct HealthAccessView: View {
         .padding(.horizontal, 24)
         .padding(.top, 26)
         .padding(.bottom, 12)
-        .background(NanoTheme.background)
-        .presentationDetents(dynamicTypeSize.isAccessibilitySize ? [.large] : [.height(330)])
+        .background(lab ? LabPalette.ink : NanoTheme.background)
+        .presentationDetents(dynamicTypeSize.isAccessibilitySize ? [.large] : [.height(lab ? 370 : 330)])
         .presentationDragIndicator(.hidden)
         .interactiveDismissDisabled(!didFail)
     }

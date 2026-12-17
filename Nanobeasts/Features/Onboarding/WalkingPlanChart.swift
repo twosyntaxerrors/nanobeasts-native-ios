@@ -21,6 +21,11 @@ struct OnboardingPlanContent: View {
 
 /// Two chapters of the same saved plan. The graph receives its own viewport.
 struct WalkingPlanPageContent: View {
+#if os(iOS)
+    @Environment(\.labPreview) private var lab
+#else
+    private let lab = false
+#endif
     let page: WalkingPlanPage
     let comparison: WalkingPlanComparison
     let headline: String
@@ -45,7 +50,7 @@ struct WalkingPlanPageContent: View {
                 if journey == nil, !benefits.isEmpty {
                     VStack(alignment: .leading, spacing: 18) {
                         Text("HOW NANOBEASTS HELPS")
-                            .font(.system(size: 10, weight: .semibold)).tracking(1.5)
+                            .font(lab ? .custom("Jersey20-Regular", size: 15) : .system(size: 10, weight: .semibold)).tracking(1.5)
                             .foregroundStyle(tint)
                         OnboardingBenefitList(benefits: benefits, tint: tint, spacing: 18)
                     }
@@ -56,7 +61,7 @@ struct WalkingPlanPageContent: View {
             } else {
                 VStack(alignment: .leading, spacing: 10) {
                     Text(comparisonHeadline)
-                        .font(.system(.title, design: .rounded).weight(.bold))
+                        .font(lab ? .custom("Jersey20-Regular", size: 30) : .system(.title, design: .rounded).weight(.bold))
                         .tracking(-0.5).fixedSize(horizontal: false, vertical: true)
                         .accessibilityAddTraits(.isHeader)
                     if !comparisonDetail.isEmpty {
@@ -78,12 +83,17 @@ struct WalkingPlanPageContent: View {
 }
 
 struct WalkingPlanLead: View {
+#if os(iOS)
+    @Environment(\.labPreview) private var lab
+#else
+    private let lab = false
+#endif
     let headline: String
     let detail: String
     var body: some View {
             VStack(alignment: .leading, spacing: 10) {
                 Text(headline)
-                    .font(.system(.title, design: .rounded).weight(.bold))
+                    .font(lab ? .custom("Jersey20-Regular", size: 30) : .system(.title, design: .rounded).weight(.bold))
                     .tracking(-0.7)
                     .fixedSize(horizontal: false, vertical: true)
                     .foregroundStyle(.white)
@@ -99,6 +109,11 @@ struct WalkingPlanLead: View {
 }
 
 struct WalkingPlanTarget: View {
+#if os(iOS)
+    @Environment(\.labPreview) private var lab
+#else
+    private let lab = false
+#endif
     let comparison: WalkingPlanComparison
     let tint: Color
     var elapsed: TimeInterval = WalkingPlanReveal.duration
@@ -110,7 +125,7 @@ struct WalkingPlanTarget: View {
     var body: some View {
             VStack(alignment: .leading, spacing: compact ? 12 : 16) {
                 Label { Text("YOUR DAILY STEP TARGET") } icon: { SolarImage(.walking, size: 15) }
-                    .font(.system(size: 11, weight: .semibold)).tracking(1.2)
+                    .font(lab ? .custom("Jersey20-Regular", size: 16) : .system(size: 11, weight: .semibold)).tracking(1.2)
                     .foregroundStyle(tint)
                 ViewThatFits(in: .horizontal) {
                     HStack(alignment: .firstTextBaseline, spacing: 8) { targetNumber }
@@ -134,7 +149,7 @@ struct WalkingPlanTarget: View {
                     Rectangle().fill(tint.opacity(0.18)).frame(height: 1).padding(.vertical, 3)
                     VStack(alignment: .leading, spacing: 6) {
                         Label { Text("EVOLUTION CHALLENGE") } icon: { SolarImage(.stars, size: 14) }
-                            .font(.system(size: 10, weight: .semibold)).tracking(1).foregroundStyle(tint)
+                            .font(lab ? .custom("Jersey20-Regular", size: 15) : .system(size: 10, weight: .semibold)).tracking(1).foregroundStyle(tint)
                         Text(challenge.cadence).font(.subheadline.weight(.semibold))
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -143,17 +158,17 @@ struct WalkingPlanTarget: View {
             .padding(compact ? 16 : 20)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background {
-                RoundedRectangle(cornerRadius: 26)
+                RoundedRectangle(cornerRadius: lab ? 5 : 26)
                     .fill(LinearGradient(colors: [tint.opacity(0.16), ink], startPoint: .topLeading, endPoint: .bottomTrailing))
             }
-            .overlay(RoundedRectangle(cornerRadius: 26).stroke(tint.opacity(0.28), lineWidth: 1))
+            .overlay(RoundedRectangle(cornerRadius: lab ? 5 : 26).stroke(tint.opacity(0.28), lineWidth: 1))
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Suggested daily target")
             .accessibilityValue("\(comparison.targetSteps) or more steps, based on an estimated \(comparison.baselineSteps) steps per day now. \(evolutionChallenge.map { "\($0.cadence). Aim for \($0.evolutionsIn30Days) in thirty days. Timing varies by creature." } ?? "")")
     }
     @ViewBuilder private var targetNumber: some View {
         Text("\(dailyTarget.formatted())+")
-            .font(.system(size: compact ? 48 : 60, weight: .bold, design: .rounded).monospacedDigit())
+            .font(lab ? .custom("Jersey20-Regular", size: 60) : .system(size: compact ? 48 : 60, weight: .bold, design: .rounded).monospacedDigit())
             .tracking(-2).foregroundStyle(.white)
         Text("steps / day").font(.caption).foregroundStyle(.white.opacity(0.6))
     }
@@ -209,6 +224,11 @@ struct WalkingPlanComparisonContent: View {
 /// The user's first month as a timeline where every creature they unlock is paired
 /// with what their body did to earn it, ending on where they'll be by day 30.
 struct WalkingJourneyContent: View {
+#if os(iOS)
+    @Environment(\.labPreview) private var lab
+#else
+    private let lab = false
+#endif
     let journey: WalkingJourneyProjection
     let tint: Color
     var elapsed: TimeInterval = WalkingPlanReveal.duration
@@ -253,7 +273,7 @@ struct WalkingJourneyContent: View {
     private var timeline: some View {
         VStack(alignment: .leading, spacing: 18) {
             Text("EVERY NANOBEAST IS REAL PROGRESS")
-                .font(.system(size: 10, weight: .semibold)).tracking(1.2)
+                .font(lab ? .custom("Jersey20-Regular", size: 15) : .system(size: 10, weight: .semibold)).tracking(1.2)
                 .foregroundStyle(tint)
                 .opacity(Ease.out(phase(from: 0, length: 0.08)))
             VStack(alignment: .leading, spacing: 0) {
@@ -265,10 +285,10 @@ struct WalkingJourneyContent: View {
         .padding(18)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background {
-            RoundedRectangle(cornerRadius: 24)
+            RoundedRectangle(cornerRadius: lab ? 5 : 24)
                 .fill(LinearGradient(colors: [.white.opacity(0.055), .white.opacity(0.015)], startPoint: .topLeading, endPoint: .bottomTrailing))
         }
-        .overlay(RoundedRectangle(cornerRadius: 24).stroke(.white.opacity(0.08), lineWidth: 1))
+        .overlay(RoundedRectangle(cornerRadius: lab ? 5 : 24).stroke(.white.opacity(0.08), lineWidth: 1))
         // The shared clock ticks ~30 times a second; interpolate between ticks for 120 Hz motion.
         .animation(.linear(duration: 0.034), value: reveal)
         .sensoryFeedback(.impact(weight: .light, intensity: 0.6), trigger: revealedNodes) { old, new in new > old }
@@ -325,7 +345,7 @@ struct WalkingJourneyContent: View {
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 6) {
                     Text("DAY \(checkpoint.day)")
-                        .font(.system(size: 10, weight: .bold)).tracking(1)
+                        .font(lab ? .custom("Jersey20-Regular", size: 15) : .system(size: 10, weight: .bold)).tracking(1)
                         .foregroundStyle(accent)
                     if isStreak {
                         Text("3-WEEK STREAK")
@@ -337,7 +357,7 @@ struct WalkingJourneyContent: View {
                     }
                 }
                 Text(title(for: checkpoint, progress: Ease.out(count)))
-                    .font(.system(size: 17, weight: .semibold, design: .rounded))
+                    .font(lab ? .custom("Jersey20-Regular", size: 20) : .system(size: 17, weight: .semibold, design: .rounded))
                     .monospacedDigit()
                     .fixedSize(horizontal: false, vertical: true)
                 if let detail = detail(for: checkpoint, progress: Ease.out(count)) {
@@ -384,10 +404,10 @@ struct WalkingJourneyContent: View {
         return VStack(alignment: .leading, spacing: 16) {
             VStack(alignment: .leading, spacing: 6) {
                 Text("DAY \(horizon)")
-                    .font(.system(size: 10, weight: .semibold)).tracking(1.4)
+                    .font(lab ? .custom("Jersey20-Regular", size: 15) : .system(size: 10, weight: .semibold)).tracking(1.4)
                     .foregroundStyle(tint)
                 Text("By \(journey.date(forDay: horizon, from: start).formatted(.dateTime.month(.wide).day()))")
-                    .font(.system(size: 26, weight: .bold, design: .rounded))
+                    .font(lab ? .custom("Jersey20-Regular", size: 28) : .system(size: 26, weight: .bold, design: .rounded))
                     .tracking(-0.6)
             }
             // The body outcome leads, as pounds they can picture stacking up.
@@ -396,7 +416,7 @@ struct WalkingJourneyContent: View {
                     VStack(alignment: .leading, spacing: 0) {
                         // "Like" keeps this an energy equivalence, not a weight-loss promise.
                         Text("LIKE BURNING")
-                            .font(.system(size: 11, weight: .bold)).tracking(1.4)
+                            .font(lab ? .custom("Jersey20-Regular", size: 17) : .system(size: 11, weight: .bold)).tracking(1.4)
                             .foregroundStyle(ember)
                         HStack(alignment: .firstTextBaseline, spacing: 8) {
                             Text("~\(poundsText) lb")
@@ -437,10 +457,10 @@ struct WalkingJourneyContent: View {
         .padding(18)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background {
-            RoundedRectangle(cornerRadius: 24)
+            RoundedRectangle(cornerRadius: lab ? 5 : 24)
                 .fill(LinearGradient(colors: [tint.opacity(0.16), ink], startPoint: .topLeading, endPoint: .bottomTrailing))
         }
-        .overlay(RoundedRectangle(cornerRadius: 24).stroke(tint.opacity(0.3), lineWidth: 1))
+        .overlay(RoundedRectangle(cornerRadius: lab ? 5 : 24).stroke(tint.opacity(0.3), lineWidth: 1))
         .accessibilityElement(children: .combine)
     }
 

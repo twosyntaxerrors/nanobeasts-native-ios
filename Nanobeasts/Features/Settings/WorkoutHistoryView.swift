@@ -293,6 +293,9 @@ final class WorkoutHistoryStore: ObservableObject {
     @Published private(set) var workouts: [WorkoutHistoryRecord]
     @Published private(set) var isImporting = false
     @Published private(set) var lastImportCount: Int?
+    /// How many workouts Apple Health returned on the last import. Zero means
+    /// Health shared none, which is also what a denied Workouts permission looks like.
+    @Published private(set) var lastHealthWorkoutCount: Int?
     @Published private(set) var importError: String?
 
     private var historyChanges: AnyCancellable?
@@ -473,19 +476,33 @@ final class WorkoutHistoryStore: ObservableObject {
         }
         guard !results.isEmpty else { return }
         reload()
-        var changed = false
+        guard loadedSavedHistory else { return }
+        let original = workouts
+        var refreshed = original
         for (id, result) in results {
-            guard let index = workouts.firstIndex(where: { $0.id == id }) else { continue }
+            guard let index = refreshed.firstIndex(where: { $0.id == id }) else { continue }
             let backupKey = storageKey + ".before-health-totals." + id.uuidString
             if defaults.data(forKey: backupKey) == nil,
-               let backup = try? JSONEncoder().encode(workouts[index]) { defaults.set(backup, forKey: backupKey) }
-            var updated = workouts[index]
+               let backup = try? JSONEncoder().encode(refreshed[index]) { defaults.set(backup, forKey: backupKey) }
+            var updated = refreshed[index]
             updated.applyHealthTotals(result.totals)
             if let intervals = result.intervals { updated.activeIntervals = intervals }
-            workouts[index] = updated
-            changed = true
+            refreshed[index] = updated
         }
-        if changed { persist() }
+        guard refreshed != original else { return }
+        // Encoding includes the entire route history. Keep it off the UI thread,
+        // and never overwrite an import or edit made while encoding.
+        let (snapshot, encoded) = await Task.detached(priority: .utility) { [refreshed] in
+            let rows = Self.sortedAndLimited(refreshed)
+            return (rows, try? JSONEncoder().encode(rows))
+        }.value
+        guard let encoded else { return }
+        reload()
+        guard loadedSavedHistory, workouts == original else { return }
+        workouts = snapshot
+        defaults.set(encoded, forKey: storageKey)
+        Self.lastDecoded = (encoded, snapshot, false)
+        NotificationCenter.default.post(name: Self.didChangeNotification, object: self)
     }
 
     func updateDiscoveries(_ discoveries: [CreatureDiscoveryEvent], for workoutID: UUID) {
@@ -552,6 +569,7 @@ final class WorkoutHistoryStore: ObservableObject {
         isImporting = true
         importError = nil
         lastImportCount = nil
+        lastHealthWorkoutCount = nil
         defer { isImporting = false }
 
         do {
@@ -560,14 +578,18 @@ final class WorkoutHistoryStore: ObservableObject {
                 UserDefaults.standard.set(true, forKey: WorkoutHealthSync.enabledKey)
                 WorkoutHealthSync.shared.start()
             }
-            let imported = try await fetchHealthWorkouts()
-                .map(Self.makeRecord)
+            let healthWorkouts = try await fetchHealthWorkouts()
+            let imported = healthWorkouts.map(Self.makeRecord)
 
             // A phone workout or Watch transfer may finish while Health is queried.
             reload()
             let previous = WorkoutHistoryReconciler.reconcile(workouts)
             let reconciled = Self.sortedAndLimited(previous + imported)
             lastImportCount = max(0, reconciled.count - previous.count)
+            // Count only what can show up, so empty sessions don't read as success.
+            lastHealthWorkoutCount = imported.filter {
+                WorkoutActivityPolicy.hasActivity(steps: $0.steps, distanceMiles: $0.distanceMiles, calories: $0.calories)
+            }.count
             let updated = Array(reconciled.prefix(300))
             // Health observers fire this at every launch; most runs find nothing new.
             if updated != workouts {
@@ -600,11 +622,12 @@ final class WorkoutHistoryStore: ObservableObject {
         let calendar = Calendar.autoupdatingCurrent
         let start = calendar.date(byAdding: .year, value: -1, to: Date())
             ?? Date().addingTimeInterval(-365 * 24 * 60 * 60)
-        let predicate = HKQuery.predicateForSamples(
-            withStart: start,
-            end: Date(),
-            options: .strictStartDate
-        )
+        let predicate = NSCompoundPredicate(andPredicateWithSubpredicates: [
+            HKQuery.predicateForSamples(withStart: start, end: Date(), options: .strictStartDate),
+            NSCompoundPredicate(orPredicateWithSubpredicates: Self.importedActivityTypes.map {
+                HKQuery.predicateForWorkouts(with: $0)
+            }),
+        ])
         let sort = NSSortDescriptor(key: HKSampleSortIdentifierStartDate, ascending: false)
 
         return try await withCheckedThrowingContinuation {
@@ -641,11 +664,20 @@ final class WorkoutHistoryStore: ObservableObject {
         NotificationCenter.default.post(name: Self.didChangeNotification, object: self)
     }
 
-    private static func sortedAndLimited(
+    /// Nanobeasts is a walking game: only on-foot workouts come in from Health.
+    /// Lifting, cycling, yoga and the rest stay out of the history.
+    private static let importedActivityTypes: [HKWorkoutActivityType] = [.walking, .running, .hiking]
+    nonisolated private static let importedWorkoutIDs: Set<String> = ["health-walk", "health-run", "health-hike"]
+
+    nonisolated private static func sortedAndLimited(
         _ records: [WorkoutHistoryRecord]
     ) -> [WorkoutHistoryRecord] {
         Array(WorkoutHistoryReconciler.reconcile(records).filter {
-            WorkoutActivityPolicy.hasActivity(steps: $0.steps, distanceMiles: $0.distanceMiles, calories: $0.calories)
+            // Health imports from earlier versions included every workout type;
+            // anything that is not a walk, run or hike drops out here. Sessions
+            // with no steps, distance or calories add nothing and drop too.
+            if $0.source == .appleHealth, !importedWorkoutIDs.contains($0.workoutID) { return false }
+            return WorkoutActivityPolicy.hasActivity(steps: $0.steps, distanceMiles: $0.distanceMiles, calories: $0.calories)
         }.prefix(300))
     }
 
@@ -660,8 +692,8 @@ final class WorkoutHistoryStore: ObservableObject {
             endedAt: workout.endDate,
             duration: workout.duration,
             steps: 0,
-            distanceMiles: workout.totalDistance?.doubleValue(for: .mile()) ?? 0,
-            calories: workout.totalEnergyBurned?.doubleValue(for: .kilocalorie()) ?? 0,
+            distanceMiles: distanceMiles(for: workout),
+            calories: activeCalories(for: workout),
             indoor: workout.metadata?[HKMetadataKeyIndoorWorkout] as? Bool ?? false,
             source: .appleHealth,
             sourceName: workout.sourceRevision.source.name,
@@ -670,6 +702,20 @@ final class WorkoutHistoryStore: ObservableObject {
             sourceBundleIdentifier: workout.sourceRevision.source.bundleIdentifier,
             nanobeastsWorkoutID: (workout.metadata?["NanobeastsWorkoutRecordID"] as? String).flatMap(UUID.init(uuidString:))
         )
+    }
+
+    /// The older totals are often empty for workouts saved by other apps on
+    /// iOS 18 and later, which store them as per-type statistics instead.
+    private static func distanceMiles(for workout: HKWorkout) -> Double {
+        if let total = workout.totalDistance?.doubleValue(for: .mile()), total > 0 { return total }
+        return workout.statistics(for: HKQuantityType(.distanceWalkingRunning))?
+            .sumQuantity()?.doubleValue(for: .mile()) ?? 0
+    }
+
+    private static func activeCalories(for workout: HKWorkout) -> Double {
+        if let total = workout.totalEnergyBurned?.doubleValue(for: .kilocalorie()), total > 0 { return total }
+        return workout.statistics(for: HKQuantityType(.activeEnergyBurned))?
+            .sumQuantity()?.doubleValue(for: .kilocalorie()) ?? 0
     }
 
     private static func presentation(
@@ -1048,12 +1094,7 @@ struct WorkoutHistoryScreen: View {
                 .disabled(historyStore.isImporting)
                 .accessibilityLabel("Import Apple Health workouts")
             }
-            if historyStore.importError != nil || historyStore.lastImportCount != nil {
-                Text(importMessage)
-                    .font(NanoFont.aldrich(11))
-                    .foregroundStyle(historyStore.importError == nil ? NanoTheme.secondaryText : NanoTheme.orange)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+            importStatus
         }
         .padding(.horizontal, 2)
     }
@@ -1074,7 +1115,7 @@ struct WorkoutHistoryScreen: View {
                     Text("APPLE HEALTH WORKOUTS")
                         .font(NanoFont.aldrich(11))
                         .foregroundStyle(NanoTheme.text)
-                    Text(importMessage)
+                    Text("Bring in your walks, runs, and hikes from the last year.")
                         .font(NanoFont.aldrich(9))
                         .foregroundStyle(NanoTheme.secondaryText)
                         .fixedSize(horizontal: false, vertical: true)
@@ -1102,7 +1143,10 @@ struct WorkoutHistoryScreen: View {
             }
             .buttonStyle(WorkoutHistoryPressStyle())
             .disabled(historyStore.isImporting)
+
+            importStatus
         }
+        .animation(.easeOut(duration: 0.2), value: historyStore.isImporting)
         .padding(16)
         .background(
             RoundedRectangle(cornerRadius: 22)
@@ -1119,7 +1163,7 @@ struct WorkoutHistoryScreen: View {
             Text("NO WORKOUTS YET")
                 .font(NanoFont.aldrich(14))
                 .foregroundStyle(NanoTheme.text)
-            Text("Start a session with your Nanobeast or import your recent Apple Health workouts.")
+            Text("Start a session with your Nanobeast or import your recent walks and runs from Apple Health.")
                 .font(NanoFont.aldrich(10))
                 .foregroundStyle(NanoTheme.secondaryText)
                 .multilineTextAlignment(.center)
@@ -1138,11 +1182,36 @@ struct WorkoutHistoryScreen: View {
     private var importMessage: String {
         if let error = historyStore.importError { return error }
         if let count = historyStore.lastImportCount {
-            return count == 0
-                ? String(localized: "Everything from the last year is already here.")
-                : String(localized: "Added \(count) workouts from the last year.")
+            if count > 0 { return String(localized: "Added \(count) workouts from the last year.") }
+            if historyStore.lastHealthWorkoutCount == 0 {
+                return String(localized: "Apple Health didn’t share any walks, runs or hikes from the last year. If you have some, open the Health app, go to Sharing › Apps › Nanobeasts, and turn on Workouts.")
+            }
+            return String(localized: "Your Apple Health workouts are up to date.")
         }
-        return String(localized: "Bring in walks, runs, hikes, and other sessions from the last year.")
+        return String(localized: "Bring in your walks, runs, and hikes from the last year.")
+    }
+
+    /// Whether the last import finished with workouts in hand (shown with a check)
+    /// or with nothing to show (shown as a warning the player can act on).
+    private var importSucceeded: Bool {
+        historyStore.importError == nil
+            && ((historyStore.lastImportCount ?? 0) > 0 || (historyStore.lastHealthWorkoutCount ?? 0) > 0)
+    }
+
+    @ViewBuilder
+    private var importStatus: some View {
+        if !historyStore.isImporting,
+           historyStore.importError != nil || historyStore.lastImportCount != nil {
+            Label {
+                Text(importMessage)
+                    .fixedSize(horizontal: false, vertical: true)
+            } icon: {
+                Image(systemName: importSucceeded ? "checkmark.circle.fill" : "exclamationmark.circle.fill")
+            }
+            .font(NanoFont.aldrich(11))
+            .foregroundStyle(importSucceeded ? NanoTheme.teal : NanoTheme.orange)
+            .transition(.opacity)
+        }
     }
 }
 

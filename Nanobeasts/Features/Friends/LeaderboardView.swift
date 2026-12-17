@@ -135,7 +135,7 @@ struct LeaderboardView: View {
                         .foregroundStyle(NanoTheme.teal)
                         .padding(14)
                         .frame(maxWidth: .infinity)
-                        .background(NanoTheme.teal.opacity(0.1), in: RoundedRectangle(cornerRadius: 14))
+                        .background(NanoTheme.teal.opacity(0.1), in: PixelRect(cornerRadius: 14))
                 }
 
                 VStack(alignment: .leading, spacing: 14) {
@@ -145,7 +145,7 @@ struct LeaderboardView: View {
                 }
                 .padding(18)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(NanoTheme.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .background(NanoTheme.surface, in: PixelRect(cornerRadius: 18, style: .continuous))
             }
             .padding(.horizontal, 20)
             .padding(.bottom, 20)
@@ -160,7 +160,7 @@ struct LeaderboardView: View {
                 }
                 .signInWithAppleButtonStyle(colorScheme == .dark ? .white : .black)
                 .frame(height: 54)
-                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .clipShape(PixelRect(cornerRadius: 16, style: .continuous))
                 .disabled(friends.isWorking)
                 .overlay {
                     if friends.isWorking { ProgressView().tint(NanoTheme.background) }
@@ -239,7 +239,7 @@ struct LeaderboardView: View {
                     Label("Enter invite code", systemImage: "keyboard")
                         .font(.system(size: 15, weight: .medium))
                         .frame(maxWidth: .infinity, minHeight: 48)
-                        .background(NanoTheme.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        .background(NanoTheme.surface, in: PixelRect(cornerRadius: 14, style: .continuous))
                 }
                 .buttonStyle(.plain)
                 .foregroundStyle(NanoTheme.text)
@@ -269,7 +269,7 @@ struct LeaderboardView: View {
                     .foregroundStyle(NanoTheme.background)
                     .padding(.horizontal, 20)
                     .frame(maxWidth: .infinity, minHeight: 56)
-                    .background(NanoTheme.teal, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .background(NanoTheme.teal, in: PixelRect(cornerRadius: 16, style: .continuous))
                 }
                 .padding(.horizontal, 20)
                 .padding(.top, 8)
@@ -293,18 +293,18 @@ struct LeaderboardView: View {
                         .frame(maxWidth: .infinity, minHeight: 38)
                         .background {
                             if scope == option {
-                                Capsule()
+                                PixelRect(cornerRadius: 8)
                                     .fill(NanoTheme.teal)
                                     .matchedGeometryEffect(id: "scope", in: scopeSelection)
                             }
                         }
-                        .contentShape(Capsule())
+                        .contentShape(PixelRect(cornerRadius: 8))
                 }
                 .buttonStyle(.plain)
             }
         }
         .padding(4)
-        .background(NanoTheme.surface, in: Capsule())
+        .background(NanoTheme.surface, in: PixelRect(cornerRadius: 8))
         .sensoryFeedback(.selection, trigger: scope)
     }
 
@@ -332,7 +332,7 @@ struct LeaderboardView: View {
                     .foregroundStyle(NanoTheme.secondaryText)
             }
             .padding(14)
-            .background(NanoTheme.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .background(NanoTheme.surface, in: PixelRect(cornerRadius: 18, style: .continuous))
         }
         .buttonStyle(.plain)
     }
@@ -358,7 +358,7 @@ struct LeaderboardView: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(NanoTheme.border))
+        .overlay(PixelRect(cornerRadius: 16, style: .continuous).stroke(NanoTheme.border))
         .padding(.top, 12)
     }
 
@@ -541,7 +541,7 @@ struct LeaderboardRow: View {
                             .foregroundStyle(NanoTheme.background)
                             .padding(.horizontal, 6)
                             .padding(.vertical, 2)
-                            .background(NanoTheme.teal, in: Capsule())
+                            .background(NanoTheme.teal, in: PixelRect(cornerRadius: 8))
                     }
                 }
                 if showsFreshness {
@@ -566,10 +566,10 @@ struct LeaderboardRow: View {
         .frame(minHeight: 70)
         .background {
             if entry.isMe {
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                PixelRect(cornerRadius: 16, style: .continuous)
                     .fill(NanoTheme.teal.opacity(0.12))
                     .overlay(
-                        RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        PixelRect(cornerRadius: 16, style: .continuous)
                             .stroke(NanoTheme.teal.opacity(0.5), lineWidth: 1)
                     )
                     .padding(3)
@@ -707,7 +707,7 @@ struct WeeklyResultsView: View {
                         }
                     }
                     .padding(.vertical, 4)
-                    .background(NanoTheme.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                    .background(NanoTheme.surface, in: PixelRect(cornerRadius: 20, style: .continuous))
                 }
                 .padding(.horizontal, 20)
                 .padding(.top, 8)
@@ -722,7 +722,7 @@ struct WeeklyResultsView: View {
                     .foregroundStyle(NanoTheme.background)
                     .frame(maxWidth: .infinity)
                     .frame(height: 56)
-                    .background(Capsule().fill(NanoTheme.teal))
+                    .background(PixelRect(cornerRadius: 8).fill(NanoTheme.teal))
             }
             .buttonStyle(.plain)
             .padding(.horizontal, 20)

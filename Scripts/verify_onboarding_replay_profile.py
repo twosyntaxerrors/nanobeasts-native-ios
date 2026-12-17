@@ -36,6 +36,9 @@ enum CreatureProgressionRules {
     static func steps(familyIndex: Int, stage: Int) -> Int { 250 }
 }
 final class Profile {
+    static let freeDailyProgressionSteps = 2_000
+    var testingProgressionCreditSteps = 0
+    var todayProgressionCredit: Int { progressionCreditHistory.first?.steps ?? 0 }
     var replayEvolutionLocked = false
     var replayUncountedSteps = 0
     var onboardingCompleted = true
