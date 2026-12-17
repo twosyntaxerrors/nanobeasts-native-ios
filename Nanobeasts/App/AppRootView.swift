@@ -1015,9 +1015,9 @@ struct AppTourOverlay: View {
         .init(tab: .lab, targets: [.todaySteps, .metrics], label: String(localized: "TODAY’S MOVEMENT"),
               title: String(localized: "Your day, at a glance."),
               copy: String(localized: "Your steps and daily goal are here, with distance, calories, and active time just below.")),
-        .init(tab: .lab, targets: [.workout], label: String(localized: "MODES"),
-              title: String(localized: "Choose your mode."),
-              copy: String(localized: "Open Modes to map a workout in Walk More or take a Nanobeast into battle in Swarm Mode.")),
+        .init(tab: .lab, targets: [.workout], label: String(localized: "PLAY"),
+              title: String(localized: "Walk or battle."),
+              copy: String(localized: "Tap Play to map a workout with Walk More or battle with a hatched Nanobeast in Swarm Mode.")),
         .init(tab: .stats, targets: [.stats], label: String(localized: "ACTIVITY LOG"),
               title: String(localized: "Every day you walked, at a glance."),
               copy: String(localized: "Days you hit your goal light up, with your current and best streak above. Tap any day for its field report. Trends, your walking rhythm, and personal records are just below.")),
@@ -1110,7 +1110,7 @@ struct AppTourOverlay: View {
         .task {
             guard ProcessInfo.processInfo.environment["NB_TUTORIAL"] == "1",
                   let window = (UIApplication.shared.connectedScenes.first as? UIWindowScene)?.keyWindow else { return }
-            let folder = URL.temporaryDirectory.appending(path: "tutorial2")
+            let folder = URL.temporaryDirectory.appending(path: "tutorial-play")
             try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             let format = UIGraphicsImageRendererFormat()
             format.scale = 3
@@ -1575,7 +1575,7 @@ struct NanobeastsTabBar: View {
             Button(action: startWorkout) {
                 VStack(spacing: 3) {
                     PixelIcon.start(p.cream).frame(width: 20, height: 21)
-                    Text("Modes").font(HomeV3Font.jersey(18))
+                    Text("Play").font(HomeV3Font.jersey(18))
                 }
                 .foregroundStyle(p.cream)
                 .frame(width: 65, height: 53)
@@ -1586,7 +1586,7 @@ struct NanobeastsTabBar: View {
             .buttonStyle(.plain)
             .habitatPiece(10, 370, 12)
             .appTourTarget(.workout)
-            .accessibilityLabel("Modes")
+            .accessibilityLabel("Play")
             .accessibilityHint("Choose Walk More for a workout or Swarm Mode for a battle")
 
             v3Tab(.dex, title: String(localized: "Dex"), p) { PixelIcon.dex($0).frame(width: 20, height: 20) }
@@ -1647,7 +1647,7 @@ struct NanobeastsTabBar: View {
             Button(action: startWorkout) {
                 VStack(spacing: 4) {
                     PixelIcon.start(NanoTheme.text).frame(width: 20, height: 21)
-                    Text("Modes")
+                    Text("Play")
                         .font(NanoFont.Silk.pixel(8))
                         .lineLimit(1)
                 }
@@ -1665,7 +1665,7 @@ struct NanobeastsTabBar: View {
             .buttonStyle(.plain)
             .offset(y: -6)
             .appTourTarget(.workout)
-            .accessibilityLabel("Modes")
+            .accessibilityLabel("Play")
             .accessibilityHint("Choose Walk More for a workout or Swarm Mode for a battle")
 
             tabButton(.dex, title: String(localized: "Dex"), systemImage: "square.grid.2x2.fill")
@@ -1770,7 +1770,7 @@ private struct WorkoutTabActionButton: View {
                 fallbackGlassButton
             }
         }
-        .accessibilityLabel("Modes")
+        .accessibilityLabel("Play")
         .accessibilityHint("Choose Walk More for a workout or Swarm Mode for a battle")
     }
 

@@ -319,7 +319,7 @@ enum OnboardingDemoMedia {
     static let aspectRatio: CGFloat = 720.0 / 1558.0
     static let walkthroughAspectRatio = aspectRatio
     static func url(lab: Bool, walkthrough: Bool = false) -> URL {
-        UpdateArt.base.appending(path: walkthrough ? "tutorial.mp4" : "how-it-works.mp4")
+        UpdateArt.base.appending(path: walkthrough ? "tutorial-play.mp4" : "how-it-works.mp4")
     }
 }
 

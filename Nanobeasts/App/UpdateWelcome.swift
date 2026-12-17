@@ -67,7 +67,7 @@ private struct UpdateMovie: View {
             if status == .failed {
                 VStack(spacing: 20) {
                     Text("What’s new").font(.title.bold())
-                    Text("Explore animated habitats on Home, try Swarm Mode under Modes, and find your monthly recap in Stats.")
+                    Text("Explore animated habitats on Home, tap Play to try Swarm Mode, and find your monthly recap in Stats.")
                 }.multilineTextAlignment(.center).padding(32)
             }
         }

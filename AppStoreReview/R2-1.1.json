@@ -537,6 +537,10 @@
     "bytes": 3460233,
     "sha256": "c5723096b5ac4d4f567791707407e3b7560649e260538f80def95aec032906da"
   },
+  "tutorial-play.mp4": {
+    "bytes": 1533897,
+    "sha256": "60925a70d9f8d832b1c5a00232bcd78d5bdbaa30856042e1e4e97be0cb183c42"
+  },
   "tutorial.mp4": {
     "bytes": 1529828,
     "sha256": "052ed13ba75b1942e94ebc48df227b5072af3ded3660f558ee8e8254398bcf81"

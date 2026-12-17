@@ -50,7 +50,7 @@ struct OnboardingDailyLoopPreview: View {
             .fullScreenCover(isPresented: $expanded) { FullTourVideo() }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("First egg tutorial")
-        .accessibilityHint("Learn how to hatch an egg, switch modes, check Stats, browse the Field Dex and change your goal.")
+        .accessibilityHint("Learn how to hatch an egg, find Walk More and Swarm Mode under Play, check Stats, browse the Field Dex and change your goal.")
         .onAppear { isOnScreen = true }
         .onDisappear { isOnScreen = false }
     }

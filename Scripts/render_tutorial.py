@@ -19,4 +19,4 @@ timeline.write_text("\n".join(lines) + "\n")
 subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-f", "concat", "-safe", "0",
                 "-i", str(timeline), "-an", "-vf", "fps=25,scale=720:1558:flags=lanczos,setsar=1",
                 "-c:v", "libx264", "-crf", "17", "-pix_fmt", "yuv420p", "-movflags", "+faststart",
-                str(out / "tutorial.mp4")], check=True)
+                str(out / "tutorial-play.mp4")], check=True)
