@@ -38,7 +38,6 @@ struct NanobeastsApp: App {
     private var workoutNotificationDelegate
     @State private var store = AppStore()
     @State private var friends = FriendsStore()
-    @AppStorage(NanoAppearance.storageKey) private var appearance: NanoAppearance = .dark
     @State private var goldieRootID = 0
 #if targetEnvironment(simulator)
     @State private var capturesOnboarding = false
@@ -111,10 +110,6 @@ struct NanobeastsApp: App {
                 .environment(friends)
                 .tint(NanoTheme.teal)
                 .foregroundStyle(NanoTheme.text)
-                // Applied to the window, so sheets, alerts, the keyboard and the
-                // status bar follow too. Cinematic screens still force Dark locally.
-                .onAppear { NanoAppearanceWindow.apply(appearance) }
-                .onChange(of: appearance) { NanoAppearanceWindow.apply(appearance) }
                 .id(goldieRootID)
                 .onOpenURL(perform: handleSimulatorCaptureURL)
                 .fullScreenCover(item: $goldiePresentation) { presentation in
@@ -378,18 +373,4 @@ struct NanobeastsApp: App {
         )
     }
 #endif
-}
-
-enum NanoAppearanceWindow {
-    @MainActor
-    static func apply(_ appearance: NanoAppearance) {
-        let style: UIUserInterfaceStyle = switch appearance {
-        case .dark: .dark
-        case .light: .light
-        case .system: .unspecified
-        }
-        for scene in UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }) {
-            for window in scene.windows { window.overrideUserInterfaceStyle = style }
-        }
-    }
 }

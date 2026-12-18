@@ -1,0 +1,21 @@
+{
+  "47": {
+    "uploadId": "b2489d55-0cee-4187-b802-6c62a221a84b",
+    "fileId": "58fa7cf2-d1a3-40b1-af17-daa6a56ab6bc",
+    "fileName": "Nanobeasts.ipa",
+    "fileSize": 25451697,
+    "uploaded": true,
+    "testFlightStatus": "EXPIRED"
+  },
+  "48": {
+    "uploadId": "38b6607a-6f29-4f6f-9556-a4467e2f1277",
+    "fileId": "aa4f8ca5-977d-4744-b02b-1233b6efb396",
+    "fileName": "Nanobeasts.ipa",
+    "fileSize": 25410322,
+    "uploaded": true,
+    "testFlightStatus": "IN_BETA_TESTING",
+    "group": "Native Testers",
+    "sha256": "f64ab0cda5aa21331509eeb3f2fb4c3f612ef8f0ae09acc9b1f543fbc51faabc",
+    "uploadWarning": "90725"
+  }
+}

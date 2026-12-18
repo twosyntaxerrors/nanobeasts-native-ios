@@ -37,32 +37,6 @@ private enum NanoAccentColors {
     }
 }
 
-/// The user's Appearance choice. Dark is the original look and the default.
-enum NanoAppearance: String, CaseIterable, Identifiable {
-    case dark, light, system
-
-    static let storageKey = "nanobeasts.appearance.v1"
-
-    var id: Self { self }
-
-    var title: String {
-        switch self {
-        case .dark: String(localized: "Dark")
-        case .light: String(localized: "Light")
-        case .system: String(localized: "System")
-        }
-    }
-
-    /// `nil` follows the iPhone's own setting.
-    var colorScheme: ColorScheme? {
-        switch self {
-        case .dark: .dark
-        case .light: .light
-        case .system: nil
-        }
-    }
-}
-
 #if canImport(UIKit)
 typealias NanoPlatformColor = UIColor
 #else

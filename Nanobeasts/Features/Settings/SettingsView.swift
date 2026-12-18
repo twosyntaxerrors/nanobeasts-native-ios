@@ -20,7 +20,6 @@ struct SettingsView: View {
     @State private var showsFeedbackFallback = false
     @StateObject private var notifications = NanoNotifications.shared
     @AppStorage("nanobeasts.notifications.setup-reminders") private var setupReminders = false
-    @AppStorage(NanoAppearance.storageKey) private var appearance: NanoAppearance = .dark
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.openURL) private var openURL
 
@@ -81,9 +80,6 @@ struct SettingsView: View {
 
                     StatsSectionHeader(number: 2, title: String(localized: "APPEARANCE"))
                     VStack(spacing: 0) {
-                        SettingsThemePicker(selection: $appearance, hapticsEnabled: store.hapticsEnabled)
-                            .padding(14)
-                        SettingsDivider()
                         SettingsToggleRow(symbol: "figure.walk.motion", title: String(localized: "Reduce Motion"),
                                           isOn: $store.reduceMotion)
                         SettingsDivider()
@@ -630,104 +626,6 @@ private struct SettingsProfileCard: View {
         }
         .statsPanel(tint: tint, glow: 0.16, padding: 14)
         .accessibilityElement(children: .combine)
-    }
-}
-
-/// Dark / Light / System, each drawn as a tiny phone so the choice is obvious.
-private struct SettingsThemePicker: View {
-    @Binding var selection: NanoAppearance
-    let hapticsEnabled: Bool
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("THEME")
-                .font(NanoFont.aldrich(10)).tracking(1.3)
-                .foregroundStyle(NanoTheme.secondaryText)
-            HStack(spacing: 10) {
-                ForEach(NanoAppearance.allCases) { option in
-                    Button {
-                        guard selection != option else { return }
-                        selection = option
-                        if hapticsEnabled { UISelectionFeedbackGenerator().selectionChanged() }
-                    } label: {
-                        VStack(spacing: 8) {
-                            ThemePreview(option: option)
-                                .frame(height: 92)
-                                .overlay {
-                                    PixelRect(cornerRadius: 12, style: .continuous)
-                                        .strokeBorder(selection == option ? NanoTheme.teal : NanoTheme.ink.opacity(0.12),
-                                                      lineWidth: selection == option ? 2 : 1)
-                                }
-                            HStack(spacing: 6) {
-                                Image(systemName: selection == option ? "checkmark.circle.fill" : "circle")
-                                    .font(.system(size: 13, weight: .semibold))
-                                    .foregroundStyle(selection == option ? NanoTheme.teal : NanoTheme.mutedText)
-                                Text(option.title)
-                                    .font(NanoFont.aldrich(12))
-                                    .foregroundStyle(NanoTheme.text)
-                            }
-                        }
-                        .frame(maxWidth: .infinity)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(SettingsAccentSwatchButtonStyle())
-                    .accessibilityLabel("\(option.title) theme")
-                    .accessibilityAddTraits(selection == option ? .isSelected : [])
-                }
-            }
-        }
-    }
-}
-
-private struct ThemePreview: View {
-    let option: NanoAppearance
-
-    private static let dark = (page: Color(red: 0.035, green: 0.035, blue: 0.043),
-                               card: Color(red: 0.11, green: 0.11, blue: 0.125), line: Color.white.opacity(0.22))
-    private static let light = (page: Color(red: 0.953, green: 0.953, blue: 0.949),
-                                card: Color(red: 1, green: 1, blue: 0.988), line: Color(red: 0.11, green: 0.12, blue: 0.13).opacity(0.18))
-
-    var body: some View {
-        ZStack {
-            switch option {
-            case .dark: phone(Self.dark)
-            case .light: phone(Self.light)
-            case .system:
-                phone(Self.light)
-                    .overlay {
-                        phone(Self.dark)
-                            .mask {
-                                GeometryReader { proxy in
-                                    Path { path in
-                                        path.move(to: CGPoint(x: proxy.size.width, y: 0))
-                                        path.addLine(to: CGPoint(x: proxy.size.width, y: proxy.size.height))
-                                        path.addLine(to: CGPoint(x: 0, y: proxy.size.height))
-                                        path.closeSubpath()
-                                    }
-                                }
-                            }
-                    }
-            }
-        }
-        .clipShape(PixelRect(cornerRadius: 12, style: .continuous))
-        .accessibilityHidden(true)
-    }
-
-    private func phone(_ palette: (page: Color, card: Color, line: Color)) -> some View {
-        ZStack(alignment: .top) {
-            palette.page
-            VStack(alignment: .leading, spacing: 5) {
-                PixelRect(cornerRadius: 8).fill(palette.line).frame(width: 30, height: 4)
-                PixelRect(cornerRadius: 5).fill(palette.card)
-                    .overlay(alignment: .leading) {
-                        Circle().fill(NanoTheme.teal).frame(width: 10, height: 10).padding(.leading, 6)
-                    }
-                    .frame(height: 22)
-                PixelRect(cornerRadius: 5).fill(palette.card).frame(height: 14)
-                PixelRect(cornerRadius: 5).fill(palette.card).frame(height: 14)
-            }
-            .padding(9)
-        }
     }
 }
 
