@@ -3543,7 +3543,9 @@ final class WorkoutTerritoryRenderer: MKOverlayRenderer {
             snapshot.oldTiles.contains(tile) || snapshot.currentTiles.contains(tile)
         }
         func isMastered(_ zone: WorkoutHexKey) -> Bool {
+            #if DEBUG
             if PerfProbe.mode == "walkclip" { return snapshot.districtCounts[zone, default: 0] >= 52 }
+            #endif
             guard let streets = WorkoutZoneStreets.shared.cached(zone) else { return false }
             return WorkoutZoneProgress(streets: streets, walked: isWalked).isMastered
         }
